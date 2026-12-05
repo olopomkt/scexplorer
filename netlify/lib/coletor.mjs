@@ -19,7 +19,6 @@ export const TRECHOS = [
   { id: 'tunel', via: 'Túnel Antonieta de Barros', de: 'Centro', para: 'Aeropuerto', regiao: 'sul', ponto: [-27.6078, -48.5461] },
   { id: 'sc406barra', via: 'SC-406', de: 'Lagoa', para: 'Rio Vermelho', regiao: 'leste', ponto: [-27.5830, -48.4420] },
   { id: 'sc406sul', via: 'SC-406', de: 'Rio Tavares', para: 'Armação', regiao: 'sul', ponto: [-27.6650, -48.5040] },
-  { id: 'br101sj', via: 'BR-101', de: 'Kobrasol', para: 'Roçado', regiao: 'continente', ponto: [-27.5850, -48.6170] },
   { id: 'br101pal', via: 'BR-101', de: 'São José', para: 'Palhoça', regiao: 'palhoca', ponto: [-27.6233, -48.6524] },
   { id: 'br101pinheira', via: 'BR-101', de: 'Palhoça', para: 'Pinheira', regiao: 'palhoca', ponto: [-27.8500, -48.6400] },
   { id: 'contorno', via: 'Contorno Viário', de: 'Palhoça', para: 'Biguaçu', regiao: 'continente', ponto: [-27.6000, -48.6900] },
@@ -311,16 +310,18 @@ function sb(E) {
 }
 
 // Monta o estado. `anterior` (opcional) cobre as seções que falharem agora.
-// Cadência adaptativa (cota grátis da TomTom = 2.500 chamadas/dia):
-// trânsito a cada 12 min das 6 h às 23 h e de hora em hora de madrugada; rotas a cada ~24 min de dia; câmbio de hora em hora.
+// Cadência adaptativa. Cota grátis da TomTom é MENSAL e por API (docs.tomtom.com/pricing, conferido em 05/12/2026):
+// Flow 20 mil, Incidents 2,5 mil, Routing 20 mil. Com 14 trechos: trânsito a cada 24 min das 9 h às 19 h, a cada 36 min
+// no resto do dia e a cada 3 h de madrugada (~16,8 mil Flow e ~1,2 mil Incidents por mês); rotas a cada 36 min de dia
+// (~7 mil); câmbio de hora em hora. A função roda a cada 12 min: o limiar decide quem lê de novo.
 const idade = (sec, agora) => (sec?.lido_em ? (agora - new Date(sec.lido_em)) / 6e4 : Infinity);
 export function planoDaRodada(anterior, agora) {
   const local = new Date(agora.getTime() - 3 * 36e5); const h = local.getUTCHours();
-  const madrugada = h >= 23 || h < 6;
+  const madrugada = h >= 23 || h < 6, pico = h >= 9 && h < 19;
   return {
     hora: h,
-    transito: !madrugada || idade(anterior?.transito, agora) >= 55,
-    rotas: !madrugada && idade(anterior?.rotas, agora) >= 22,
+    transito: idade(anterior?.transito, agora) >= (madrugada ? 175 : pico ? 22 : 34),
+    rotas: !madrugada && idade(anterior?.rotas, agora) >= 34,
     cambio: idade(anterior?.cambio, agora) >= 55,
   };
 }
