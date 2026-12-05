@@ -1,6 +1,6 @@
 # Identidade visual do SC Explorer
 
-Aprovada em 24/11/2026. Tudo o que dá cara ao app fica nesta pasta. O manual completo é o `GUIA.html`: abra no navegador. A versão publicada está em https://claude.ai/artifact/GTv3RLtPkQDckBFdJGSiZq
+Aprovada em 24/11/2026. Tudo o que dá cara ao app fica nesta pasta. O manual completo é o `GUIA.html`: abra no navegador.
 
 | Pasta / arquivo | O que tem |
 |---|---|
@@ -11,8 +11,8 @@ Aprovada em 24/11/2026. Tudo o que dá cara ao app fica nesta pasta. O manual co
 | `cores/tokens.css` | Variáveis de CSS: marca, app escuro e claro (mesmos nomes `--a-*` do app), raios, vidro |
 | `cores/tokens.json` | Os mesmos valores para Figma e outras ferramentas, com o uso de cada cor |
 | `tipografia/` | Plus Jakarta Sans (normal e itálico) e Inter, fontes variáveis, com as licenças OFL |
-| `icones/interface` | 50 ícones de traço (24 × 24, traço 1,8, `currentColor`) |
-| `icones/clima` | 7 ícones de tempo, versão `escuro` e `claro` |
+| `icones/interface` | 53 ícones de traço (24 × 24, traço 1,8, `currentColor`) |
+| `icones/clima` | 7 ícones de tempo, versão `escuro` e `claro` (no claro a lua é dourada com contorno, `#E8BC4F` / `#A97B1C`) |
 | `icones/sprite.svg` | Cópia do sprite do app (`src/sprite.svg`) |
 | `imagens/` | 9 fotos em 1200 e 480 px (WebP), mapas da ilha nos dois temas e a foto de exemplo do guia |
 | `telas/escuro`, `telas/claro` | Prints da prancha: painel do computador e 13 telas de celular |

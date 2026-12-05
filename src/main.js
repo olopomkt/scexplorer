@@ -5,6 +5,7 @@ import { t, LANG } from './i18n.js';
 import { prefs, salvarIdioma, salvarTema, alternarFav, salvarAviso, temaEfetivo, aoMudarTemaDoAparelho } from './prefs.js';
 import { ic } from './ui.js';
 import { carregarEstado } from './dados/estado.js';
+import { montarMapa } from './mapa.js';
 import { avisos as gerarAvisos } from './motor/avisos.js';
 import { inicio } from './telas/inicio.js';
 import { praias, praiaDetalhe, mapaOc } from './telas/praias.js';
@@ -78,7 +79,7 @@ function render({ manterScroll = false } = {}) {
   const main = app.querySelector('#tela');
   main.innerHTML = estado ? tela.render(ctx) : `<div class="carregando">${ic('atualizar')}<span>${t('Cargando…')}</span></div>`;
   document.title = caminho === '/' ? 'SC Explorer · Florianópolis' : `${t(nome)} · SC Explorer`;
-  if (estado) tela.depois?.(main, ctx);
+  if (estado) { tela.depois?.(main, ctx); montarMapa(main, ctx); }
   window.scrollTo(0, manterScroll ? y : 0);
 }
 

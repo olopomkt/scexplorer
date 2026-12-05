@@ -20,6 +20,12 @@ INMET (avisos oficiais) ──────────────────�
 - **Lotação:** `src/motor/lotacao.js` — estimativa por hora, dia, temporada, tempo e trânsito. Não é medição.
 - **Roteiros:** `src/motor/roteiro.js` — regras sobre `src/conteudo/lugares.js` (lugares reais).
 - **Avisos:** `src/motor/avisos.js` — INMET + regras sobre os dados do momento.
+- **Mapa:** MapLibre GL (WebGL, vetorial) com tiles grátis do OpenFreeMap e estilo próprio nos 2 temas
+  (`src/mapa/estilo.js`). `src/mapa.js` é o lado leve que as telas usam; `src/mapa/motor.js` só baixa quando
+  uma tela com mapa abre e mantém UMA instância para o app todo. Calor e areia de cada praia vêm do contorno
+  real do OpenStreetMap (`node scripts/praias-geo.mjs` → `public/geo/praias.json`); zoom por zona
+  (Ilha/Norte/Leste/Sul/Baías), linha do tempo da lotação por hora e "minha localização".
+  Traçado dos trechos do modo demo: `node scripts/trechos-demo.mjs` (OSRM/OSM).
 - **Textos da interface:** `src/conteudo/textos.js` (chave em espanhol → [português, inglês]).
 - **Identidade visual:** `identidade-visual/` — logotipo, cores, fontes, ícones, fotos, telas e o manual (`GUIA.html`).
 

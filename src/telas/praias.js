@@ -4,7 +4,7 @@ import { prefs } from '../prefs.js';
 import { ic, img, link, esc, lot, cab, seg, chips, comoChegar, foto, nivelUV } from '../ui.js';
 import { PRAIAS, REGIOES, praia as acharPraia } from '../conteudo/lugares.js';
 import { lotacaoAgora, curvaDoDia, nivel } from '../motor/lotacao.js';
-import { mapa } from '../mapa.js';
+import { mapaVivo, legendaOcup } from '../mapa.js';
 import { seloDado, vazio } from './comum.js';
 import { partesSP } from '../i18n.js';
 
@@ -29,7 +29,7 @@ function lista(ctx) {
   ps.sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome));
   const noite = partesSP().h >= 20 || partesSP().h < 7;
   const corpo = modo === 'mapa'
-    ? `<div class="mapa-m alto">${mapa({ topo: 0, manchas: ps.filter((p) => p.valor > 0).map((p) => ({ lat: p.lat, lon: p.lon, nivel: p.nivel })), rotulos: ps.map((p) => ({ lat: p.lat, lon: p.lon, texto: p.nome.replace('Praia ', ''), rota: `/playa/${p.id}`, cls: `n-${p.nivel}` })) })}<span class="pilula est canto">${t('Estimación')}</span></div>`
+    ? `<div class="mapa-m alto">${mapaVivo({ modo: 'praias', vista: REGIOES[reg] ? reg : 'ilha', praias: reg === 'favs' ? ps.map((p) => p.id) : null, interativo: true, extra: `${legendaOcup()}<span class="pilula est canto">${t('Estimación')}</span>` })}</div>`
     : `<div class="mlista">${ps.length ? ps.map((p) => {
       const extra = [tx(REGIOES[p.regiao]), aguaIMA(ctx.estado, p) || marPraia(ctx.estado, p)].filter(Boolean).join(' · ');
       return link(`/playa/${p.id}`, `<span class="mini foto">${img(p.foto)}</span><div><b>${esc(p.nome)}</b><small>${esc(extra)}</small></div>${noite ? `<span class="lotv lot">${ic('lua')}</span>` : `<span class="lotv lot ${p.nivel}">${ic('gente')}${t({ baixa: 'Baja', media: 'Media', alta: 'Alta' }[p.nivel])}</span>`}${ic('seta', 'seta')}`, 'mlin vidro');
@@ -72,23 +72,25 @@ function detalhe(ctx) {
       <div class="vidro">${ic('vento')}<b>${c.vento_kmh ?? '–'}</b><small>km/h ${esc(rumo(c.vento_dir))}</small></div>
       <div class="vidro">${ic('sol')}<b>${c.uv_max_hoje ?? '–'}</b><small>${t('UV máx.')}</small></div>
     </div>
+    <div class="det-mapa">${mapaVivo({ modo: 'praia', vista: `praia:${p.id}`, interativo: true, cooperativo: true })}</div>
     <div class="det-ima vidro">${ic('gota')}<span><b>${ima === 'propria' ? t('Apta para baño') : ima === 'impropria' ? t('No apta para baño') : t('Calidad del agua')}</b><small>${ima ? t('IMA · último informe') : t('Consultá el informe del IMA antes de bañarte.')}</small></span>${ima ? `<span class="tag ${ima === 'propria' ? 'ok' : 'bad'}">${t(ima === 'propria' ? 'Apta' : 'No apta')}</span>` : `<a class="tag inf" href="https://balneabilidade.ima.sc.gov.br/" target="_blank" rel="noopener">IMA ${ic('externo')}</a>`}</div>
     ${c.astro?.por ? `<div class="det-ima vidro">${ic('nascer')}<span><b>${t('Sol')}: ${hora(c.astro.nascer)} · ${hora(c.astro.por)}</b><small>${t('UV {n} · {nivel}', { n: c.uv_max_hoje ?? '–', nivel: t(nivelUV(c.uv_max_hoje ?? 0)) })}</small></span></div>` : ''}
     <a class="btn-pri" href="${comoChegar(p.nome)}" target="_blank" rel="noopener">${ic('navegar')}${t('Cómo llegar')}</a>
   </div>`;
 }
 
+const legendaTransito = () => `<div class="legenda-mapa vidro"><span><i class="baixa"></i>${t('Libre')}</span><span><i class="media"></i>${t('Moderado')}</span><span><i class="alta"></i>${t('Lento')}</span></div>`;
+
 function mapaOcupacao(ctx) {
   const camada = ctx.ui.camada || 'praias';
-  const ps = lotacaoAgora(ctx.estado);
-  const trechos = camada === 'transito' ? ctx.estado?.transito?.trechos || [] : [];
-  const manchas = camada === 'praias' ? ps.filter((p) => p.valor > 0).map((p) => ({ lat: p.lat, lon: p.lon, nivel: p.nivel })) : [];
-  const rotulos = camada === 'praias' ? ps.filter((p) => p.pop >= 0.8).map((p) => ({ lat: p.lat, lon: p.lon, texto: p.nome.replace('Praia ', ''), rota: `/playa/${p.id}` })) : (ctx.estado?.transito?.trechos || []).map((x) => ({ lat: x.linha?.[Math.floor((x.linha.length - 1) / 2)]?.[0], lon: x.linha?.[Math.floor((x.linha.length - 1) / 2)]?.[1], texto: x.via })).filter((x) => x.lat);
+  const noite = (() => { const h = partesSP().h; return h >= 20 || h < 7; })();
   return `${cab(t('Mapa de ocupación'))}
     ${chips('camada', [['praias', t('Playas')], ['transito', t('Tránsito')]], camada)}
-    <div class="mapa-m alto">${mapa({ topo: 0, manchas, rotulos, trechos })}
-      ${camada === 'praias' ? `<div class="legenda-mapa vidro">${t('Baja')}<i></i>${t('Alta')}</div><span class="pilula est canto">${t('Estimación')}</span>` : `<div class="legenda-mapa vidro">${t('Libre')}<i></i>${t('Lento')}</div>`}
-    </div>${seloDado(ctx.estado, 'baixo')}`;
+    ${camada === 'praias' && noite ? `<p class="nota-m">${ic('lua')}${t('De noche las playas están vacías. Mové la hora para ver cómo se llenan de día.')}</p>` : ''}
+    <div class="mapa-m alto">${mapaVivo({
+      modo: 'ocupacao', camada, vista: 'ilha', interativo: true, regioes: true, hora: camada === 'praias',
+      extra: camada === 'praias' ? `${legendaOcup()}<span class="pilula est canto">${t('Estimación')}</span>` : legendaTransito(),
+    })}</div>${seloDado(ctx.estado, 'baixo')}`;
 }
 
 export const praias = { render: lista };

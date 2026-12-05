@@ -34,6 +34,12 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# Worker do mapa (MapLibre) é módulo ES: precisa sair como JavaScript
+[[headers]]
+  for = "/assets/*.mjs"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
+
 [[headers]]
   for = "/sw.js"
   [headers.values]

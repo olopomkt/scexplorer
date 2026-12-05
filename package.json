@@ -2,7 +2,9 @@
   "name": "sc-explorer",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
@@ -13,5 +15,8 @@
   "devDependencies": {
     "pg": "8.13.1",
     "vite": "5.4.20"
+  },
+  "dependencies": {
+    "maplibre-gl": "6.19.0"
   }
 }

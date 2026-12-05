@@ -15,11 +15,18 @@ const gradientes = Object.fromEntries(
 const simbolos = [...sprite.matchAll(/<symbol id="([^"]+)" viewBox="([^"]+)">([\s\S]*?)<\/symbol>/g)]
   .map(([, id, viewBox, corpo]) => ({ id, viewBox, corpo }));
 
-// No app a nuvem muda de cor com o tema por variável de CSS; no arquivo avulso vira o degradê de cada tema.
+// No app a nuvem e a lua mudam de cor com o tema por variável de CSS (src/estilo/app.css); no arquivo avulso
+// cada variável vira o valor do tema: id de degradê (g-…) ou cor sólida.
 const NUVEM = {
-  escuro: { '--nuvem': 'g-nuvem', '--nuvem-esc': 'g-nuvem-esc' },
-  claro: { '--nuvem': 'g-nuvem-c', '--nuvem-esc': 'g-nuvem-esc-c' },
+  escuro: { '--nuvem': 'g-nuvem', '--nuvem-esc': 'g-nuvem-esc', '--lua': '#F4EBD0', '--lua-borda': 'none' },
+  claro: { '--nuvem': 'g-nuvem-c', '--nuvem-esc': 'g-nuvem-esc-c', '--lua': '#E8BC4F', '--lua-borda': '#A97B1C' },
 };
+// style="fill:var(--x,…);stroke:…" → atributos com o valor do tema (Figma e Canva leem atributo melhor que style)
+const resolver = (corpo, mapa) => corpo.replace(/style="([^"]+)"/g, (_, css) => css.split(';').filter(Boolean).map((d) => {
+  const [prop, ...resto] = d.split(':');
+  const val = resto.join(':').replace(/var\((--[a-z-]+),[^)]*\)/g, (__, v) => (mapa[v]?.startsWith('g-') ? `url(#${mapa[v]})` : mapa[v]));
+  return `${prop.trim()}="${val.trim()}"`;
+}).join(' '));
 
 for (const pasta of ['interface', 'clima']) rmSync(join(aqui, pasta), { recursive: true, force: true });
 mkdirSync(join(aqui, 'interface'), { recursive: true });
@@ -34,7 +41,7 @@ for (const { id, viewBox, corpo } of simbolos) {
     nInterface++;
   } else if (id.startsWith('t-')) {
     for (const [tema, mapa] of Object.entries(NUVEM)) {
-      const c = corpo.replace(/style="fill:var\((--[a-z-]+),[^)]*\)"/g, (_, v) => `fill="url(#${mapa[v]})"`);
+      const c = resolver(corpo, mapa);
       const usados = [...new Set([...c.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]))];
       const defs = usados.length ? `<defs>${usados.map((g) => gradientes[g]).join('')}</defs>` : '';
       writeFileSync(join(aqui, 'clima', tema, `${id.slice(2)}.svg`),

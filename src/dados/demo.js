@@ -1,6 +1,7 @@
 // Modo demo: um dia de verão plausível montado em volta da hora atual. Só aparece quando não há
 // dado real (ou com ?demo na URL) e a tela mostra "Datos de ejemplo".
 import { TRECHOS_DEMO } from './trechos-demo.js';
+import LINHAS from './trechos-demo-linhas.json';
 
 export function estadoDemo() {
   const agora = new Date();
@@ -18,8 +19,9 @@ export function estadoDemo() {
     const prob = hh >= 17 && hh <= 20 && d === data ? 70 : 10;
     horas.push({ t: iso(d, hh), temp, prob, mm: prob > 50 ? 1.2 : 0, uv: dia ? Math.max(0, Math.round(11 * Math.sin(((hh - 6) / 13) * Math.PI))) : 0, cond: prob > 50 ? 'chuva' : dia ? 'parcial' : 'despejado', icone: prob > 50 ? 'chuva' : dia ? 'sol-nuvem' : 'lua' });
   }
-  const linha = (a, b) => Array.from({ length: 8 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / 7, a[1] + ((b[1] - a[1]) * i) / 7]);
-  const trechos = TRECHOS_DEMO.map((t) => ({ ...t, linha: linha(t.a, t.b), a: undefined, b: undefined }));
+  // traçado pelas vias reais (OSM, scripts/trechos-demo.mjs); reta só se faltar
+  const linha = (t) => LINHAS[t.id] || [t.a, t.b];
+  const trechos = TRECHOS_DEMO.map((t) => ({ ...t, linha: linha(t), a: undefined, b: undefined }));
   return {
     versao: 1, fonte: 'demo', atualizado: agora.toISOString(),
     clima: {

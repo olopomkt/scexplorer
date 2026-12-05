@@ -7,7 +7,7 @@ import { dicasDoMomento } from '../motor/dicas.js';
 import { avisos } from '../motor/avisos.js';
 import { montarRoteiro } from '../motor/roteiro.js';
 import { CAT_ICONE } from '../conteudo/dicas.js';
-import { mapa } from '../mapa.js';
+import { mapaVivo, legendaOcup } from '../mapa.js';
 import { seloDado, resumoTransito, linhaTrecho, cardClima, previsaoDias } from './comum.js';
 
 const marca = () => `<div class="lock"><svg viewBox="0 0 128 72" aria-hidden="true"><use href="#marca"/></svg><div class="wm"><b>SC</b> Explorer</div></div>`;
@@ -82,7 +82,7 @@ function computador(estado) {
       ${lots.every((p) => !p.valor) ? `<p class="nota-m solta">${ic('lua')}${t('De noche las playas están vacías. La estimación vuelve a las 7h.')}</p>` : ''}
       <div class="lista-ocup">${lots.every((p) => !p.valor) ? '' : lots.map((p) => link(`/playa/${p.id}`, `<span class="mini foto">${img(p.foto)}</span><div><b>${esc(p.nome)}</b><div class="barra"><i style="width:${Math.max(6, p.valor)}%;background:var(--a-${p.nivel})"></i></div></div>${lot(p.nivel)}`, 'lin-ocup')).join('')}</div></section>
     <section class="card vidro c4"><h2>${ic('chama')}${t('Mapa de ocupación')}</h2>
-      ${link('/mapa', `<div class="mapa-caixa">${mapa({ topo: -22, manchas: lotacaoAgora(estado).filter((p) => p.valor > 0).map((p) => ({ lat: p.lat, lon: p.lon, nivel: p.nivel })), rotulos: [{ lat: -27.44, lon: -48.499, texto: 'Jurerê' }, { lat: -27.5964, lon: -48.5494, texto: 'Centro' }, { lat: -27.675, lon: -48.479, texto: 'Campeche' }] })}<div class="legenda-mapa vidro">${t('Baja')}<i></i>${t('Alta')}</div></div>`, 'mapa-link')}</section>
+      ${link('/mapa', `<div class="mapa-caixa">${mapaVivo({ modo: 'mini', vista: 'ilha', interativo: false, extra: legendaOcup() })}</div>`, 'mapa-link', ` aria-label="${t('Abrir el mapa de ocupación')}"`)}</section>
     <section class="card vidro c4"><h2>${ic('rota')}${t('Tramos')}<span class="tag ok" style="margin-left:auto">TomTom</span></h2><div class="trechos">${trechos.map(linhaTrecho).join('')}</div></section>
     <section class="card vidro c3"><h2>${ic('calendario')}${t('Itinerario del día')}</h2>
       ${link('/itinerarios', `<span class="ft foto">${img('trilha')}</span><div><b>${rot.chuva ? t('Día con lluvia: plan bajo techo') : t('Un día completo en la Isla')}</b><p>${rot.paradas.filter((p) => p.lugar).map((p) => esc(p.lugar.nome)).slice(0, 3).join(' · ')}</p></div>`, 'roteiro-d')}</section>

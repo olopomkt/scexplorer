@@ -130,4 +130,14 @@ export const D = {
   'versión de prueba': ['versão de teste', 'test version'],
   'Elegí tu idioma': ['Escolha seu idioma', 'Choose your language'], 'Continuar': ['Continuar', 'Continue'],
   'Podés cambiarlo cuando quieras en Perfil.': ['Você pode mudar quando quiser no Perfil.', 'You can change it anytime in Profile.'],
+
+  // mapa vivo (zoom por zona, hora, ubicación)
+  'Zona del mapa': ['Zona do mapa', 'Map area'], 'Bahías': ['Baías', 'Bays'],
+  'Acercar': ['Aproximar', 'Zoom in'], 'Alejar': ['Afastar', 'Zoom out'], 'Mi ubicación': ['Minha localização', 'My location'],
+  'Hora del día': ['Hora do dia', 'Time of day'], 'Volver a ahora': ['Voltar para agora', 'Back to now'],
+  'Vacía a esta hora': ['Vazia neste horário', 'Empty at this hour'], 'Ver playa': ['Ver praia', 'See beach'], 'libre': ['livre', 'free-flow'],
+  'Créditos del mapa': ['Créditos do mapa', 'Map credits'], 'Abrir el mapa de ocupación': ['Abrir o mapa de lotação', 'Open the crowd map'],
+  'Estás fuera de la Isla: el mapa muestra solo Florianópolis.': ['Você está fora da Ilha: o mapa mostra só Florianópolis.', 'You are outside the Island: the map only covers Florianópolis.'],
+  'No pudimos ver tu ubicación. Revisá el permiso del navegador.': ['Não deu para ver sua localização. Confira a permissão do navegador.', 'We could not get your location. Check the browser permission.'],
+  'De noche las playas están vacías. Mové la hora para ver cómo se llenan de día.': ['À noite as praias ficam vazias. Mude a hora para ver como enchem de dia.', 'At night the beaches are empty. Move the time to see how they fill up during the day.'],
 };
