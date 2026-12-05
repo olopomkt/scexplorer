@@ -7,3 +7,6 @@ dist/
 .DS_Store
 *.log
 public/dev-estado.json
+
+# despejos crus de pesquisa (OSM), não fazem parte do app
+.pesquisa/

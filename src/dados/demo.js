@@ -46,7 +46,25 @@ export function estadoDemo() {
       ] },
       dias: [{ data, onda_max: 1.3 }, { data: amanha, onda_max: 1.1 }, { data: depois, onda_max: 1.8 }],
     },
-    transito: { lido_em: agora.toISOString(), trechos },
+    transito: { lido_em: agora.toISOString(), trechos, incidentes: [
+      { tipo: 'congestionamento', mag: 2, atraso_min: 11, km: 3.2, de: 'SC-401', para: 'Jurerê', vias: ['SC-401'], inicio: agora.toISOString(), ponto: [-27.5, -48.49], linha: [] },
+      { tipo: 'obras', mag: 1, atraso_min: 3, km: 0.4, de: 'Rodovia SC-406', para: 'Rio Tavares', vias: ['SC-406'], inicio: agora.toISOString(), ponto: [-27.64, -48.49], linha: [] },
+    ] },
+    zonas: {
+      norte: { temp: 28, cond: 'parcial', icone: 'sol-nuvem', vento_kmh: 14, vento_dir: 'NE', vento_grau: 45, rajada_kmh: 24, chuva_prob_3h: 20, chuva_mm_3h: 0 },
+      leste: { temp: 27, cond: 'parcial', icone: 'sol-nuvem', vento_kmh: 18, vento_dir: 'NE', vento_grau: 45, rajada_kmh: 30, chuva_prob_3h: 30, chuva_mm_3h: 0 },
+      sul: { temp: 26, cond: 'nublado', icone: 'nuvem', vento_kmh: 20, vento_dir: 'NNE', vento_grau: 22, rajada_kmh: 32, chuva_prob_3h: 40, chuva_mm_3h: 0.4 },
+      palhoca: { temp: 27, cond: 'parcial', icone: 'sol-nuvem', vento_kmh: 16, vento_dir: 'NE', vento_grau: 45, rajada_kmh: 27, chuva_prob_3h: 20, chuva_mm_3h: 0 },
+      gcr: { temp: 28, cond: 'despejado', icone: 'sol', vento_kmh: 10, vento_dir: 'NE', vento_grau: 45, rajada_kmh: 18, chuva_prob_3h: 10, chuva_mm_3h: 0 },
+      lido_em: agora.toISOString(),
+    },
+    rotas: { sentido: h0 >= 15 ? 'volta' : 'ida', origem: 'Centro', lido_em: agora.toISOString(), rotas: [
+      { id: 'jurere', nome: 'Jurerê', km: 25.8, min: 41, livre_min: 29, usual_min: 33, atraso_min: 12 },
+      { id: 'lagoa', nome: 'Lagoa da Conceição', km: 14.5, min: 31, livre_min: 22, usual_min: 24, atraso_min: 9 },
+      { id: 'campeche', nome: 'Campeche', km: 13.9, min: 23, livre_min: 21, usual_min: 22, atraso_min: 2 },
+      { id: 'guarda', nome: 'Guarda do Embaú', km: 52, min: 49, livre_min: 46, usual_min: 48, atraso_min: 3 },
+    ] },
+    cambio: { usd: 5.70, ars: 0.0035, clp: 0.0055, uyu: 0.14, eur: 6.6, cotado_em: null, fonte: 'demo', lido_em: agora.toISOString() },
     avisos_inmet: [], balneabilidade: null, falhas: {},
   };
 }

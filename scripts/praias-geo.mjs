@@ -13,7 +13,7 @@ import { PRAIAS } from '../src/conteudo/lugares.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
-const BBOX = '-27.86,-48.62,-27.37,-48.35';
+const BBOX = '-28.00,-48.70,-27.25,-48.35'; // 05/12: Palhoça (Guarda do Embaú) até Gov. Celso Ramos
 
 // Praia → elemento do OSM (conferido pelo nome em 05/12/2026). null = não existe contorno no OSM:
 // usa a linha da costa, `meio` metros para cada lado do ponto da praia.
@@ -32,8 +32,10 @@ async function overpass(q) {
   for (const url of [OVERPASS, 'https://overpass.private.coffee/api/interpreter', OVERPASS]) {
     try {
       const r = await fetch(url, { method: 'POST', headers: { 'User-Agent': 'sc-explorer-build/1.0', 'Content-Type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent(q)}` });
-      if (r.ok) return r.json();
-      erro = new Error(`Overpass ${r.status} em ${url}`);
+      const txt = await r.text();
+      // espelho lotado às vezes responde 200 com uma página XML de erro: só vale se for JSON
+      if (r.ok) { try { return JSON.parse(txt); } catch { /* tenta o próximo */ } }
+      erro = new Error(`Overpass ${r.status} em ${url}: ${txt.replace(/\s+/g, ' ').slice(0, 120)}`);
     } catch (e) { erro = e; }
     await new Promise((ok) => setTimeout(ok, 4000));
   }
@@ -163,9 +165,29 @@ const costas = pedidosCosta.length
   ? (await overpass(`[out:json][timeout:60];(${pedidosCosta.map((v) => `way["natural"="coastline"](around:1500,${v.costa[0]},${v.costa[1]});`).join('')});out geom;`)).elements
   : [];
 
-const saida = {};
+// Orientação de cada praia (para onde o mar está, azimute 0 = norte): média das normais da linha da costa
+// num raio de 400 m da praia. Na linha da costa do OSM a água fica à DIREITA do sentido do traço.
+const costaToda = (await overpass(`[out:json][timeout:90];way["natural"="coastline"](${BBOX});out geom;`)).elements
+  .map((w) => w.geometry.map((q) => m([q.lon, q.lat])));
+function orientacao(centro) {
+  const c = m(centro); let sx = 0, sy = 0, perto = Infinity;
+  for (const l of costaToda) for (let i = 1; i < l.length; i++) {
+    const [a, b] = [l[i - 1], l[i]];
+    const t = Math.max(0, Math.min(1, ((c[0] - a[0]) * (b[0] - a[0]) + (c[1] - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1)));
+    const d = dist(c, [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
+    perto = Math.min(perto, d);
+    if (d > 400) continue;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    sx += dy; sy += -dx; // normal à direita (lado da água), ponderada pelo comprimento do segmento
+  }
+  if (!sx && !sy) return { face: null, perto: Math.round(perto) };
+  return { face: Math.round(((Math.atan2(sx, sy) * 180) / Math.PI + 360) % 360), perto: Math.round(perto) };
+}
+
+const saida = {}, faces = {};
 for (const p of PRAIAS) {
-  const ref = OSM[p.id];
+  const ref = OSM[p.id] ?? p.osm ?? null;
+  if (!ref) { console.log(`${p.id.padEnd(16)} SEM contorno no OSM: fica fora do calor`); continue; }
   let aneis, origem;
   if (typeof ref === 'string') {
     const e = porId.get(ref);
@@ -185,8 +207,12 @@ for (const p of PRAIAS) {
   const cx = (bbox[0] + bbox[2]) / 2, cy = (bbox[1] + bbox[3]) / 2;
   const c = pts.reduce((a, b) => (dist(m(b), m([cx, cy])) < dist(m(a), m([cx, cy])) ? b : a), pts[0]);
   saida[p.id] = { c, bbox, aneis, pts, peso, origem };
-  console.log(`${p.id.padEnd(16)} ${origem.padEnd(24)} anel ${String(todos.length).padStart(4)} pts calor ${pts.length} peso ${peso}`);
+  const o = orientacao(c);
+  if (o.face != null) faces[p.id] = o.face;
+  console.log(`${p.id.padEnd(16)} ${origem.padEnd(24)} anel ${String(todos.length).padStart(4)} pts calor ${pts.length} peso ${peso} · mar a ${o.face ?? '?'}° (costa a ${o.perto} m)`);
 }
+// orientação vai para o pacote principal (o decisor e o "abrigado do vento" usam sem baixar o mapa)
+writeFileSync(join(RAIZ, 'src', 'conteudo', 'praias-face.json'), JSON.stringify(faces));
 
 const arq = join(RAIZ, 'public', 'geo', 'praias.json');
 mkdirSync(dirname(arq), { recursive: true });

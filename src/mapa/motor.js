@@ -16,6 +16,7 @@ setWorkerUrl(new URL(urlWorker, location.href).href);
 // numa tela larga o MapLibre aumenta o zoom até caber e corta o norte e o sul da Ilha.
 const LIMITE = [[-49.15, -28.0], [-47.85, -27.2]];
 const ILHA = [[-48.575, -27.84], [-48.355, -27.38]];
+const ZONAS_FIXAS = { palhoca: [[-48.66, -27.96], [-48.55, -27.78]], gcr: [[-48.60, -27.42], [-48.50, -27.28]] };
 const ABERTA = 7, FECHA = 20; // janela da estimativa de lotação
 
 let mapa = null, host = null, tema = null, geo = null, geoP = null, pronto = false;
@@ -45,7 +46,10 @@ function caixaVista(v, G) {
     return b.isEmpty() ? new LngLatBounds(ILHA[0], ILHA[1]) : b;
   }
   if (v.startsWith('lista:')) return caixaDe(v.slice(6).split(','), G);
-  return caixaDe(PRAIAS.filter((p) => p.regiao === v).map((p) => p.id), G);
+  const ids = PRAIAS.filter((p) => p.regiao === v).map((p) => p.id).filter((id) => G[id]);
+  // zonas do continente: caixa fixa enquanto a areia das praias novas não estiver no praias.json
+  if (!ids.length && ZONAS_FIXAS[v]) return new LngLatBounds(ZONAS_FIXAS[v][0], ZONAS_FIXAS[v][1]);
+  return caixaDe(ids, G);
 }
 function folga(el) {
   // espaço para os controles que ficam por cima do mapa (barra de regiões em cima, hora/legenda embaixo)

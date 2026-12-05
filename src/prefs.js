@@ -14,7 +14,35 @@ export const prefs = {
   favs: ler('sce-favs', []),
   avisos: { chuva: true, uv: true, transito: true, mar: true, ...ler('sce-avisos', {}) },
   vistas: ler('sce-dicas-vistas', {}), // id da dica → quando foi mostrada (rotação de 24 h)
+  perfil: ler('sce-perfil', null), // 'familia' | 'casal' | 'sozinho' | 'amigos' | 'todos' (decisor e roteiros)
+  carro: ler('sce-carro', null), // 'sim' | 'nao'
+  moeda: ler('sce-moeda', null), // 'ars' | 'clp' | 'usd' | 'uyu' | 'eur' (conversor)
+  lugaresFav: ler('sce-lugares-fav', []), // favoritos de lugares que não são praia (comer, passeios)
+  meuDia: ler('sce-meu-dia', []), // ids na ordem do dia montado pela pessoa
 };
+// Escolhas de viagem que valem para o app todo (decisor, roteiros): guardadas ao tocar no chip.
+export function salvarEscolha(k, v) {
+  if (k === 'perfil') { prefs.perfil = v; gravar('sce-perfil', v); }
+  if (k === 'carro') { prefs.carro = v; gravar('sce-carro', v); }
+  if (k === 'moeda') { prefs.moeda = v; gravar('sce-moeda', v); }
+}
+export function alternarLugarFav(id) {
+  prefs.lugaresFav = prefs.lugaresFav.includes(id) ? prefs.lugaresFav.filter((x) => x !== id) : [...prefs.lugaresFav, id];
+  gravar('sce-lugares-fav', prefs.lugaresFav);
+}
+export function alternarMeuDia(id) {
+  prefs.meuDia = prefs.meuDia.includes(id) ? prefs.meuDia.filter((x) => x !== id) : [...prefs.meuDia, id];
+  gravar('sce-meu-dia', prefs.meuDia);
+}
+export function adicionarMeuDia(ids) {
+  prefs.meuDia = [...prefs.meuDia, ...ids.filter((id) => id && !prefs.meuDia.includes(id))];
+  gravar('sce-meu-dia', prefs.meuDia);
+}
+export function moverMeuDia(id, passo) {
+  const l = [...prefs.meuDia], i = l.indexOf(id), j = i + passo;
+  if (i < 0 || j < 0 || j >= l.length) return;
+  [l[i], l[j]] = [l[j], l[i]]; prefs.meuDia = l; gravar('sce-meu-dia', l);
+}
 
 { // ?idioma=en&tema=claro na URL (útil para testar e para compartilhar)
   const q = new URLSearchParams(location.search);

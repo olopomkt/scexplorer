@@ -3,6 +3,7 @@ import { t } from '../i18n.js';
 import { prefs } from '../prefs.js';
 import { ic, link, cab, img } from '../ui.js';
 import { praia } from '../conteudo/lugares.js';
+import { suportaPush, inscricaoAtual, ativarPush, desativarPush } from '../dados/push.js';
 
 const IDIOMAS = [['es', 'Español'], ['pt', 'Português'], ['en', 'English']];
 const marca = () => `<svg viewBox="0 0 128 72" aria-hidden="true"><use href="#marca"/></svg><div class="wm"><b>SC</b> Explorer</div>`;
@@ -19,15 +20,36 @@ export const perfil = {
           <p class="pf-nota">${t('El tema claro "Sol fuerte" se lee mejor en la playa, bajo el sol.')}</p></div>
         <div class="pf-g"><h2>${t('Qué mostrar en Avisos')}</h2><div class="pf-l vidro">
           ${sw('chuva', 'Lluvia y tormentas', 'chuva')}${sw('uv', 'UV alto y calor', 'sol')}${sw('transito', 'Tránsito en los tramos', 'carro')}${sw('mar', 'Mar agitado y viento', 'ondas')}
-        </div><p class="pf-nota">${t('Los avisos oficiales del INMET se muestran siempre.')}</p></div>
+        </div><p class="pf-nota">${t('Los avisos oficiales del INMET se muestran siempre.')}</p>
+          <div class="pf-l vidro push-l" data-push-bloco>
+            <button type="button" class="pf-r" data-push>${ic('sino')}<span>${t('Avisos en el celular')}<small data-push-estado>${t('Lluvia que llega, accidentes en las rutas, UV extremo y mar agitado. Nunca de madrugada.')}</small></span><span class="sw" data-push-sw></span></button>
+          </div></div>
         <div class="pf-l vidro">
-          ${link('/playas?regiao=favs', `${ic('coracao')}<span>${t('Playas favoritas')}</span><em>${favs.length}${ic('seta', 'seta')}</em>`, 'pf-r')}
+          ${link('/mi-dia', `${ic('calendario')}<span>${t('Mi día')}</span><em>${prefs.meuDia.length}${ic('seta', 'seta')}</em>`, 'pf-r')}
+          ${link('/explorar?cat=favs', `${ic('coracao')}<span>${t('Favoritos')}</span><em>${favs.length + prefs.lugaresFav.length}${ic('seta', 'seta')}</em>`, 'pf-r')}
           <button type="button" class="pf-r" data-instalar>${ic('baixar')}<span>${t('Instalar en el celular')}</span><em>${ic('seta', 'seta')}</em></button>
-          ${link('/consejos?seg=sos', `${ic('saude')}<span>${t('Emergencias')}</span><em>${ic('seta', 'seta')}</em>`, 'pf-r')}
+          ${link('/sos', `${ic('saude')}<span>${t('Emergencias')}</span><em>${ic('seta', 'seta')}</em>`, 'pf-r')}
         </div>
         <div id="instalar-ajuda"></div>
         <p class="rodape-m">${t('Tus elecciones quedan guardadas solo en este dispositivo.')}<br>SC Explorer · ${t('versión de prueba')}</p>
       </div>`;
+  },
+  // estado do push só se conhece de forma assíncrona: o bloco se atualiza sozinho, sem redesenhar a tela
+  async depois(raiz) {
+    const bt = raiz.querySelector('[data-push]'); if (!bt) return;
+    const sw = raiz.querySelector('[data-push-sw]'), txt = raiz.querySelector('[data-push-estado]');
+    const marcar = (on, msg) => { sw.classList.toggle('on', on); bt.setAttribute('aria-pressed', on); if (msg) txt.textContent = msg; };
+    if (!suportaPush()) { bt.disabled = true; txt.textContent = import.meta.env.DEV ? t('Los avisos en el celular funcionan en la versión publicada.') : t('Este navegador no recibe avisos. En iPhone, instalá la app en la pantalla de inicio primero.'); return; }
+    marcar(!!(await inscricaoAtual().catch(() => null)));
+    bt.addEventListener('click', async () => {
+      bt.disabled = true;
+      if (bt.getAttribute('aria-pressed') === 'true') { await desativarPush(); marcar(false, t('Avisos apagados en este celular.')); }
+      else {
+        const r = await ativarPush();
+        marcar(r === 'ativo', { ativo: t('Listo: te avisamos cuando haga falta.'), negado: t('Permiso negado. Habilitalo en los ajustes del navegador.'), erro: t('No pudimos activar ahora. Probá de nuevo más tarde.') }[r]);
+      }
+      bt.disabled = false;
+    });
   },
 };
 

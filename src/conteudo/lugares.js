@@ -11,9 +11,14 @@ export const REGIOES = {
   leste: { es: 'Este', pt: 'Leste', en: 'East' },
   sul: { es: 'Sur', pt: 'Sul', en: 'South' },
   centro: { es: 'Centro y bahías', pt: 'Centro e baías', en: 'Downtown & bays' },
+  palhoca: { es: 'Palhoça', pt: 'Palhoça', en: 'Palhoça' },
+  gcr: { es: 'Gob. Celso Ramos', pt: 'Gov. Celso Ramos', en: 'Gov. Celso Ramos' },
 };
 
-export const PRAIAS = [
+import { PRAIAS_NOVAS } from './praias-novas.js';
+
+// Praias da base de 23/11 (a orientação `face` de todas vem de praias-face.json, gerado pelo scripts/praias-geo.mjs).
+const PRAIAS_BASE = [
   { id: 'jurere', nome: 'Jurerê Internacional', regiao: 'norte', lat: -27.4400, lon: -48.4990, mar: 'baia', pop: 1, foto: 'praiaMov', tags: ['familia', 'agitado'],
     txt: { es: 'Playa de bahía, agua calma y mucho movimiento.', pt: 'Praia de baía, mar calmo e muito movimento.', en: 'Bay beach with calm water and lots going on.' } },
   { id: 'canasvieiras', nome: 'Canasvieiras', regiao: 'norte', lat: -27.4270, lon: -48.4620, mar: 'baia', pop: 1, foto: 'ensDia', tags: ['familia'],
@@ -51,6 +56,9 @@ export const PRAIAS = [
   { id: 'ribeirao', nome: 'Ribeirão da Ilha', regiao: 'centro', lat: -27.7180, lon: -48.5650, mar: 'baia', pop: 0.4, foto: 'ensDia', tags: ['tranquilo', 'gastronomico'],
     txt: { es: 'Pueblo colonial frente a la bahía sur, famoso por las ostras.', pt: 'Vila colonial na baía sul, famosa pelas ostras.', en: 'Colonial village on the south bay, known for oysters.' } },
 ];
+
+// 05/12/2026: + 39 praias da pesquisa (Palhoça, Gov. Celso Ramos e as que faltavam na Ilha), conferido:false até o dono revisar.
+export const PRAIAS = [...PRAIAS_BASE.map((p) => ({ conferido: true, ...p })), ...PRAIAS_NOVAS];
 
 // Outros lugares (passeio, mirante, cultura, gastronomia, compras). chuva = funciona com chuva.
 export const LUGARES = [

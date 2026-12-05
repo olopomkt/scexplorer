@@ -26,7 +26,7 @@ export function resumoTransito(estado) {
 
 export function linhaTrecho(tr) {
   const [cls, rot] = TAG_TRANSITO[tr.estado] || TAG_TRANSITO.livre;
-  const tag = tr.estado === 'livre' && tr.atraso_min < 2 ? t('Libre') : tr.fechado ? t(rot) : `+${tr.atraso_min} min`;
+  const tag = tr.estado === 'livre' && tr.atraso_min < 2 ? t('Libre') : tr.fechado || tr.atraso_min < 1 ? t(rot) : `+${tr.atraso_min} min`;
   return `<div class="trecho"><span class="q">${ic('carro', '', `color:${COR_TRANSITO[tr.estado]}`)}</span><div><b>${esc(tr.via)}</b><small>${esc(tn(tr.de))} → ${esc(tn(tr.para))} · ${num(tr.km)} km · ${tr.vel} km/h</small></div><span class="tag ${cls}">${tag}</span></div>`;
 }
 

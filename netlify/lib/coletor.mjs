@@ -1,6 +1,9 @@
 // Coletor do SC Explorer: lê as fontes, monta o "estado" (um retrato do momento) e grava no Supabase.
 // Roda na função agendada da Netlify (a cada 12 min) e no script local (npm run coletar).
-// Fontes: WeatherAPI (clima, previsão, sol, lua, mar e maré), TomTom (trânsito), INMET (avisos).
+// Fontes: WeatherAPI (clima, zonas, ar), Open-Meteo Marine (ondas, água, maré), TomTom (trânsito, incidentes, rotas),
+// INMET (avisos), AwesomeAPI (câmbio). Também resume os relatos das praias e dispara os avisos no celular.
+import { resumirRelatos } from './base.mjs';
+import { enviarAvisos } from './push.mjs';
 // Nenhuma IA. Se uma fonte falhar, a seção dela fica com o último valor bom (marcada em `falhas`).
 
 export const TRECHOS = [
@@ -12,9 +15,32 @@ export const TRECHOS = [
   { id: 'viaexpsul', via: 'Via Expressa Sul', de: 'Aeropuerto', para: 'Centro', regiao: 'sul', ponto: [-27.6230, -48.5350] },
   { id: 'ponte', via: 'Puentes', de: 'Isla', para: 'Continente', regiao: 'centro', ponto: [-27.5965, -48.5635] },
   { id: 'beiramar', via: 'Beira-Mar Norte', de: 'Agronômica', para: 'Centro', regiao: 'centro', ponto: [-27.5830, -48.5470] },
+  // 05/12/2026: pontos novos conferidos na TomTom (nome da via nas duas pontas do segmento).
+  { id: 'tunel', via: 'Túnel Antonieta de Barros', de: 'Centro', para: 'Aeropuerto', regiao: 'sul', ponto: [-27.6078, -48.5461] },
+  { id: 'sc406barra', via: 'SC-406', de: 'Lagoa', para: 'Rio Vermelho', regiao: 'leste', ponto: [-27.5830, -48.4420] },
+  { id: 'sc406sul', via: 'SC-406', de: 'Rio Tavares', para: 'Armação', regiao: 'sul', ponto: [-27.6650, -48.5040] },
+  { id: 'br101sj', via: 'BR-101', de: 'Kobrasol', para: 'Roçado', regiao: 'continente', ponto: [-27.5850, -48.6170] },
+  { id: 'br101pal', via: 'BR-101', de: 'São José', para: 'Palhoça', regiao: 'palhoca', ponto: [-27.6233, -48.6524] },
+  { id: 'br101pinheira', via: 'BR-101', de: 'Palhoça', para: 'Pinheira', regiao: 'palhoca', ponto: [-27.8500, -48.6400] },
+  { id: 'contorno', via: 'Contorno Viário', de: 'Palhoça', para: 'Biguaçu', regiao: 'continente', ponto: [-27.6000, -48.6900] },
+  { id: 'sc410gcr', via: 'SC-410', de: 'BR-101', para: 'Gob. Celso Ramos', regiao: 'gcr', ponto: [-27.3700, -48.5950] },
 ];
 
-const PONTOS_MAR = { norte: '-27.43,-48.39', leste: '-27.62,-48.42', sul: '-27.70,-48.48' };
+// Tempo de viagem a partir do Centro (ida de manhã, volta à tarde). TomTom Routing com trânsito.
+export const ROTAS = [
+  { id: 'jurere', nome: 'Jurerê', ponto: [-27.4400, -48.4960] },
+  { id: 'ingleses', nome: 'Ingleses', ponto: [-27.4370, -48.3960] },
+  { id: 'lagoa', nome: 'Lagoa da Conceição', ponto: [-27.6030, -48.4680] },
+  { id: 'campeche', nome: 'Campeche', ponto: [-27.6800, -48.4850] },
+  { id: 'aeroporto', nome: 'Aeropuerto', ponto: [-27.6700, -48.5470] },
+  { id: 'guarda', nome: 'Guarda do Embaú', ponto: [-27.9000, -48.5900] },
+  { id: 'gcr', nome: 'Gob. Celso Ramos', ponto: [-27.3260, -48.5400] },
+];
+const ORIGEM_ROTAS = [-27.5970, -48.5530]; // Centro (Praça XV)
+
+const PONTOS_MAR = { norte: '-27.43,-48.39', leste: '-27.62,-48.42', sul: '-27.70,-48.48', palhoca: '-27.90,-48.57', gcr: '-27.33,-48.52' };
+// Clima por zona (vento e chuva mudam muito entre o norte, o sul e o continente).
+const PONTOS_CLIMA = { norte: '-27.45,-48.45', leste: '-27.60,-48.45', sul: '-27.73,-48.50', palhoca: '-27.85,-48.61', gcr: '-27.32,-48.56' };
 const CIDADE = '-27.59,-48.55';
 const GEOCODE_FLORIPA = '4205407';
 const TZ = '-03:00'; // Brasil sem horário de verão desde 2019
@@ -54,7 +80,7 @@ async function lerClima(E, agora) {
   const base = `https://api.weatherapi.com/v1`;
   const ontem = new Date(agora.getTime() - 864e5 - 3 * 36e5).toISOString().slice(0, 10);
   const [f, h] = await Promise.all([
-    json(`${base}/forecast.json?key=${E.WEATHERAPI_KEY}&q=${CIDADE}&days=3&alerts=no&aqi=no`),
+    json(`${base}/forecast.json?key=${E.WEATHERAPI_KEY}&q=${CIDADE}&days=3&alerts=no&aqi=yes`),
     json(`${base}/history.json?key=${E.WEATHERAPI_KEY}&q=${CIDADE}&dt=${ontem}`).catch(() => null),
   ]);
   const c = f.current, dias = f.forecast.forecastday;
@@ -73,8 +99,11 @@ async function lerClima(E, agora) {
   const cc = condicao(c.condition.code, c.is_day);
   return {
     temp: Math.round(c.temp_c), sensacao: Math.round(c.feelslike_c), ...cc, dia: !!c.is_day,
-    uv: r1(c.uv), vento_kmh: Math.round(c.wind_kph), vento_dir: c.wind_dir, rajada_kmh: Math.round(c.gust_kph || 0),
-    umidade: c.humidity, nuvens: c.cloud,
+    uv: r1(c.uv), vento_kmh: Math.round(c.wind_kph), vento_dir: c.wind_dir, vento_grau: c.wind_degree, rajada_kmh: Math.round(c.gust_kph || 0),
+    umidade: c.humidity, nuvens: c.cloud, visib_km: c.vis_km, pressao: Math.round(c.pressure_mb || 0),
+    // Qualidade do ar: índice US EPA 1 (bom) a 6 (perigoso) e PM2.5 em µg/m³.
+    ar: c.air_quality ? { indice: c.air_quality['us-epa-index'] || null, pm25: r1(c.air_quality.pm2_5 || 0) } : null,
+    vento_max_hoje: Math.round(Math.max(...hoje.map((x) => x.wind_kph))), rajada_max_hoje: Math.round(Math.max(...hoje.map((x) => x.gust_kph || 0))),
     max: Math.round(dias[0].day.maxtemp_c), min: Math.round(dias[0].day.mintemp_c),
     uv_max_hoje: Math.round(uvMax),
     pico_uv: forte.length ? [hora(forte[0]), hora(forte[forte.length - 1]) + 1] : null,
@@ -82,7 +111,7 @@ async function lerClima(E, agora) {
     chuva_prob_6h: Math.max(0, ...prox6.map((x) => x.chance_of_rain)),
     chuva_prox_6h_mm: r1(prox6.reduce((s, x) => s + x.precip_mm, 0)),
     chuva_24h_passadas_mm: r1(passadas.reduce((s, x) => s + x.precip_mm, 0)),
-    horas: prox.map((x) => ({ t: iso(x.time), temp: Math.round(x.temp_c), prob: x.chance_of_rain, mm: r1(x.precip_mm), uv: r1(x.uv), ...condicao(x.condition.code, x.is_day) })),
+    horas: prox.map((x) => ({ t: iso(x.time), temp: Math.round(x.temp_c), prob: x.chance_of_rain, mm: r1(x.precip_mm), uv: r1(x.uv), vento: Math.round(x.wind_kph), rajada: Math.round(x.gust_kph || 0), grau: x.wind_degree, dir: x.wind_dir, ...condicao(x.condition.code, x.is_day) })),
     dias: dias.map((d) => ({ data: d.date, max: Math.round(d.day.maxtemp_c), min: Math.round(d.day.mintemp_c), prob: d.day.daily_chance_of_rain, mm: r1(d.day.totalprecip_mm), uv: Math.round(d.day.uv), ...condicao(d.day.condition.code, 1) })),
     astro: {
       nascer: hm12(dias[0].astro.sunrise), por: hm12(dias[0].astro.sunset),
@@ -92,28 +121,82 @@ async function lerClima(E, agora) {
   };
 }
 
-async function lerMar(E, agora) {
-  const pega = (q, dias, mare) => json(`https://api.weatherapi.com/v1/marine.json?key=${E.WEATHERAPI_KEY}&q=${q}&days=${dias}${mare ? '&tides=yes' : ''}`);
-  const [n, l, s] = await Promise.all([pega(PONTOS_MAR.norte, 1), pega(PONTOS_MAR.leste, 3, true), pega(PONTOS_MAR.sul, 1)]);
+// Uma chamada por zona (dia de hoje): agora + próximas 3 h.
+async function lerZonas(E, agora) {
   const agoraEpoch = Math.floor(agora.getTime() / 1000);
-  const naHora = (m) => {
-    const hs = m.forecast.forecastday[0].hour;
-    return hs.reduce((a, b) => (Math.abs(b.time_epoch - agoraEpoch) < Math.abs(a.time_epoch - agoraEpoch) ? b : a));
-  };
-  const onda = (x) => r1(Math.max(x.sig_ht_mt || 0, x.swell_ht_mt || 0));
-  const reg = {};
-  for (const [k, m] of Object.entries({ norte: n, leste: l, sul: s })) {
-    const x = naHora(m);
-    const hoje = m.forecast.forecastday[0].hour;
-    reg[k] = { onda_m: onda(x), onda_max_hoje: r1(Math.max(...hoje.map(onda))), agua_c: Math.round(x.water_temp_c), swell_dir: x.swell_dir_16_point, periodo_s: Math.round(x.swell_period_secs || 0) };
+  const ent = await Promise.all(Object.entries(PONTOS_CLIMA).map(async ([id, q]) => {
+    try {
+      const f = await json(`https://api.weatherapi.com/v1/forecast.json?key=${E.WEATHERAPI_KEY}&q=${q}&days=1&alerts=no&aqi=no`);
+      const c = f.current, hs = f.forecast.forecastday[0].hour.filter((x) => x.time_epoch >= agoraEpoch - 1800).slice(0, 3);
+      return [id, {
+        temp: Math.round(c.temp_c), ...condicao(c.condition.code, c.is_day), vento_kmh: Math.round(c.wind_kph), vento_dir: c.wind_dir, vento_grau: c.wind_degree,
+        rajada_kmh: Math.round(c.gust_kph || 0), nuvens: c.cloud, uv: r1(c.uv),
+        chuva_prob_3h: Math.max(0, ...hs.map((x) => x.chance_of_rain)), chuva_mm_3h: r1(hs.reduce((s, x) => s + x.precip_mm, 0)),
+        chovendo: c.precip_mm > 0.1,
+      }];
+    } catch { return [id, null]; }
+  }));
+  const zonas = Object.fromEntries(ent.filter(([, v]) => v));
+  if (!Object.keys(zonas).length) throw new Error('WeatherAPI sem resposta em nenhuma zona');
+  return { zonas };
+}
+
+// Câmbio (AwesomeAPI, grátis, sem chave): reais por 1 unidade de cada moeda. Atualiza de hora em hora.
+async function lerCambio() {
+  const j = await json('https://economia.awesomeapi.com.br/json/last/USD-BRL,ARS-BRL,CLP-BRL,UYU-BRL,EUR-BRL', 8000);
+  const m = (k) => (j[k] ? +(+j[k].bid).toPrecision(5) : null);
+  return { usd: m('USDBRL'), ars: m('ARSBRL'), clp: m('CLPBRL'), uyu: m('UYUBRL'), eur: m('EURBRL'), cotado_em: j.USDBRL?.create_date || null, fonte: 'AwesomeAPI' };
+}
+
+// Mar: Open-Meteo Marine (grátis, sem chave, licença CC BY 4.0 → o app cita a fonte).
+// Desde 05/12/2026 a WeatherAPI (plano Free, depois do teste Business) não entrega mais ondas por hora nem marés.
+// Uma chamada só para os 5 pontos. A maré sai dos picos e vales do nível do mar (modelo, por hora, com interpolação).
+const RUMO16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+const rumo16 = (g) => (g == null ? null : RUMO16[Math.round(((g % 360) + 360) % 360 / 22.5) % 16]);
+export function eventosMare(tempos, nivel) {
+  const ev = [];
+  for (let i = 1; i < nivel.length - 1; i++) {
+    const [a, b, c] = [nivel[i - 1], nivel[i], nivel[i + 1]];
+    if (a == null || b == null || c == null) continue;
+    const alta = b > a && b >= c, baixa = b < a && b <= c;
+    if (!alta && !baixa) continue;
+    const den = a - 2 * b + c; const off = den ? Math.max(-0.5, Math.min(0.5, (a - c) / (2 * den))) : 0; // vértice da parábola
+    const t = new Date(new Date(tempos[i] + ':00' + TZ).getTime() + off * 36e5);
+    const tipo = alta ? 'alta' : 'baixa';
+    if (ev.length && ev[ev.length - 1].tipo === tipo) continue; // ruído: dois picos seguidos do mesmo tipo
+    ev.push({ t: new Date(t.getTime() - 3 * 36e5).toISOString().slice(0, 19) + TZ, tipo, m: Math.round((b + ((c - a) / 2) * off + (den / 2) * off * off) * 100) / 100 });
   }
-  const vals = Object.values(reg).map((r) => r.onda_m);
-  const eventos = l.forecast.forecastday.flatMap((d) => d.day.tides?.[0]?.tide || [])
-    .map((t) => ({ t: iso(t.tide_time), tipo: t.tide_type === 'HIGH' ? 'alta' : 'baixa', m: r1(+t.tide_height_mt) }));
-  const dias = l.forecast.forecastday.map((d) => ({ data: d.date, onda_max: r1(Math.max(...d.hour.map(onda))) }));
+  return ev;
+}
+async function lerMar(E, agora) {
+  const ids = Object.keys(PONTOS_MAR);
+  const la = ids.map((k) => PONTOS_MAR[k].split(',')[0]).join(','), lo = ids.map((k) => PONTOS_MAR[k].split(',')[1]).join(',');
+  const campos = 'wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,sea_surface_temperature,sea_level_height_msl';
+  const j = await json(`https://marine-api.open-meteo.com/v1/marine?latitude=${la}&longitude=${lo}&hourly=${campos}&timezone=America%2FSao_Paulo&forecast_days=3&past_days=1`, 10000); // ontem fecha a curva da maré de madrugada
+  const lista = Array.isArray(j) ? j : [j];
+  const local = new Date(agora.getTime() - 3 * 36e5).toISOString(); const hojeData = local.slice(0, 10);
+  const reg = {}; let leste = null;
+  lista.forEach((p, n) => {
+    const h = p.hourly; if (!h?.time?.length) return;
+    const k = ids[n];
+    const i = Math.max(0, h.time.findIndex((t) => t >= local.slice(0, 13))); // hora local atual
+    const hoje = h.time.map((t, x) => (t.startsWith(hojeData) ? x : -1)).filter((x) => x >= 0);
+    const onda = (x) => r1(h.wave_height[x] ?? h.swell_wave_height[x] ?? 0);
+    reg[k] = {
+      onda_m: onda(i), onda_max_hoje: r1(Math.max(...hoje.map(onda))), agua_c: Math.round(h.sea_surface_temperature[i] ?? NaN) || null,
+      swell_dir: rumo16(h.swell_wave_direction[i] ?? h.wave_direction[i]), swell_grau: h.swell_wave_direction[i] ?? h.wave_direction[i] ?? null,
+      periodo_s: Math.round(h.swell_wave_period[i] ?? h.wave_period[i] ?? 0),
+    };
+    if (k === 'leste') leste = h;
+  });
+  if (!reg.norte || !reg.leste || !reg.sul) throw new Error('Open-Meteo Marine sem dados da Ilha');
+  const vals = ['norte', 'leste', 'sul'].map((k) => reg[k].onda_m); // número geral = só a Ilha (como antes)
+  const datas = [...new Set(leste.time.map((t) => t.slice(0, 10)))].filter((d) => d >= hojeData);
+  const dias = datas.map((d) => ({ data: d, onda_max: r1(Math.max(...leste.time.map((t, x) => (t.startsWith(d) ? leste.wave_height[x] ?? 0 : 0)))) }));
   return {
     onda_m: Math.max(...vals), regioes: reg, regioes_iguais: new Set(vals).size === 1,
-    agua_c: reg.leste.agua_c, mare: { eventos, fonte: 'WeatherAPI' }, dias,
+    agua_c: reg.leste.agua_c, mare: { eventos: eventosMare(leste.time, leste.sea_level_height_msl), fonte: 'Open-Meteo', modelo: true }, dias,
+    fonte: 'Open-Meteo',
   };
 }
 
@@ -142,7 +225,60 @@ async function lerTransito(E) {
   }));
   const ok = leituras.filter((x) => !x.erro);
   if (!ok.length) throw new Error('TomTom sem resposta em nenhum trecho');
-  return { trechos: ok, falharam: leituras.filter((x) => x.erro).map((x) => x.id) };
+  const inc = await lerIncidentes(E).catch((e) => ({ erro: String(e.message || e) }));
+  return { trechos: ok, falharam: leituras.filter((x) => x.erro).map((x) => x.id), incidentes: inc.erro ? null : inc, incidentes_erro: inc.erro || null };
+}
+
+// Incidentes (TomTom v5). A API não aceita pt-BR: o texto vem em inglês e o app traduz pela categoria.
+const CAT_INC = { 1: 'acidente', 3: 'perigo', 6: 'congestionamento', 7: 'faixa', 8: 'fechada', 9: 'obras', 11: 'alagamento', 14: 'quebrado' };
+const BBOX_INC = '-48.75,-27.95,-48.35,-27.25'; // Grande Florianópolis: Palhoça a Gov. Celso Ramos
+async function lerIncidentes(E) {
+  const campos = '{incidents{type,geometry{type,coordinates},properties{iconCategory,magnitudeOfDelay,events{description,code},startTime,endTime,from,to,length,delay,roadNumbers}}}';
+  const j = await json(`https://api.tomtom.com/traffic/services/5/incidentDetails?key=${E.TOMTOM_KEY}&bbox=${BBOX_INC}&fields=${encodeURIComponent(campos)}&language=en-GB&timeValidityFilter=present`, 9000);
+  const pt = (c) => [Math.round(c[1] * 1e4) / 1e4, Math.round(c[0] * 1e4) / 1e4];
+  const todos = (j.incidents || []).map((x) => {
+    const p = x.properties || {}, g = x.geometry || {};
+    const cs = g.type === 'Point' ? [g.coordinates] : (g.coordinates || []);
+    if (!cs.length) return null;
+    return {
+      tipo: CAT_INC[p.iconCategory] || 'outro', cat: p.iconCategory, mag: p.magnitudeOfDelay ?? 0,
+      atraso_min: Math.round((p.delay || 0) / 60), km: r1((p.length || 0) / 1000),
+      de: p.from || null, para: p.to || null, vias: p.roadNumbers || [],
+      inicio: p.startTime || null, fim: p.endTime || null,
+      ponto: pt(cs[Math.floor(cs.length / 2)]),
+      linha: cs.filter((_, i) => i % Math.max(1, Math.ceil(cs.length / 16)) === 0 || i === cs.length - 1).map(pt),
+    };
+  }).filter(Boolean);
+  // Rua de bairro fechada por obra longa (sem número de rodovia, menos de 500 m, sem atraso) só polui: fica de fora.
+  // Congestionamento em rua sem número de rodovia só entra com 5 min ou mais de atraso.
+  const relevante = (i) => (i.vias.length ? i.atraso_min >= 2 || i.tipo !== 'congestionamento' : i.atraso_min >= 5 || (i.km >= 0.5 && i.tipo !== 'congestionamento'))
+    || ['acidente', 'alagamento', 'perigo', 'quebrado'].includes(i.tipo);
+  const peso = (i) => (i.tipo === 'acidente' ? 50 : 0) + (i.tipo === 'fechada' && i.vias.length ? 40 : 0) + (i.vias.length ? 10 : 0) + i.atraso_min * 2 + i.mag;
+  return todos.filter(relevante).sort((a, b) => peso(b) - peso(a)).slice(0, 25);
+}
+
+// Rotas a partir do Centro: de manhã a ida (Centro → praia), depois das 15 h a volta (praia → Centro).
+async function lerRotas(E, hora) {
+  const volta = hora >= 15;
+  const fmt = (p) => `${p[0]},${p[1]}`;
+  // Em série: a cota grátis do Routing limita requisições por segundo (7 em paralelo dava 429 em 2).
+  const res = [];
+  for (const r of ROTAS) res.push(await (async () => {
+    try {
+      const [a, b] = volta ? [r.ponto, ORIGEM_ROTAS] : [ORIGEM_ROTAS, r.ponto];
+      const j = await json(`https://api.tomtom.com/routing/1/calculateRoute/${fmt(a)}:${fmt(b)}/json?key=${E.TOMTOM_KEY}&traffic=true&computeTravelTimeFor=all&routeType=fastest`, 9000);
+      const s = j.routes[0].summary;
+      return {
+        id: r.id, nome: r.nome, km: r1(s.lengthInMeters / 1000),
+        min: Math.round(s.travelTimeInSeconds / 60), livre_min: Math.round(s.noTrafficTravelTimeInSeconds / 60),
+        usual_min: s.historicTrafficTravelTimeInSeconds ? Math.round(s.historicTrafficTravelTimeInSeconds / 60) : null,
+        atraso_min: Math.round((s.trafficDelayInSeconds || 0) / 60),
+      };
+    } catch (e) { return { id: r.id, erro: String(e.message || e) }; }
+  })());
+  const ok = res.filter((x) => !x.erro);
+  if (!ok.length) throw new Error('TomTom Routing sem resposta');
+  return { sentido: volta ? 'volta' : 'ida', origem: 'Centro', rotas: ok };
 }
 
 const COR_INMET = { 'Perigo Potencial': 'amarelo', 'Perigo': 'laranja', 'Grande Perigo': 'vermelho' };
@@ -175,20 +311,42 @@ function sb(E) {
 }
 
 // Monta o estado. `anterior` (opcional) cobre as seções que falharem agora.
+// Cadência adaptativa (cota grátis da TomTom = 2.500 chamadas/dia):
+// trânsito a cada 12 min das 6 h às 23 h e de hora em hora de madrugada; rotas a cada ~24 min de dia; câmbio de hora em hora.
+const idade = (sec, agora) => (sec?.lido_em ? (agora - new Date(sec.lido_em)) / 6e4 : Infinity);
+export function planoDaRodada(anterior, agora) {
+  const local = new Date(agora.getTime() - 3 * 36e5); const h = local.getUTCHours();
+  const madrugada = h >= 23 || h < 6;
+  return {
+    hora: h,
+    transito: !madrugada || idade(anterior?.transito, agora) >= 55,
+    rotas: !madrugada && idade(anterior?.rotas, agora) >= 22,
+    cambio: idade(anterior?.cambio, agora) >= 55,
+  };
+}
+
 export async function montarEstado(E, { anterior = null, agora = new Date() } = {}) {
   const t0 = Date.now();
-  const [clima, mar, transito, inmet] = await Promise.allSettled([lerClima(E, agora), lerMar(E, agora), lerTransito(E), lerInmet(agora)]);
+  const plano = planoDaRodada(anterior, agora);
+  const pular = Promise.resolve(null);
+  const [clima, mar, transito, inmet, zonas, rotas, cambio] = await Promise.allSettled([
+    lerClima(E, agora), lerMar(E, agora), plano.transito ? lerTransito(E) : pular, lerInmet(agora), lerZonas(E, agora),
+    plano.rotas ? lerRotas(E, plano.hora) : pular, plano.cambio ? lerCambio() : pular,
+  ]);
   const falhas = {};
   const pegar = (nome, res, transformar = (v) => v) => {
-    if (res.status === 'fulfilled') return { ...transformar(res.value), lido_em: agora.toISOString() };
+    if (res.status === 'fulfilled') return res.value === null ? anterior?.[nome] || null : { ...transformar(res.value), lido_em: agora.toISOString() };
     falhas[nome] = String(res.reason?.message || res.reason).slice(0, 200);
     return anterior?.[nome] || null;
   };
   const estado = {
-    versao: 1, fonte: 'real', atualizado: agora.toISOString(),
+    versao: 2, fonte: 'real', atualizado: agora.toISOString(),
     clima: pegar('clima', clima),
     mar: pegar('mar', mar),
-    transito: pegar('transito', transito, (v) => ({ trechos: v.trechos, falharam: v.falharam })),
+    transito: pegar('transito', transito, (v) => ({ trechos: v.trechos, falharam: v.falharam, incidentes: v.incidentes, incidentes_erro: v.incidentes_erro })),
+    zonas: pegar('zonas', zonas, (v) => v.zonas),
+    rotas: pegar('rotas', rotas),
+    cambio: pegar('cambio', cambio),
     avisos_inmet: inmet.status === 'fulfilled' ? inmet.value : (falhas.avisos_inmet = String(inmet.reason?.message || inmet.reason), anterior?.avisos_inmet || []),
     balneabilidade: anterior?.balneabilidade || null,
     falhas,
@@ -197,12 +355,26 @@ export async function montarEstado(E, { anterior = null, agora = new Date() } = 
 }
 
 // Rodada completa: lê o anterior, monta, grava estado + leituras + registro da coleta.
-export async function coletar(E, { log = console.log } = {}) {
+export async function coletar(E, { log = console.log, anterior: anteriorLocal = null } = {}) {
   const db = sb(E);
   let anterior = null;
   if (db) anterior = (await db('estado?id=eq.1&select=dados').catch(() => null))?.[0]?.dados || null;
+  if (!anterior && anteriorLocal?.fonte === 'real') anterior = anteriorLocal;
   const { estado, ms } = await montarEstado(E, { anterior });
   const gravacao = { estado: false, leituras: 0 };
+  estado.push_enviados = anterior?.push_enviados || {};
+  if (db) {
+    // relatos "¿Cómo está ahí?" das últimas 3 h, resumidos por praia (o app lê junto com o estado)
+    try {
+      const tres = new Date(Date.now() - 3 * 36e5).toISOString();
+      estado.relatos = { praias: resumirRelatos(await db(`relatos?select=praia,lotacao,mar,aguaviva,em&em=gte.${tres}&limit=3000`) || []), lido_em: estado.atualizado };
+    } catch (e) { estado.relatos = anterior?.relatos || null; estado.falhas.relatos = String(e.message || e).slice(0, 160); }
+    // avisos no celular (regras + sem repetição + nada de madrugada)
+    try {
+      const { enviados, res } = await enviarAvisos(E, db, estado, anterior);
+      estado.push_enviados = enviados; gravacao.push = res;
+    } catch (e) { gravacao.push = { erro: String(e.message || e).slice(0, 160) }; }
+  }
   if (db) {
     try {
       await db('estado', { method: 'POST', body: { id: 1, dados: estado, atualizado_em: estado.atualizado }, prefer: 'resolution=merge-duplicates,return=minimal' });
@@ -213,6 +385,7 @@ export async function coletar(E, { log = console.log } = {}) {
       await db('coletas', { method: 'POST', body: { ok: !Object.keys(estado.falhas).length, duracao_ms: ms, erro: Object.keys(estado.falhas).length ? JSON.stringify(estado.falhas).slice(0, 500) : null, detalhes: gravacao }, prefer: 'return=minimal' });
       if (new Date().getUTCHours() === 7 && new Date().getUTCMinutes() < 12) {
         await db(`coletas?em=lt.${new Date(Date.now() - 30 * 864e5).toISOString()}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
+        await db(`relatos?em=lt.${new Date(Date.now() - 2 * 864e5).toISOString()}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
       }
     } catch (e) { gravacao.erro = String(e.message || e); }
   } else gravacao.erro = 'Supabase não configurado (SUPABASE_URL/SUPABASE_SECRET_KEY)';

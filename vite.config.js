@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => {
     define: {
       __SB_URL__: JSON.stringify((env.SUPABASE_URL || '').trim()),
       __SB_PUB__: JSON.stringify((env.SUPABASE_PUBLISHABLE_KEY || '').trim()),
+      __VAPID_PUB__: JSON.stringify((env.VAPID_PUBLIC_KEY || '').trim()), // pública por natureza (avisos no celular)
       __VERSAO__: JSON.stringify(new Date().toISOString().slice(0, 16)),
     },
     // O motor do mapa (MapLibre, ~300 KB gzip) é grande por natureza e só desce quando uma tela de mapa abre.

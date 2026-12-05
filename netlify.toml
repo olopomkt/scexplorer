@@ -10,7 +10,7 @@
   NODE_VERSION = "22"
   # Não são segredo: vão para o navegador (a chave publishable só lê o que a RLS libera).
   # Os segredos de verdade (SUPABASE_SECRET_KEY, TOMTOM_KEY, WEATHERAPI_KEY, OPENWEATHER_KEY) seguem vigiados.
-  SECRETS_SCAN_OMIT_KEYS = "SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY"
+  SECRETS_SCAN_OMIT_KEYS = "SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,VAPID_PUBLIC_KEY,VAPID_SUBJECT"
 
 [functions]
   directory = "netlify/functions"

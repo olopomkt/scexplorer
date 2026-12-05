@@ -64,6 +64,19 @@ Se aparecer um texto com `currentSpeed` e `freeFlowSpeed`, a chave funciona.
 
 ---
 
+## Atualização de 05/12/2026
+
+- **WeatherAPI:** o teste do plano Business acabou e a conta virou **Free**. O Free não traz mais ondas por hora nem marés. Clima, previsão de 3 dias, zonas e qualidade do ar seguem pela WeatherAPI.
+- **Mar e marés** agora vêm do **Open-Meteo Marine**: grátis, sem chave e sem cadastro, com licença CC BY 4.0 (o app cita a fonte). As marés são calculadas pelos picos do nível do mar do modelo. ⚠️ Quando o app começar a vender, o uso comercial do Open-Meteo pede o plano pago dele: rever antes do checkout.
+- **Câmbio:** AwesomeAPI, grátis e sem chave.
+- **Avisos no celular (Web Push):** 3 variáveis novas, já geradas no `.env` deste computador. Na Netlify, cadastrar com os mesmos nomes:
+  - `VAPID_PUBLIC_KEY` (pública, também usada no build);
+  - `VAPID_PRIVATE_KEY` (segredo, só no servidor);
+  - `VAPID_SUBJECT`.
+
+  Copie os valores do `.env`; não gere outro par, ou as inscrições antigas param de funcionar.
+- **Banco:** os avisos no celular e o "¿Cómo está ahí?" precisam da migration `supabase/migrations/002_push_relatos.sql`, além da 001.
+
 ## Depois das chaves
 
 Nada mais é preciso de você para o clima e o trânsito. As outras fontes são abertas e sem cadastro:

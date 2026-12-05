@@ -6,9 +6,17 @@ import { lotacaoAgora, nivelRegiao } from '../motor/lotacao.js';
 import { dicasDoMomento } from '../motor/dicas.js';
 import { avisos } from '../motor/avisos.js';
 import { montarRoteiro } from '../motor/roteiro.js';
+import { decidir } from '../motor/decisor.js';
 import { CAT_ICONE } from '../conteudo/dicas.js';
 import { mapaVivo, legendaOcup } from '../mapa.js';
 import { seloDado, resumoTransito, linhaTrecho, cardClima, previsaoDias } from './comum.js';
+
+// Atalho do decisor: já mostra a praia que as regras indicam agora (ou a noite).
+function ctaDecisor(estado) {
+  const d = decidir(estado, { perfil: prefs.perfil && prefs.perfil !== 'todos' ? prefs.perfil : null, carro: (prefs.carro || 'sim') === 'sim' });
+  const sub = d.noite ? t('De noche: dónde comer y salir') : d.top[0] ? t('Ahora te conviene: {p}', { p: d.top[0].praia.nome }) : '';
+  return link('/ahora', `<span class="q">${ic('alvo')}</span><div><b>${t('¿Adónde voy ahora?')}</b><small>${esc(sub)}</small></div>${ic('seta', 'seta')}`, 'dec-cta vidro');
+}
 
 const marca = () => `<div class="lock"><svg viewBox="0 0 128 72" aria-hidden="true"><use href="#marca"/></svg><div class="wm"><b>SC</b> Explorer</div></div>`;
 
@@ -35,6 +43,7 @@ function celular(estado) {
   </div>
   <div class="corpo">
     ${link('/explorar?buscar=1', `${ic('busca')}${t('¿Qué querés hacer hoy?')}`, 'busca-c vidro')}
+    ${ctaDecisor(estado)}
     ${cardClima(estado, { compacto: true })}
     <div class="tiles">
       ${link('/playas', `${ic('guarda', 'grad')}${t('Playas y ocupación')}`, 'tile vidro')}
@@ -42,6 +51,7 @@ function celular(estado) {
       ${link('/itinerarios', `${ic('rota', 'grad')}${t('Itinerarios del día')}`, 'tile vidro')}
       ${link('/lluvia', `${ic('chuva', 'grad')}${t('Día de lluvia')}`, 'tile vidro')}
     </div>
+    <div class="atalhos-g">${link('/sos', `${ic('saude')}SOS`, 'sos vidro')}${link('/dinero', `${ic('carteira')}${t('Cambio')}`, 'vidro')}${link('/guia', `${ic('info')}${t('Guía')}`, 'vidro')}</div>
     ${link('/mapa', `${img('praiaMov')}<div class="txt"><span class="pilula agora">${t('Ahora')}</span><b>${t('Ocupación de las playas')}</b><small>${t('Mirá cuáles están más llenas en este momento (estimación).')}</small></div>${ic('seta', 'seta')}`, 'banner foto')}
     ${dica.length ? `<div class="sec-c"><h2>${t('Consejo del momento')}</h2>${link('/consejos', `${t('Ver más')}${ic('seta')}`)}</div>
     <div class="dicas-l">${dica.map((d) => link(`/consejos#${d.id}`, `<span class="dq">${ic(CAT_ICONE[d.cat] || 'lampada')}</span><span><b>${esc(d.titulo)}</b><small>${esc(d.texto)}</small></span>${ic('seta', 'seta')}`, 'vidro')).join('')}</div>` : ''}
@@ -65,6 +75,7 @@ function computador(estado) {
     <h1>${t('Explorá Florianópolis')}</h1>
     <p class="lead">${t('Playas, tránsito, clima, consejos e itinerarios, actualizados cada 12 minutos.')}</p>
     ${link('/explorar?buscar=1', `${ic('busca')}${t('¿Qué querés hacer hoy? (playa, mirador, itinerario, restaurante…)')}`, 'busca vidro')}
+    ${ctaDecisor(estado)}
     <div class="atalhos">
       ${link('/playas', `${ic('guarda', 'grad')}${t('Playas')}`, 'vidro')}${link('/itinerarios', `${ic('rota', 'grad')}${t('Itinerarios')}`, 'vidro')}
       ${link('/explorar?tipo=gastronomia', `${ic('talher', 'grad')}${t('Gastronomía')}`, 'vidro')}${link('/explorar?tipo=passeio', `${ic('camera', 'grad')}${t('Paseos')}`, 'vidro')}

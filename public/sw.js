@@ -3,7 +3,7 @@
 // Dados (Supabase) não passam por aqui: o app guarda a última cópia boa no próprio aparelho.
 // Mapa: tiles vetoriais e fontes do OpenFreeMap num cache próprio (os tiles têm versão na URL, então nunca
 // ficam velhos); o índice do mapa (/planet, sem versão) vem da rede e cai no cache sem sinal.
-const VERSAO = 'sce-v2';
+const VERSAO = 'sce-v3'; // 05/12: praias.json com Palhoça e GCR
 const MAPA = 'sce-mapa-v1';
 const TETO_MAPA = 600; // ~15 MB: a Ilha inteira até o zoom de bairro
 const BASE = ['/', '/manifest.webmanifest', '/icones/icone-192.png', '/img/mapa-base-escuro.webp', '/img/mapa-base-claro.webp', '/geo/praias.json'];
@@ -43,4 +43,23 @@ self.addEventListener('fetch', (e) => {
   if (fonte || url.pathname.startsWith('/assets/') || url.pathname.startsWith('/img/') || url.pathname.startsWith('/icones/') || url.pathname.startsWith('/geo/')) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => { if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(VERSAO).then((k) => k.put(req, c)); } return r; })));
   }
+});
+
+// Avisos no celular (Web Push): o coletor manda { titulo, texto, url, tag }; tocar abre a tela certa.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { texto: e.data?.text() }; }
+  e.waitUntil(self.registration.showNotification(d.titulo || 'SC Explorer', {
+    body: d.texto || '', tag: d.tag || 'sce', renotify: false, icon: '/icones/icone-192.png', badge: '/icones/icone-mascara-512.png',
+    data: { url: d.url || '/' }, lang: 'es',
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || '/', self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ws) => {
+    const w = ws.find((x) => x.url.startsWith(self.location.origin));
+    if (w) { w.navigate(url).catch(() => {}); return w.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });

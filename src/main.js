@@ -1,8 +1,13 @@
 // SC Explorer — casca do app: roteador, barra lateral (computador), abas (celular), idioma, tema e dados.
 import './estilo/app.css';
+import './estilo/novo.css';
 import sprite from './sprite.svg?raw';
 import { t, LANG } from './i18n.js';
-import { prefs, salvarIdioma, salvarTema, alternarFav, salvarAviso, temaEfetivo, aoMudarTemaDoAparelho } from './prefs.js';
+import { prefs, salvarIdioma, salvarTema, alternarFav, salvarAviso, temaEfetivo, aoMudarTemaDoAparelho, salvarEscolha, alternarLugarFav, alternarMeuDia, moverMeuDia, adicionarMeuDia } from './prefs.js';
+import { meuDia } from './telas/meudia.js';
+import { sincronizarPush } from './dados/push.js';
+import { agora } from './telas/agora.js';
+import { sos, dinheiro, guia } from './telas/guias.js';
 import { ic } from './ui.js';
 import { carregarEstado } from './dados/estado.js';
 import { montarMapa } from './mapa.js';
@@ -14,7 +19,7 @@ import { clima } from './telas/clima.js';
 import { roteiros, chuva } from './telas/roteiros.js';
 import { dicas } from './telas/dicas.js';
 import { avisos } from './telas/avisos.js';
-import { explorar } from './telas/explorar.js';
+import { explorar, lugarDetalhe } from './telas/explorar.js';
 import { perfil, boasVindas } from './telas/perfil.js';
 
 document.body.insertAdjacentHTML('afterbegin', sprite);
@@ -24,10 +29,12 @@ const ROTAS = [
   ['/mapa', mapaOc, 'Mapa de ocupación'], ['/transito', transito, 'Tránsito'], ['/clima', clima, 'Clima y mar'], ['/mar', clima, 'Clima y mar'],
   ['/itinerarios', roteiros, 'Itinerarios'], ['/lluvia', chuva, 'Día de lluvia'], ['/consejos', dicas, 'Consejos'],
   ['/avisos', avisos, 'Avisos'], ['/explorar', explorar, 'Explorar'], ['/perfil', perfil, 'Perfil'],
+  ['/ahora', agora, '¿Adónde voy ahora?'], ['/lugar/:id', lugarDetalhe, 'Explorar'], ['/mi-dia', meuDia, 'Mi día'], ['/sos', sos, 'SOS y seguridad'], ['/dinero', dinheiro, 'Dinero y cambio'], ['/guia', guia, 'Guía práctica'],
 ];
 const ABAS = [['/', 'casa', 'Inicio'], ['/mapa', 'mapa', 'Mapa'], ['/explorar', 'bussola', 'Explorar'], ['/avisos', 'sino', 'Avisos'], ['/perfil', 'pessoa', 'Perfil']];
-const MENU = [['/', 'casa', 'Panel principal'], ['/playas', 'guarda', 'Playas'], ['/clima', 'sol', 'Clima y mar'], ['/transito', 'carro', 'Tránsito'], ['/mapa', 'chama', 'Mapa de ocupación'],
-  ['/itinerarios', 'rota', 'Itinerarios'], ['/lluvia', 'chuva', 'Día de lluvia'], ['/consejos', 'lampada', 'Consejos'], ['/avisos', 'sino', 'Avisos'], ['/explorar', 'bussola', 'Explorar'], ['/perfil', 'pessoa', 'Perfil']];
+const MENU = [['/', 'casa', 'Panel principal'], ['/ahora', 'alvo', '¿Adónde voy ahora?'], ['/playas', 'guarda', 'Playas'], ['/clima', 'sol', 'Clima y mar'], ['/transito', 'carro', 'Tránsito'], ['/mapa', 'chama', 'Mapa de ocupación'],
+  ['/itinerarios', 'rota', 'Itinerarios'], ['/mi-dia', 'calendario', 'Mi día'], ['/lluvia', 'chuva', 'Día de lluvia'], ['/explorar', 'bussola', 'Explorar'], ['/consejos', 'lampada', 'Consejos'],
+  ['/guia', 'info', 'Guía práctica'], ['/dinero', 'carteira', 'Dinero y cambio'], ['/sos', 'saude', 'SOS y seguridad'], ['/avisos', 'sino', 'Avisos'], ['/perfil', 'pessoa', 'Perfil']];
 
 const app = document.getElementById('app');
 const mqDesk = matchMedia('(min-width: 1024px)');
@@ -44,7 +51,7 @@ function achar(caminho) {
   }
   return { tela: inicio, nome: 'Inicio', params: {} };
 }
-const ativo = (rota, caminho) => (rota === '/' ? caminho === '/' : caminho === rota || caminho.startsWith(`${rota}/`) || (rota === '/playas' && caminho.startsWith('/playa/')));
+const ativo = (rota, caminho) => (rota === '/' ? caminho === '/' : caminho === rota || caminho.startsWith(`${rota}/`) || (rota === '/playas' && caminho.startsWith('/playa/')) || (rota === '/explorar' && caminho.startsWith('/lugar/')));
 
 function casca(caminho) {
   const nAvisos = estado ? gerarAvisos(estado).length : 0;
@@ -99,13 +106,18 @@ app.addEventListener('click', (ev) => {
   if (!b) return;
   const ui = uiPorRota.get(location.pathname.replace(/\/+$/, '') || '/') || {};
   if (b.dataset.voltar !== undefined) { history.state?.app ? history.back() : ir('/', { substituir: true }); }
-  else if (b.dataset.seg) { ui[b.dataset.seg] = b.dataset.v; render({ manterScroll: true }); }
-  else if (b.dataset.chip) { ui[b.dataset.chip] = b.dataset.v; render({ manterScroll: true }); }
-  else if (b.dataset.setIdioma) { salvarIdioma(b.dataset.setIdioma); render({ manterScroll: true }); }
+  else if (b.dataset.seg) { ui[b.dataset.seg] = b.dataset.v; salvarEscolha(b.dataset.seg, b.dataset.v); render({ manterScroll: true }); }
+  else if (b.dataset.chip) { ui[b.dataset.chip] = b.dataset.v; salvarEscolha(b.dataset.chip, b.dataset.v); render({ manterScroll: true }); }
+  else if (b.dataset.compartilhar) { compartilhar(b.dataset.titulo || 'SC Explorer', new URL(b.dataset.compartilhar, location.origin).href, b.dataset.texto); }
+  else if (b.dataset.favLugar) { alternarLugarFav(b.dataset.favLugar); render({ manterScroll: true }); }
+  else if (b.dataset.meuDia) { alternarMeuDia(b.dataset.meuDia); render({ manterScroll: true }); }
+  else if (b.dataset.meuDiaVarios) { adicionarMeuDia(b.dataset.meuDiaVarios.split(',')); ir('/mi-dia'); }
+  else if (b.dataset.mover) { moverMeuDia(b.dataset.mover, +b.dataset.passo); render({ manterScroll: true }); }
+  else if (b.dataset.setIdioma) { salvarIdioma(b.dataset.setIdioma); sincronizarPush(); render({ manterScroll: true }); }
   else if (b.dataset.setTema) { salvarTema(b.dataset.setTema); render({ manterScroll: true }); }
   else if (b.dataset.cicloIdioma !== undefined) { const o = ['es', 'pt', 'en']; salvarIdioma(o[(o.indexOf(prefs.idioma) + 1) % 3]); render({ manterScroll: true }); }
   else if (b.dataset.fav) { alternarFav(b.dataset.fav); render({ manterScroll: true }); }
-  else if (b.dataset.aviso) { salvarAviso(b.dataset.aviso, prefs.avisos[b.dataset.aviso] === false); render({ manterScroll: true }); }
+  else if (b.dataset.aviso) { salvarAviso(b.dataset.aviso, prefs.avisos[b.dataset.aviso] === false); sincronizarPush(); render({ manterScroll: true }); }
   else if (b.dataset.comecar !== undefined) { salvarIdioma(prefs.idioma); if (!prefs.tema) salvarTema('escuro'); ir('/', { substituir: true }); }
   else if (b.dataset.instalar !== undefined) {
     if (instalar) { instalar.prompt(); instalar = null; return; }
@@ -114,6 +126,13 @@ app.addEventListener('click', (ev) => {
     if (alvo) alvo.innerHTML = `<p class="pf-nota destaque">${ios ? t('En iPhone: tocá Compartir y después "Agregar a inicio".') : t('En el menú del navegador, tocá "Instalar app" o "Agregar a la pantalla de inicio".')}</p>`;
   }
 });
+
+// Compartilhar: menu nativo do celular (Web Share) e, sem ele, WhatsApp com o link.
+async function compartilhar(titulo, url, texto = '') {
+  const msg = `${titulo}${texto ? ` · ${texto}` : ''}`;
+  if (navigator.share) { try { await navigator.share({ title: titulo, text: msg, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+  window.open(`https://wa.me/?text=${encodeURIComponent(`${msg}\n${url}`)}`, '_blank', 'noopener');
+}
 
 let espera;
 app.addEventListener('input', (ev) => {
@@ -125,6 +144,7 @@ app.addEventListener('input', (ev) => {
 });
 
 addEventListener('popstate', () => render());
+app.addEventListener('sce-render', () => render({ manterScroll: true })); // telas pedem novo desenho (ex.: localização chegou)
 mqDesk.addEventListener?.('change', () => render({ manterScroll: true }));
 aoMudarTemaDoAparelho(() => render({ manterScroll: true }));
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalar = e; });
