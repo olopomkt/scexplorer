@@ -19,7 +19,18 @@ export const prefs = {
   moeda: ler('sce-moeda', null), // 'ars' | 'clp' | 'usd' | 'uyu' | 'eur' (conversor)
   lugaresFav: ler('sce-lugares-fav', []), // favoritos de lugares que não são praia (comer, passeios)
   meuDia: ler('sce-meu-dia', []), // ids na ordem do dia montado pela pessoa
+  viagem: ler('sce-viagem', null), // perfil de viagem (motor/perfil.js): grupo, ritmo, gostos, transporte, base…
 };
+// Uma resposta do perfil de viagem. multi = liga/desliga a opção na lista. grupo e transporte também
+// atualizam as escolhas antigas (perfil e carro), que o resto do app já lê.
+export function salvarViagem(k, v, multi = false) {
+  const atual = { ...(prefs.viagem || {}) };
+  if (multi) { const l = atual[k] || []; atual[k] = l.includes(v) ? l.filter((x) => x !== v) : [...l, v]; } else atual[k] = v;
+  if (k === 'grupo') { prefs.perfil = v; gravar('sce-perfil', v); if (v !== 'familia') delete atual.criancas; }
+  if (k === 'transporte') { const c = ['carro', 'app'].includes(v) ? 'sim' : 'nao'; prefs.carro = c; gravar('sce-carro', c); }
+  prefs.viagem = atual; gravar('sce-viagem', atual);
+}
+export function concluirViagem() { prefs.viagem = { ...(prefs.viagem || {}), feito: true }; gravar('sce-viagem', prefs.viagem); }
 // Escolhas de viagem que valem para o app todo (decisor, roteiros): guardadas ao tocar no chip.
 export function salvarEscolha(k, v) {
   if (k === 'perfil') { prefs.perfil = v; gravar('sce-perfil', v); }

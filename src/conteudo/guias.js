@@ -327,9 +327,10 @@ export const TRANSPORTE = [
   { id: 'onibus-cartao',
     titulo: { es: 'Tarjeta de transporte', pt: 'Cartão de transporte', en: 'Transit card' },
     texto: {
-      es: 'Con tarjeta el pasaje sale R$ 6,20 (contra R$ 7,70 con Pix). La carga se hace en la app Floripa no Ponto, en máquinas de autoservicio con Pix o en boleterías.',
-      pt: 'Com cartão a passagem sai R$ 6,20 (contra R$ 7,70 no Pix). A recarga é feita no app Floripa no Ponto, em terminais de autoatendimento com Pix ou nas bilheterias.',
-      en: 'With a card the fare is R$ 6.20 (vs R$ 7.70 with Pix). Top up in the Floripa no Ponto app, at self-service machines with Pix or at ticket offices.' },
+      // 06/12/2026: os R$ 6,20 são do cartão Cidadão (pede comprovante de residência); o de turista sai R$ 7,20 (FAQ do Consórcio Fênix)
+      es: 'Con el cartão de residente el pasaje sale R$ 6,20 (contra R$ 7,70 con Pix); para turistas existe el cartão Turista, a R$ 7,20. La carga se hace en la app Floripa no Ponto, en máquinas de autoservicio con Pix o en boleterías.',
+      pt: 'Com o cartão de morador a passagem sai R$ 6,20 (contra R$ 7,70 no Pix); para turistas há o cartão Turista, a R$ 7,20. A recarga é feita no app Floripa no Ponto, em terminais de autoatendimento com Pix ou nas bilheterias.',
+      en: 'With the resident card the fare is R$ 6.20 (vs R$ 7.70 with Pix); visitors can get the Tourist card at R$ 7.20. Top up in the Floripa no Ponto app, at self-service machines with Pix or at ticket offices.' },
     fonte: 'https://www.nsctotal.com.br/?p=7768892' },
   { id: 'onibus-aeroporto',
     titulo: { es: 'Colectivo desde el aeropuerto', pt: 'Ônibus do aeroporto', en: 'Bus from the airport' },

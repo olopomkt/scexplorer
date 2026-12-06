@@ -25,6 +25,34 @@ export const TRECHOS = [
   { id: 'sc410gcr', via: 'SC-410', de: 'BR-101', para: 'Gob. Celso Ramos', regiao: 'gcr', ponto: [-27.3700, -48.5950] },
 ];
 
+// Avenidas, rodovias e acessos às praias da Grande Florianópolis, lidos pela TomTom Routing (uma chamada cobre a
+// via inteira: tempo com trânsito × sem trânsito, traçado e os pedaços parados). Vias tiradas do OpenStreetMap
+// (maiores vias com nome em cada cidade) e conferidas uma a uma em 06/12/2026 pelo nome das ruas que a rota percorre.
+// idaVolta: estrada simples, a volta tem o mesmo caminho → de manhã rumo à praia, depois das 15 h a volta.
+// Sem idaVolta: pista dupla ou mão única (a volta faria retorno) → sentido fixo, de → para.
+export const CORREDORES = [
+  { id: 'sj-br101', cidade: 'saojose', via: 'BR-101', de: 'Palhoça', para: 'Barreiros', rodovia: true, a: [-27.6343, -48.6630], meio: [-27.5944, -48.6189], b: [-27.5559, -48.6192] },
+  { id: 'sj-viaexpressa', cidade: 'saojose', via: 'Vía Expresa (BR-282)', de: 'Puentes', para: 'São José', rodovia: true, a: [-27.5947, -48.5704], b: [-27.5925, -48.6110] },
+  { id: 'sj-beiramar', cidade: 'saojose', via: 'Beira-Mar de São José', de: 'Kobrasol', para: 'Campinas', a: [-27.6120, -48.6262], b: [-27.6018, -48.6060] },
+  { id: 'sj-ledio', cidade: 'saojose', via: 'Av. Lédio João Martins', bairro: 'Kobrasol', a: [-27.6015, -48.6151], b: [-27.5890, -48.6123] },
+  { id: 'sj-leoberto', cidade: 'saojose', via: 'Av. Leoberto Leal', bairro: 'Barreiros', a: [-27.5660, -48.6132], b: [-27.5740, -48.6000] },
+  { id: 'big-br101', cidade: 'biguacu', via: 'BR-101', de: 'Barreiros', para: 'Biguaçu', rodovia: true, a: [-27.5559, -48.6192], b: [-27.4891, -48.6552] },
+  { id: 'big-centro', cidade: 'biguacu', via: 'Acceso al Centro de Biguaçu', de: 'BR-101', para: 'Centro', a: [-27.5141, -48.6402], b: [-27.4956, -48.6544] },
+  { id: 'big-gcr', cidade: 'biguacu', via: 'BR-101', de: 'Biguaçu', para: 'Gob. Celso Ramos', rodovia: true, a: [-27.4891, -48.6552], b: [-27.4171, -48.6263] },
+  { id: 'pal-pagani', cidade: 'palhoca', via: 'Av. Raulino Pagani', de: 'Pagani', para: 'BR-101', a: [-27.6400, -48.6784], b: [-27.6327, -48.6656] },
+  { id: 'pal-pinheira', cidade: 'palhoca', via: 'Acceso a Pinheira', de: 'BR-101', para: 'Pinheira', praia: true, idaVolta: true, a: [-27.8857, -48.6280], b: [-27.8844, -48.5871] },
+  { id: 'pal-guarda', cidade: 'palhoca', via: 'Acceso a Guarda do Embaú', de: 'BR-101', para: 'Guarda do Embaú', praia: true, idaVolta: true, a: [-27.9050, -48.6300], b: [-27.9000, -48.5900] },
+  { id: 'gcr-acesso', cidade: 'gcr', via: 'SC-410', de: 'BR-101', para: 'Ganchos', rodovia: true, praia: true, idaVolta: true, a: [-27.3777, -48.6308], b: [-27.3148, -48.5584] },
+  { id: 'gcr-palmas', cidade: 'gcr', via: 'GCR-120', de: 'BR-101', para: 'Palmas y Armação', praia: true, idaVolta: true, a: [-27.4070, -48.6001], meio: [-27.4208, -48.5715], b: [-27.3730, -48.5564] },
+  { id: 'gcr-ganchos', cidade: 'gcr', via: 'Camino de la costa', de: 'Armação', para: 'Ganchos', praia: true, idaVolta: true, a: [-27.3730, -48.5564], b: [-27.3175, -48.5488] },
+  { id: 'fl-jurere', cidade: 'floripa', via: 'SC-402', de: 'SC-401', para: 'Jurerê', rodovia: true, praia: true, idaVolta: true, a: [-27.4826, -48.4926], b: [-27.4398, -48.4865] },
+  { id: 'fl-canasvieiras', cidade: 'floripa', via: 'Av. Luiz Boiteux Piazza', de: 'Canasvieiras', para: 'Ponta das Canas', praia: true, idaVolta: true, a: [-27.4345, -48.4579], b: [-27.3965, -48.4269] },
+  { id: 'fl-riovermelho', cidade: 'floripa', via: 'SC-406', de: 'Barra da Lagoa', para: 'Ingleses', rodovia: true, praia: true, idaVolta: true, a: [-27.5841, -48.4360], b: [-27.4395, -48.4023] },
+  { id: 'fl-mole', cidade: 'floripa', via: 'SC-406 (Praia Mole)', de: 'Lagoa', para: 'Barra da Lagoa', rodovia: true, praia: true, idaVolta: true, a: [-27.6030, -48.4680], b: [-27.5841, -48.4360] },
+  { id: 'fl-campeche', cidade: 'floripa', via: 'Av. Pequeno Príncipe', de: 'SC-405', para: 'Campeche', praia: true, idaVolta: true, a: [-27.6706, -48.5053], b: [-27.6882, -48.4839] },
+  { id: 'fl-pantano', cidade: 'floripa', via: 'SC-406', de: 'Armação', para: 'Pântano do Sul', rodovia: true, praia: true, idaVolta: true, a: [-27.7141, -48.5106], b: [-27.7799, -48.5075] },
+];
+
 // Tempo de viagem a partir do Centro (ida de manhã, volta à tarde). TomTom Routing com trânsito.
 export const ROTAS = [
   { id: 'jurere', nome: 'Jurerê', ponto: [-27.4400, -48.4960] },
@@ -280,6 +308,47 @@ async function lerRotas(E, hora) {
   return { sentido: volta ? 'volta' : 'ida', origem: 'Centro', rotas: ok };
 }
 
+// Corredores: uma rota por via; os trechos lentos (sectionType=traffic) viram linhas próprias no mapa.
+const amostrar = (pts, max) => pts.filter((_, i) => i % Math.max(1, Math.ceil(pts.length / max)) === 0 || i === pts.length - 1)
+  .map((p) => [Math.round(p.latitude * 1e4) / 1e4, Math.round(p.longitude * 1e4) / 1e4]);
+const CAT_LENTO = { JAM: 'congestionamento', ROAD_WORK: 'obras', ROAD_CLOSURE: 'fechada', OTHER: 'outro' };
+async function lerCorredores(E, hora) {
+  const volta = hora >= 15;
+  const fmt = (p) => `${p[0]},${p[1]}`;
+  const res = [];
+  // A cota grátis limita chamadas por segundo: 8 de 20 deram 429 sem pausa (06/12/2026). Pausa curta + 1 nova tentativa.
+  const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+  const pedir = async (u) => { try { return await json(u, 8000); } catch (e) { if (!/ 429$/.test(e.message)) throw e; await pausa(1100); return json(u, 8000); } };
+  for (const c of CORREDORES) res.push(await (async () => {
+    try {
+      if (res.length) await pausa(260);
+      const inverte = c.idaVolta && volta;
+      const pts = (inverte ? [c.b, c.meio, c.a] : [c.a, c.meio, c.b]).filter(Boolean).map(fmt).join(':');
+      const j = await pedir(`https://api.tomtom.com/routing/1/calculateRoute/${pts}/json?key=${E.TOMTOM_KEY}&traffic=true&computeTravelTimeFor=all&routeType=fastest&sectionType=traffic`);
+      const r = j.routes[0], s = r.summary;
+      const P = r.legs.flatMap((l) => l.points);
+      const livre = s.noTrafficTravelTimeInSeconds || s.travelTimeInSeconds;
+      const razao = livre / Math.max(1, s.travelTimeInSeconds);
+      const lentos = (r.sections || []).filter((x) => x.sectionType === 'TRAFFIC' && x.endPointIndex > x.startPointIndex).map((x) => ({
+        tipo: CAT_LENTO[x.simpleCategory] || 'outro', vel: x.effectiveSpeedInKmh ?? null, atraso_min: Math.round((x.delayInSeconds || 0) / 60),
+        mag: x.magnitudeOfDelay ?? 0, linha: amostrar(P.slice(x.startPointIndex, x.endPointIndex + 1), 14),
+      })).filter((x) => x.linha.length > 1);
+      return {
+        id: c.id, cidade: c.cidade, via: c.via, de: inverte ? c.para : c.de || null, para: inverte ? c.de : c.para || null, bairro: c.bairro || null,
+        praia: !!c.praia, rodovia: !!c.rodovia, sentido: c.idaVolta ? (inverte ? 'volta' : 'ida') : 'fixo',
+        km: r1(s.lengthInMeters / 1000), min: Math.round(s.travelTimeInSeconds / 60), livre_min: Math.round(livre / 60),
+        usual_min: s.historicTrafficTravelTimeInSeconds ? Math.round(s.historicTrafficTravelTimeInSeconds / 60) : null,
+        atraso_min: Math.round((s.trafficDelayInSeconds || 0) / 60),
+        estado: lentos.some((x) => x.tipo === 'fechada') ? 'fechado' : razao >= 0.85 ? 'livre' : razao >= 0.6 ? 'moderado' : razao >= 0.35 ? 'pesado' : 'parado',
+        linha: amostrar(P, 40), lentos,
+      };
+    } catch (e) { return { id: c.id, erro: String(e.message || e) }; }
+  })());
+  const ok = res.filter((x) => !x.erro);
+  if (!ok.length) throw new Error('TomTom Routing (corredores) sem resposta');
+  return { vias: ok, falharam: res.filter((x) => x.erro).map((x) => x.id) };
+}
+
 const COR_INMET = { 'Perigo Potencial': 'amarelo', 'Perigo': 'laranja', 'Grande Perigo': 'vermelho' };
 async function lerInmet(agora) {
   const a = await json('https://apiprevmet3.inmet.gov.br/avisos/ativos', 10000);
@@ -313,15 +382,21 @@ function sb(E) {
 // Cadência adaptativa. Cota grátis da TomTom é MENSAL e por API (docs.tomtom.com/pricing, conferido em 05/12/2026):
 // Flow 20 mil, Incidents 2,5 mil, Routing 20 mil. Com 14 trechos: trânsito a cada 24 min das 9 h às 19 h, a cada 36 min
 // no resto do dia e a cada 3 h de madrugada (~16,8 mil Flow e ~1,2 mil Incidents por mês); rotas a cada 36 min de dia
-// (~7 mil); câmbio de hora em hora. A função roda a cada 12 min: o limiar decide quem lê de novo.
+// (~6,3 mil); corredores (20 vias, também Routing) a cada 48 min das 9 h às 19 h e a cada 60 min das 7 h às 9 h e
+// das 19 h às 22 h, nunca junto com as rotas (~9,9 mil; Routing somado ~16,2 mil de 20 mil, simulado em 06/12/2026).
+// Cada `npm run coletar` local também gasta (até 27 chamadas de Routing). Câmbio de hora em hora.
+// A função roda a cada 12 min: o limiar decide quem lê de novo.
 const idade = (sec, agora) => (sec?.lido_em ? (agora - new Date(sec.lido_em)) / 6e4 : Infinity);
 export function planoDaRodada(anterior, agora) {
   const local = new Date(agora.getTime() - 3 * 36e5); const h = local.getUTCHours();
   const madrugada = h >= 23 || h < 6, pico = h >= 9 && h < 19;
+  const rotas = !madrugada && idade(anterior?.rotas, agora) >= 34;
   return {
     hora: h,
     transito: idade(anterior?.transito, agora) >= (madrugada ? 175 : pico ? 22 : 34),
-    rotas: !madrugada && idade(anterior?.rotas, agora) >= 34,
+    rotas,
+    // nunca na mesma rodada das rotas: 20 chamadas em série já ocupam boa parte dos 30 s da função
+    corredores: !rotas && h >= 7 && h < 22 && idade(anterior?.corredores, agora) >= (pico ? 46 : 58),
     cambio: idade(anterior?.cambio, agora) >= 55,
   };
 }
@@ -330,10 +405,18 @@ export async function montarEstado(E, { anterior = null, agora = new Date() } = 
   const t0 = Date.now();
   const plano = planoDaRodada(anterior, agora);
   const pular = Promise.resolve(null);
-  const [clima, mar, transito, inmet, zonas, rotas, cambio] = await Promise.allSettled([
+  // rotas e corredores usam a mesma API (Routing): em série entre si, para não estourar o limite por segundo
+  const routing = (async () => {
+    const ro = plano.rotas ? await lerRotas(E, plano.hora).then((v) => ({ v }), (e) => ({ e })) : { v: null };
+    const co = plano.corredores ? await lerCorredores(E, plano.hora).then((v) => ({ v }), (e) => ({ e })) : { v: null };
+    return { ro, co };
+  })();
+  const [clima, mar, transito, inmet, zonas, cambio, rt] = await Promise.allSettled([
     lerClima(E, agora), lerMar(E, agora), plano.transito ? lerTransito(E) : pular, lerInmet(agora), lerZonas(E, agora),
-    plano.rotas ? lerRotas(E, plano.hora) : pular, plano.cambio ? lerCambio() : pular,
+    plano.cambio ? lerCambio() : pular, routing,
   ]);
+  const comoRes = (x) => (x.e ? { status: 'rejected', reason: x.e } : { status: 'fulfilled', value: x.v });
+  const rotas = comoRes(rt.value.ro), corredores = comoRes(rt.value.co);
   const falhas = {};
   const pegar = (nome, res, transformar = (v) => v) => {
     if (res.status === 'fulfilled') return res.value === null ? anterior?.[nome] || null : { ...transformar(res.value), lido_em: agora.toISOString() };
@@ -347,6 +430,7 @@ export async function montarEstado(E, { anterior = null, agora = new Date() } = 
     transito: pegar('transito', transito, (v) => ({ trechos: v.trechos, falharam: v.falharam, incidentes: v.incidentes, incidentes_erro: v.incidentes_erro })),
     zonas: pegar('zonas', zonas, (v) => v.zonas),
     rotas: pegar('rotas', rotas),
+    corredores: pegar('corredores', corredores),
     cambio: pegar('cambio', cambio),
     avisos_inmet: inmet.status === 'fulfilled' ? inmet.value : (falhas.avisos_inmet = String(inmet.reason?.message || inmet.reason), anterior?.avisos_inmet || []),
     balneabilidade: anterior?.balneabilidade || null,

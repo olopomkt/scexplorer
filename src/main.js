@@ -1,13 +1,16 @@
 // SC Explorer — casca do app: roteador, barra lateral (computador), abas (celular), idioma, tema e dados.
 import './estilo/app.css';
 import './estilo/novo.css';
+import './estilo/ux.css';
 import sprite from './sprite.svg?raw';
 import { t, LANG } from './i18n.js';
-import { prefs, salvarIdioma, salvarTema, alternarFav, salvarAviso, temaEfetivo, aoMudarTemaDoAparelho, salvarEscolha, alternarLugarFav, alternarMeuDia, moverMeuDia, adicionarMeuDia } from './prefs.js';
+import { prefs, salvarIdioma, salvarTema, alternarFav, salvarAviso, temaEfetivo, aoMudarTemaDoAparelho, salvarEscolha, alternarLugarFav, alternarMeuDia, moverMeuDia, adicionarMeuDia, salvarViagem, concluirViagem } from './prefs.js';
 import { meuDia } from './telas/meudia.js';
 import { sincronizarPush } from './dados/push.js';
 import { agora } from './telas/agora.js';
 import { sos, dinheiro, guia } from './telas/guias.js';
+import { hablar } from './telas/hablar.js';
+import { colectivo } from './telas/colectivo.js';
 import { ic } from './ui.js';
 import { carregarEstado } from './dados/estado.js';
 import { montarMapa } from './mapa.js';
@@ -20,7 +23,7 @@ import { roteiros, chuva } from './telas/roteiros.js';
 import { dicas } from './telas/dicas.js';
 import { avisos } from './telas/avisos.js';
 import { explorar, lugarDetalhe } from './telas/explorar.js';
-import { perfil, boasVindas } from './telas/perfil.js';
+import { perfil, boasVindas, configPerfil } from './telas/perfil.js';
 
 document.body.insertAdjacentHTML('afterbegin', sprite);
 
@@ -30,9 +33,11 @@ const ROTAS = [
   ['/itinerarios', roteiros, 'Itinerarios'], ['/lluvia', chuva, 'Día de lluvia'], ['/consejos', dicas, 'Consejos'],
   ['/avisos', avisos, 'Avisos'], ['/explorar', explorar, 'Explorar'], ['/perfil', perfil, 'Perfil'],
   ['/ahora', agora, '¿Adónde voy ahora?'], ['/lugar/:id', lugarDetalhe, 'Explorar'], ['/mi-dia', meuDia, 'Mi día'], ['/sos', sos, 'SOS y seguridad'], ['/dinero', dinheiro, 'Dinero y cambio'], ['/guia', guia, 'Guía práctica'],
+  ['/mi-perfil', configPerfil, 'Tu perfil de viaje'], ['/hablar', hablar, 'Hablá en portugués'], ['/colectivo', colectivo, 'Colectivo'],
 ];
-const ABAS = [['/', 'casa', 'Inicio'], ['/mapa', 'mapa', 'Mapa'], ['/explorar', 'bussola', 'Explorar'], ['/avisos', 'sino', 'Avisos'], ['/perfil', 'pessoa', 'Perfil']];
-const MENU = [['/', 'casa', 'Panel principal'], ['/ahora', 'alvo', '¿Adónde voy ahora?'], ['/playas', 'guarda', 'Playas'], ['/clima', 'sol', 'Clima y mar'], ['/transito', 'carro', 'Tránsito'], ['/mapa', 'chama', 'Mapa de ocupación'],
+// "Hablar" no meio da barra (destaque); Avisos segue no sino do painel e no menu
+const ABAS = [['/', 'casa', 'Inicio'], ['/mapa', 'mapa', 'Mapa'], ['/hablar', 'fala', 'Hablar'], ['/explorar', 'bussola', 'Explorar'], ['/perfil', 'pessoa', 'Perfil']];
+const MENU = [['/', 'casa', 'Panel principal'], ['/ahora', 'alvo', '¿Adónde voy ahora?'], ['/hablar', 'fala', 'Hablá en portugués'], ['/playas', 'guarda', 'Playas'], ['/clima', 'sol', 'Clima y mar'], ['/transito', 'carro', 'Tránsito'], ['/colectivo', 'onibus', 'Colectivo'], ['/mapa', 'chama', 'Mapa de ocupación'],
   ['/itinerarios', 'rota', 'Itinerarios'], ['/mi-dia', 'calendario', 'Mi día'], ['/lluvia', 'chuva', 'Día de lluvia'], ['/explorar', 'bussola', 'Explorar'], ['/consejos', 'lampada', 'Consejos'],
   ['/guia', 'info', 'Guía práctica'], ['/dinero', 'carteira', 'Dinero y cambio'], ['/sos', 'saude', 'SOS y seguridad'], ['/avisos', 'sino', 'Avisos'], ['/perfil', 'pessoa', 'Perfil']];
 
@@ -118,7 +123,9 @@ app.addEventListener('click', (ev) => {
   else if (b.dataset.cicloIdioma !== undefined) { const o = ['es', 'pt', 'en']; salvarIdioma(o[(o.indexOf(prefs.idioma) + 1) % 3]); render({ manterScroll: true }); }
   else if (b.dataset.fav) { alternarFav(b.dataset.fav); render({ manterScroll: true }); }
   else if (b.dataset.aviso) { salvarAviso(b.dataset.aviso, prefs.avisos[b.dataset.aviso] === false); sincronizarPush(); render({ manterScroll: true }); }
-  else if (b.dataset.comecar !== undefined) { salvarIdioma(prefs.idioma); if (!prefs.tema) salvarTema('escuro'); ir('/', { substituir: true }); }
+  else if (b.dataset.comecar !== undefined) { salvarIdioma(prefs.idioma); if (!prefs.tema) salvarTema('escuro'); ir(prefs.viagem?.feito ? '/' : '/mi-perfil?paso=1', { substituir: true }); }
+  else if (b.dataset.pv) { salvarViagem(b.dataset.pv, b.dataset.v, b.dataset.multi !== undefined); render({ manterScroll: true }); }
+  else if (b.dataset.pvFim) { concluirViagem(); ir(b.dataset.pvFim, { substituir: true }); }
   else if (b.dataset.instalar !== undefined) {
     if (instalar) { instalar.prompt(); instalar = null; return; }
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);

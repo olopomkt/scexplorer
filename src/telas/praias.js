@@ -8,6 +8,7 @@ import { mapaVivo, legendaOcup } from '../mapa.js';
 import { seloDado, vazio } from './comum.js';
 import { partesSP } from '../i18n.js';
 import { zonaDe, ventoNa, relacaoVento, planoB } from '../motor/decisor.js';
+import { blocoOnibus } from './colectivo.js';
 
 const VENTO_REL = { abrigada: ['ok', 'Protegida del viento'], frente: ['mid', 'Viento de frente'], lado: ['inf', 'Viento de costado'] };
 const ACESSO = { trilha: 'Se llega por sendero', barco: 'Se llega en barco', rio: 'Hay que cruzar el río' };
@@ -147,6 +148,7 @@ function detalhe(ctx) {
     ${blocoRelato(e, p)}
     ${blocoPlanoB(e, p)}
     ${blocoInfo(p)}
+    ${blocoOnibus(p)}
     <div class="det-mapa">${mapaVivo({ modo: 'praia', vista: `praia:${p.id}`, interativo: true, cooperativo: true })}</div>
     <div class="det-ima vidro">${ic('gota')}<span><b>${ima === 'propria' ? t('Apta para baño') : ima === 'impropria' ? t('No apta para baño') : t('Calidad del agua')}</b><small>${ima ? t('IMA · último informe') : t('Consultá el informe del IMA antes de bañarte.')}</small></span>${ima ? `<span class="tag ${ima === 'propria' ? 'ok' : 'bad'}">${t(ima === 'propria' ? 'Apta' : 'No apta')}</span>` : `<a class="tag inf" href="https://balneabilidade.ima.sc.gov.br/" target="_blank" rel="noopener">IMA ${ic('externo')}</a>`}</div>
     ${c.astro?.por ? `<div class="det-ima vidro">${ic('nascer')}<span><b>${t('Sol')}: ${hora(c.astro.nascer)} · ${hora(c.astro.por)}</b><small>${t('UV {n} · {nivel}', { n: c.uv_max_hoje ?? '–', nivel: t(nivelUV(c.uv_max_hoje ?? 0)) })}</small></span></div>` : ''}

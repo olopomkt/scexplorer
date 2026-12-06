@@ -7,6 +7,7 @@ import { REGIOES } from '../conteudo/lugares.js';
 import { CATALOGO, CAT } from '../conteudo/catalogo.js';
 import { lotacaoAgora } from '../motor/lotacao.js';
 import { PERFIS } from './agora.js';
+import { optsPerfil, estiloSugerido } from '../motor/perfil.js';
 
 const MOMENTO = { manha: 'Mañana', almoco: 'Almuerzo', tarde: 'Tarde', por: 'Atardecer', noite: 'Noche' };
 const destino = (l) => (l.tipo === 'praia' ? `/playa/${l.id}` : `/lugar/${l.id}`);
@@ -24,11 +25,13 @@ export const roteiros = {
     const c = ctx.estado?.clima || {};
     const dias = (c.dias || []).slice(0, 3);
     const perfil = ctx.ui.perfil || prefs.perfil || 'todos';
-    const estilo = ctx.ui.estilo || 'clasico';
+    const estilo = ctx.ui.estilo || estiloSugerido();
     const nDias = +(ctx.ui.ndias || 1);
     const carro = (ctx.ui.carro || prefs.carro || 'sim') === 'sim';
     const opc = +(ctx.ui.opc || 0);
     const pf = perfil === 'todos' ? null : perfil;
+    const { ritmo, gostos, horario, base, pequenos } = optsPerfil();
+    const extra = { ritmo, gostos, horario, base, pequenos };
     const topo = `${chips('perfil', PERFIS.map(([v, r]) => [v, t(r)]), perfil)}
       ${chips('estilo', Object.entries(ESTILOS).map(([k, v]) => [k, tx(v)]), estilo)}
       <div class="r-linha">${seg('ndias', [['1', t('1 día')], ['2', t('{n} días', { n: 2 })], ['3', t('{n} días', { n: 3 })], ['5', t('{n} días', { n: 5 })]], String(nDias))}${seg('carro', [['sim', t('Con auto')], ['nao', t('Sin auto')]], carro ? 'sim' : 'nao')}</div>
@@ -38,7 +41,7 @@ export const roteiros = {
       const di = +(ctx.ui.dia ?? 0);
       const dia = dias[di];
       const por = di === 0 ? c.astro?.por : c.astro?.amanha?.por || c.astro?.por;
-      const r = montarRoteiro({ dia, estilo, por, perfil: pf, carro, variante: opc * 7 + di });
+      const r = montarRoteiro({ ...extra, dia, estilo, por, perfil: pf, carro, variante: opc * 7 + di });
       const ocup = lotacaoAgora(ctx.estado);
       const media = Math.round(ocup.reduce((s, p) => s + p.valor, 0) / ocup.length);
       const titulo = r.chuva ? t('Floripa bajo techo') : t('{e} de Floripa', { e: tx(ESTILOS[estilo]) });
@@ -49,7 +52,7 @@ export const roteiros = {
           ${linhaTempo(r)}${acoes(r, titulo)}
         </article>`;
     } else {
-      const v = montarViagem({ nDias, dias, astro: c.astro || {}, estilo, perfil: pf, carro, variante: opc });
+      const v = montarViagem({ ...extra, nDias, dias, astro: c.astro || {}, estilo, perfil: pf, carro, variante: opc });
       corpo = v.map((r, i) => {
         const nome = tx(REGIOES[r.zona]) || '';
         const titulo = t('Día {n} · {z}', { n: i + 1, z: nome });

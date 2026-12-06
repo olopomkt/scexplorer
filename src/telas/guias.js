@@ -6,6 +6,7 @@ import { ic, cab, chips, esc, link } from '../ui.js';
 import { EMERGENCIA, MAR_SEGURO, MOTORISTA, DINHEIRO, PRECOS, TRANSPORTE, FRASES, MULTIDAO, CONFERIDO } from '../conteudo/guias.js';
 import { distKm } from '../conteudo/lugares.js';
 import { seloDado } from './comum.js';
+import { ctaHablar } from './hablar.js';
 
 const fonte = (u) => (u ? `<a class="fonte" href="${esc(u)}" target="_blank" rel="noopener">${t('Fuente')} ${ic('externo')}</a>` : '');
 const aviso = () => (CONFERIDO ? '' : `<p class="rodape-m">${t('Información reunida de fuentes oficiales y de prensa; puede cambiar. Ante la duda, confirmá en el lugar.')}</p>`);
@@ -88,8 +89,10 @@ export const guia = {
     const lista = { multidao: MULTIDAO, motorista: MOTORISTA, transporte: TRANSPORTE, mar: MAR_SEGURO }[sec];
     const fala = 'speechSynthesis' in window;
     const corpo = sec === 'frases'
-      ? `<p class="nota-m">${ic('info')}${fala ? t('Tocá el parlante para escuchar la frase en portugués.') : t('Mostrale la frase en portugués a quien te atienda.')}</p>
-        <div class="card-lista vidro">${FRASES.map((f) => `<div class="frase"><div><b>${esc(f.pt)}</b><small>${esc(prefs.idioma === 'en' ? f.en : f.es)}</small></div>${fala ? `<button type="button" class="btn-c vidro" data-falar="${esc(f.pt)}" aria-label="${t('Escuchar')}">${ic('ondas')}</button>` : ''}</div>`).join('')}</div>`
+      ? `${ctaHablar()}<p class="nota-m">${ic('info')}${fala ? t('Tocá el parlante para escuchar la frase en portugués.') : t('Mostrale la frase en portugués a quien te atienda.')}</p>
+        <div class="card-lista vidro">${FRASES.map((f) => `<div class="frase"><div><b>${esc(f.pt)}</b><small>${esc(prefs.idioma === 'en' ? f.en : f.es)}</small></div>${fala ? `<button type="button" class="btn-c vidro" data-falar="${esc(f.pt)}" aria-label="${t('Escuchar')}">${ic('som')}</button>` : ''}</div>`).join('')}</div>`
+      : sec === 'transporte' ? `${link('/colectivo', `<span class="q">${ic('onibus')}</span><div><b>${t('Colectivo: cómo llegar a cada playa')}</b><small>${t('Líneas, terminales, tarifa y buses a Palhoça, São José, Biguaçu y Gob. Celso Ramos.')}</small></div>${ic('seta', 'seta')}`, 'dec-cta vidro')}
+        <div class="card-lista vidro">${TRANSPORTE.map((x) => `<div class="g-item"><b>${esc(tx(x.titulo))}</b><p>${esc(tx(x.texto))}</p>${fonte(x.fonte)}</div>`).join('')}</div>`
       : `<div class="card-lista vidro">${(lista || []).map((x) => `<div class="g-item">${x.cor ? `<i class="band ${esc(x.cor)}"></i>` : ''}<b>${esc(tx(x.titulo))}</b><p>${esc(tx(x.texto))}</p>${fonte(x.fonte)}</div>`).join('')}</div>
         ${sec === 'multidao' ? `<div class="g-links">${link('/ahora', `${ic('alvo')}${t('¿Adónde voy ahora?')}`, 'btn-sec')}${link('/transito', `${ic('carro')}${t('Tránsito y tramos')}`, 'btn-sec')}</div>` : ''}`;
     return `${cab(t('Guía práctica'))}

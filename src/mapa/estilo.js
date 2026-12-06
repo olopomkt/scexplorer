@@ -83,10 +83,14 @@ export function estilo(tema, cores) {
       calor('baixa', cores.baixa, cores.baixa),
       calor('media', cores.media, cores.media),
       calor('alta', cores.media, cores.alta),
-      { id: 'transito-casco', type: 'line', source: 'transito', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': C.halo, 'line-width': z(9, 4, 13, 10, 16, 18), 'line-opacity': claro ? 0.9 : 0.75 } },
-      { id: 'transito', type: 'line', source: 'transito', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: {
+      // rodovias (w = 1.35) mais largas que avenidas (w = 1); pedaço parado (lento = 1) por cima, vermelho e mais grosso
+      { id: 'transito-casco', type: 'line', source: 'transito', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': C.halo, 'line-width': z(9, ['*', ['coalesce', ['get', 'w'], 1], 4], 13, ['*', ['coalesce', ['get', 'w'], 1], 10], 16, ['*', ['coalesce', ['get', 'w'], 1], 18]), 'line-opacity': claro ? 0.9 : 0.75 } },
+      { id: 'transito', type: 'line', source: 'transito', filter: ['!=', ['get', 'lento'], 1], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: {
         'line-color': ['match', ['get', 'estado'], 'livre', cores.baixa, 'moderado', cores.media, cores.alta],
-        'line-width': z(9, sel(4, 2.4), 13, sel(9, 6), 16, sel(15, 11)),
+        'line-width': z(9, ['*', ['coalesce', ['get', 'w'], 1], sel(4, 2.4)], 13, ['*', ['coalesce', ['get', 'w'], 1], sel(9, 6)], 16, ['*', ['coalesce', ['get', 'w'], 1], sel(15, 11)]),
+      } },
+      { id: 'transito-lento', type: 'line', source: 'transito', filter: ['==', ['get', 'lento'], 1], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: {
+        'line-color': cores.alta, 'line-width': z(9, 4.5, 13, 9, 16, 16),
       } },
       { id: 'eu-halo', type: 'circle', source: 'eu', paint: { 'circle-radius': 16, 'circle-color': cores.marca, 'circle-opacity': 0.18 } },
       { id: 'eu', type: 'circle', source: 'eu', paint: { 'circle-radius': 6.5, 'circle-color': cores.marca, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 } },
@@ -96,7 +100,7 @@ export function estilo(tema, cores) {
       { id: 'nome-via', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 13, layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': F.r, 'text-size': z(13, 10, 16, 12.5), 'text-max-angle': 30 }, paint: { 'text-color': C.textoFraco, 'text-halo-color': C.halo, 'text-halo-width': 1.4 } },
       { id: 'nome-bairro', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 12.5, filter: ['match', ['get', 'class'], ['suburb', 'neighbourhood', 'quarter', 'village'], true, false], layout: { 'text-field': ['get', 'name'], 'text-font': F.r, 'text-size': z(12.5, 10, 15, 12.5), 'text-transform': 'uppercase', 'text-letter-spacing': 0.06, 'text-max-width': 7, 'text-padding': 6 }, paint: { 'text-color': C.textoFraco, 'text-halo-color': C.halo, 'text-halo-width': 1.4 } },
       { id: 'nome-cidade', type: 'symbol', source: 'omt', 'source-layer': 'place', filter: ['match', ['get', 'class'], ['city', 'town'], true, false], layout: { 'text-field': ['get', 'name'], 'text-font': F.b, 'text-size': z(8, 11, 13, 15), 'text-max-width': 8 }, paint: { 'text-color': C.texto, 'text-halo-color': C.halo, 'text-halo-width': 1.6 } },
-      { id: 'transito-nome', type: 'symbol', source: 'transito', minzoom: 9.5, filter: ['==', ['geometry-type'], 'Point'], layout: { 'text-field': ['get', 'via'], 'text-font': F.b, 'text-size': 11.5, 'text-letter-spacing': 0.03, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.8 }, paint: { 'text-color': C.texto, 'text-halo-color': C.halo, 'text-halo-width': 2 } },
+      { id: 'transito-nome', type: 'symbol', source: 'transito', minzoom: 9.5, filter: ['==', ['geometry-type'], 'Point'], layout: { 'text-field': ['coalesce', ['get', 'rotulo'], ['get', 'via']], 'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'w'], 1]], 'text-font': F.b, 'text-size': 11.5, 'text-letter-spacing': 0.03, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.8 }, paint: { 'text-color': C.texto, 'text-halo-color': C.halo, 'text-halo-width': 2 } },
       { id: 'praia-ponto', type: 'circle', source: 'rotulo', paint: {
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 12, 5.5, 15, 7],
         'circle-color': ['match', ['get', 'n'], 'alta', cores.alta, 'media', cores.media, 'baixa', cores.baixa, C.textoFraco],

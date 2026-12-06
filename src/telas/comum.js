@@ -2,6 +2,7 @@
 import { t, tn, num, hh, hora, rumo, diaSemana, haTempo } from '../i18n.js';
 import { ic, icTempo, link, esc, COND, nivelUV, TAG_TRANSITO, COR_TRANSITO } from '../ui.js';
 import { idadeMin } from '../dados/estado.js';
+import { vias, ordenarVias, ruim } from '../motor/vias.js';
 
 // Selo da origem do dado: exemplo, sem sinal ou atrasado. Real e em dia = nada.
 export function seloDado(estado, cls = '') {
@@ -14,20 +15,31 @@ export function seloDado(estado, cls = '') {
 }
 
 export function resumoTransito(estado) {
-  const tr = estado?.transito?.trechos || [];
-  const ruins = tr.filter((x) => ['pesado', 'parado', 'fechado'].includes(x.estado));
-  const medios = tr.filter((x) => x.estado === 'moderado');
+  const tr = vias(estado);
+  const ruins = ordenarVias(tr.filter(ruim));
+  const medios = ordenarVias(tr.filter((x) => x.estado === 'moderado'));
   const geral = ruins.length ? 'pesado' : medios.length ? 'moderado' : 'livre';
   const titulo = { livre: 'Flujo libre', moderado: 'Flujo moderado', pesado: 'Flujo lento' }[geral];
-  const lentos = [...ruins, ...medios].map((x) => x.via);
-  const texto = lentos.length ? t('Más lento en: {v}.', { v: lentos.join(', ') }) : t('Sin demoras en los tramos principales.');
-  return { geral, titulo: t(titulo), texto, cor: COR_TRANSITO[geral] };
+  const nomes = [...new Set([...ruins, ...medios].map((x) => (x.ref && x.ref !== x.via ? `${tn(x.via)}` : tn(x.via))))];
+  const texto = nomes.length ? t('Más lento en: {v}.', { v: nomes.slice(0, 4).join(', ') + (nomes.length > 4 ? ` (+${nomes.length - 4})` : '') }) : t('Sin demoras en las rutas y avenidas principales.');
+  return { geral, titulo: t(titulo), texto, cor: COR_TRANSITO[geral], nRuins: ruins.length };
 }
 
+// Placa da rodovia: BR e SC em cores diferentes para distinguir federal de estadual (estilo em ux.css)
+export const placaVia = (ref) => (ref ? `<span class="placa ${ref.startsWith('BR') ? 'br' : 'sc'}">${esc(ref)}</span>` : '');
+
+// Linha de uma via (trecho ou corredor): placa, nome, onde, quanto tempo e o estado.
 export function linhaTrecho(tr) {
   const [cls, rot] = TAG_TRANSITO[tr.estado] || TAG_TRANSITO.livre;
-  const tag = tr.estado === 'livre' && tr.atraso_min < 2 ? t('Libre') : tr.fechado || tr.atraso_min < 1 ? t(rot) : `+${tr.atraso_min} min`;
-  return `<div class="trecho"><span class="q">${ic('carro', '', `color:${COR_TRANSITO[tr.estado]}`)}</span><div><b>${esc(tr.via)}</b><small>${esc(tn(tr.de))} → ${esc(tn(tr.para))} · ${num(tr.km)} km · ${tr.vel} km/h</small></div><span class="tag ${cls}">${tag}</span></div>`;
+  const atraso = tr.fonte === 'corredor' ? Math.max(0, tr.min - (tr.livre_min ?? tr.min)) : tr.atraso_min;
+  const tag = tr.estado === 'fechado' ? t(rot) : atraso >= 2 ? `+${atraso} min` : tr.estado === 'livre' ? t('Libre') : t(rot);
+  const nome = tr.ref && tr.via.trim() === tr.ref ? '' : tn(tr.via);
+  const onde = tr.bairro ? esc(tr.bairro) : tr.de && tr.para ? `${esc(tn(tr.de))} → ${esc(tn(tr.para))}` : '';
+  const medida = tr.fonte === 'corredor'
+    ? `${num(tr.km)} km · ${t('{n} min', { n: tr.min })}${tr.livre_min != null && tr.min > tr.livre_min ? ` (${t('libre')} ${tr.livre_min})` : ''}${tr.lentos?.length ? ` · ${t('{n} puntos lentos', { n: tr.lentos.length })}` : ''}`
+    : `${num(tr.km)} km · ${tr.vel} km/h`;
+  return `<div class="trecho via-l${tr.rodovia ? ' rod' : ''}"><span class="q" style="--c:${COR_TRANSITO[tr.estado]}">${tr.ref ? placaVia(tr.ref) : ic(tr.praia ? 'guarda' : 'carro')}</span>
+    <div><b>${nome ? esc(nome) : esc(tr.ref)}</b><small>${[onde, medida].filter(Boolean).join(' · ')}</small></div><span class="tag ${cls}">${tag}</span></div>`;
 }
 
 export function cardClima(estado, { compacto = false } = {}) {

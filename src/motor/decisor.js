@@ -5,6 +5,8 @@ import { PRAIAS, distKm } from '../conteudo/lugares.js';
 import FACES from '../conteudo/praias-face.json';
 import { estimar, curvaDoDia, nivel } from './lotacao.js';
 import { partesSP } from '../i18n.js';
+import { CENTRO_ZONA } from './perfil.js';
+import { temOnibus } from './onibus.js';
 
 export const faceDe = (p) => FACES[p.id] ?? p.face ?? null;
 // zona do clima/mar de cada região (as baías do "centro" ficam a norte ou a sul da ponte)
@@ -75,6 +77,22 @@ export function avaliar(estado, p, opts = {}) {
     if (tg.has('tranquilo') || tg.has('aventura') || p.segredo) { s += 10; motivos.push([tg.has('aventura') ? 'Para explorar a pie' : 'Tranquila para ir solo']); }
   }
   if (tg.has('naturista') && perfil !== 'casal' && perfil !== 'sozinho') s -= 30;
+
+  // perfil de viagem (configuração inicial): ritmo, gostos, crianças pequenas, onde a pessoa se hospeda
+  const { ritmo = null, gostos = new Set(), pequenos = false, base = null, transporte = null } = opts;
+  if (ritmo === 'calmo') { s += (60 - v) * 0.25; if (tg.has('agitado')) s -= 6; }
+  if (ritmo === 'agitado' && (tg.has('agitado') || (p.pop ?? 0) >= 0.8)) { s += 8; motivos.push(['Con movimiento, como te gusta']); }
+  if (pequenos) { if (!calmo) s -= 10; if (p.acesso === 'trilha') s -= 20; }
+  if (gostos.has('surf') && p.mar === 'aberto' && o >= 0.8 && quer !== 'ondas') { s += 8; motivos.push(['Olas para surfear ({o} m)', { o }]); }
+  if (gostos.has('escondidos') && p.segredo) { s += 8; motivos.push(['Escondida y poco conocida']); }
+  if (gostos.has('natureza') && !pequenos && (tg.has('aventura') || p.acesso === 'trilha')) s += 6;
+  if (gostos.has('gastronomia') && tg.has('gastronomico')) s += 5;
+  if (base && CENTRO_ZONA[base]) {
+    const d = distKm(CENTRO_ZONA[base], p);
+    s -= d * (carro ? 0.25 : transporte === 'pe' ? 1.2 : 0.6);
+    if (d <= 8) motivos.push(['Cerca de donde te hospedás']);
+  }
+  if (transporte === 'onibus') { if (temOnibus(p.id)) { s += 6; motivos.push(['Llegás en colectivo']); } else s -= 8; }
 
   // acesso e trânsito
   if (!carro) {

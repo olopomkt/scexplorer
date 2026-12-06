@@ -5,6 +5,7 @@ import { ic, img, link, esc, lot, cab, chips, seg, comoChegar } from '../ui.js';
 import { REGIOES } from '../conteudo/lugares.js';
 import { decidir, planoB } from '../motor/decisor.js';
 import { seloDado } from './comum.js';
+import { optsPerfil, temPerfil } from '../motor/perfil.js';
 
 export const PERFIS = [['todos', 'Todos'], ['familia', 'En familia'], ['casal', 'En pareja'], ['sozinho', 'Solo'], ['amigos', 'Con amigos']];
 const QUER = [['melhor', 'Lo mejor'], ['calmo', 'Mar calmo'], ['ondas', 'Olas'], ['vazio', 'Poca gente']];
@@ -32,7 +33,7 @@ export const agora = {
     const perfil = ctx.ui.perfil || prefs.perfil || 'todos';
     const quer = ctx.ui.quer || 'melhor';
     const carro = (ctx.ui.carro || prefs.carro || 'sim') === 'sim';
-    const d = decidir(e, { perfil: perfil === 'todos' ? null : perfil, quer, carro });
+    const d = decidir(e, { ...optsPerfil(), perfil: perfil === 'todos' ? null : perfil, quer, carro });
     const filtros = `${chips('perfil', PERFIS.map(([v, r]) => [v, t(r)]), perfil)}${chips('quer', QUER.map(([v, r]) => [v, t(r)]), quer)}
       <div class="dec-carro">${seg('carro', [['sim', `${t('Con auto')}`], ['nao', t('Sin auto')]], carro ? 'sim' : 'nao')}</div>`;
     let corpo;
@@ -46,6 +47,7 @@ export const agora = {
     }
     return `${cab(t('¿Adónde voy ahora?'))}
       <p class="nota-m">${ic('info')}${t('Elegimos con el clima, el viento, el mar, el tránsito y la ocupación estimada de ahora. Sin inteligencia artificial: reglas a la vista.')}</p>
+      ${temPerfil() ? '' : link('/mi-perfil?paso=1', `${ic('pessoa')}<span><b>${t('Configurá tu perfil')}</b><small>${t('Sugerencias según tu ritmo, tus gustos y dónde te hospedás.')}</small></span>${ic('seta')}`, 'pv-cta vidro')}
       ${filtros}${corpo}
       <p class="rodape-m">${t('La ocupación es una estimación del SC Explorer, no una medición.')}</p>${seloDado(e, 'baixo')}`;
   },

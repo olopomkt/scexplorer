@@ -9,6 +9,7 @@ import { esc, NIVEL, TAG_TRANSITO } from '../ui.js';
 import { PRAIAS, REGIOES } from '../conteudo/lugares.js';
 import { estimar, nivel } from '../motor/lotacao.js';
 import { prefs } from '../prefs.js';
+import { vias } from '../motor/vias.js';
 
 setWorkerUrl(new URL(urlWorker, location.href).href);
 
@@ -40,9 +41,11 @@ function caixaDe(ids, G) {
 function caixaVista(v, G) {
   if (v === 'ilha' || !v) return new LngLatBounds(ILHA[0], ILHA[1]);
   if (v.startsWith('praia:')) return caixaDe([v.slice(6)], G);
-  if (v === 'transito') {
+  if (v === 'transito' || v.startsWith('t:')) {
+    // t:<cidade> ou t:praias → só as vias daquele filtro; 'transito' → todas
+    const cid = v === 'transito' ? 'todas' : v.slice(2);
     const b = new LngLatBounds();
-    for (const tr of ctx.estado?.transito?.trechos || []) for (const [la, lo] of tr.linha || []) b.extend([lo, la]);
+    for (const tr of vias(ctx.estado).filter((x) => cid === 'todas' || (cid === 'praias' ? x.praia : x.cidade === cid))) for (const [la, lo] of tr.linha || []) b.extend([lo, la]);
     return b.isEmpty() ? new LngLatBounds(ILHA[0], ILHA[1]) : b;
   }
   if (v.startsWith('lista:')) return caixaDe(v.slice(6).split(','), G);
@@ -88,13 +91,17 @@ function aplicarDados() {
     const det = v > 0 ? `${t(NIVEL[n])} · ${v}%` : t('Vacía a esta hora');
     rotulo.push({ type: 'Feature', properties: { id: p.id, nome: p.nome.replace('Praia ', ''), n, v, det, pop: p.pop }, geometry: { type: 'Point', coordinates: g.c } });
   }
-  // trechos: a linha (cor pelo estado) + um ponto no meio com o nome da via
+  // vias (trechos + corredores): a linha (cor pelo estado, rodovia mais larga), um ponto no meio com a placa ou o
+  // nome, e os pedaços parados por cima em vermelho
   const tr = [];
   if (cfg.camada === 'transito' || cfg.modo === 'transito') {
-    (e?.transito?.trechos || []).filter((x) => x.linha?.length > 1).forEach((x, i) => {
+    let k = 0;
+    vias(e).filter((x) => x.linha?.length > 1).forEach((x, i) => {
       const coords = x.linha.map(([la, lo]) => [lo, la]);
-      tr.push({ type: 'Feature', id: i + 1, properties: { id: x.id, via: x.via, estado: x.estado }, geometry: { type: 'LineString', coordinates: coords } });
-      tr.push({ type: 'Feature', id: 1000 + i, properties: { id: x.id, via: x.via, estado: x.estado }, geometry: { type: 'Point', coordinates: coords[Math.floor(coords.length / 2)] } });
+      const props = { id: x.id, via: x.via, estado: x.estado, w: x.rodovia ? 1.35 : 1, rotulo: x.ref || x.via.replace(/^(Av\.|Acceso a(l)?) /, '') };
+      tr.push({ type: 'Feature', id: i + 1, properties: props, geometry: { type: 'LineString', coordinates: coords } });
+      tr.push({ type: 'Feature', id: 1000 + i, properties: props, geometry: { type: 'Point', coordinates: coords[Math.floor(coords.length / 2)] } });
+      for (const l of x.lentos || []) tr.push({ type: 'Feature', id: 5000 + k++, properties: { id: x.id, via: x.via, estado: 'pesado', lento: 1 }, geometry: { type: 'LineString', coordinates: l.linha.map(([la, lo]) => [lo, la]) } });
     });
   }
   mapa.getSource('areia').setData({ type: 'FeatureCollection', features: cfg.camada === 'transito' ? [] : areia });
@@ -207,12 +214,16 @@ function popPraia(id, lngLat) {
   selecionar({ source: 'areia', id });
 }
 function popVia(f, lngLat) {
-  const tr = (ctx.estado?.transito?.trechos || []).find((x) => x.id === f.properties.id);
+  const tr = vias(ctx.estado).find((x) => x.id === f.properties.id);
   if (!tr) return;
   const [cls, rot] = TAG_TRANSITO[tr.estado] || TAG_TRANSITO.livre;
+  const onde = tr.bairro ? esc(tr.bairro) : tr.de && tr.para ? `${esc(tr.de)} → ${esc(tr.para)}` : '';
+  const num2 = tr.fonte === 'corredor'
+    ? `<b>${tr.min}</b> min <i>·</i> ${t('libre')} ${tr.livre_min} min${tr.lentos?.length ? ` <i>·</i> ${t('{n} puntos lentos', { n: tr.lentos.length })}` : ''}`
+    : `<b>${tr.vel ?? '–'}</b> km/h <i>·</i> ${t('libre')} ${tr.vel_livre ?? '–'} km/h${tr.atraso_min ? ` <i>·</i> +${tr.atraso_min} min` : ''}`;
   const html = `<div class="pop-via"><span class="pop-cab"><b>${esc(tr.via)}</b><span class="tag ${cls}">${t(rot)}</span></span>
-      <small>${esc(tr.de)} → ${esc(tr.para)} · ${num(tr.km)} km</small>
-      <span class="pop-num"><b>${tr.vel ?? '–'}</b> km/h <i>·</i> ${t('libre')} ${tr.vel_livre ?? '–'} km/h${tr.atraso_min ? ` <i>·</i> +${tr.atraso_min} min` : ''}</span></div>`;
+      <small>${[onde, `${num(tr.km)} km`].filter(Boolean).join(' · ')}</small>
+      <span class="pop-num">${num2}</span></div>`;
   abrirPop(lngLat, html);
   selecionar({ source: 'transito', id: f.id });
 }
@@ -246,12 +257,12 @@ function criar(el) {
     if (f) f(); else aplicarDados();
     host.closest('.mapa-vivo')?.classList.add('pronto');
   });
-  const clicavel = ['praia-ponto', 'praia-nome', 'areia-fill', 'transito'];
+  const clicavel = ['praia-ponto', 'praia-nome', 'areia-fill', 'transito', 'transito-lento'];
   mapa.on('click', (ev) => {
     if (!cfg.interativo) return;
     const f = mapa.queryRenderedFeatures(ev.point, { layers: clicavel }).sort((a, b) => clicavel.indexOf(a.layer.id) - clicavel.indexOf(b.layer.id))[0];
     if (!f) { fecharPop(); return; }
-    if (f.layer.id === 'transito') popVia(f, ev.lngLat);
+    if (f.layer.id === 'transito' || f.layer.id === 'transito-lento') popVia(f, ev.lngLat);
     else popPraia(f.properties.id, f.layer.id === 'areia-fill' ? ev.lngLat : f.geometry.coordinates);
   });
   for (const l of clicavel) {

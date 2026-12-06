@@ -1,0 +1,170 @@
+/* SC Explorer — UX de seleção e telas novas (06/12/2026).
+   Regra de cor (pedido do dono): o que está SELECIONADO fica em branco (no tema claro, azul-escuro), a AÇÃO
+   principal fica no degradê verde-água (.btn-pri) e as seções se separam por uma linha clara com título em caixa alta.
+   Assim a pessoa bate o olho e sabe: branco = onde estou, verde-água = o que aperto agora. */
+
+.app, .app.claro .escuro-fixo { --a-sel: #FFFFFF; --a-sobre-sel: #06182A; --a-divisor: rgba(255, 255, 255, .16); --a-sel-sombra: 0 3px 14px rgba(0, 0, 0, .35); }
+.app.claro { --a-sel: #0A1B2E; --a-sobre-sel: #FFFFFF; --a-divisor: rgba(10, 27, 46, .16); --a-sel-sombra: 0 3px 12px rgba(10, 27, 46, .22); }
+
+/* ===== seleção: seg, chips, botões de alternar ===== */
+.seg { border: 1px solid var(--a-borda); }
+.seg button.on { background: var(--a-sel); color: var(--a-sobre-sel); box-shadow: var(--a-sel-sombra); font-weight: 700; }
+.chips button { color: var(--a-texto); border-color: var(--a-divisor); }
+.chips button.on { background: var(--a-sel); color: var(--a-sobre-sel); border-color: var(--a-sel); box-shadow: var(--a-sel-sombra); font-weight: 700; }
+.btn-sec.on { background: var(--a-sel); color: var(--a-sobre-sel); border-color: var(--a-sel); }
+.btn-sec.on .ic { color: var(--a-sobre-sel); }
+
+/* ===== separação de seções ===== */
+.sec-t { display: flex; align-items: center; gap: 8px; margin: 24px 16px 0; padding-top: 16px; border-top: 1px solid var(--a-divisor); font: 800 12.5px var(--f-titulo); letter-spacing: .08em; text-transform: uppercase; color: var(--a-forte); }
+.sec-t .ic { width: 17px; height: 17px; color: var(--a-pri); }
+.cont-t { margin-left: auto; padding: 2px 9px; border-radius: 999px; background: var(--a-suave); border: 1px solid var(--a-borda); font: 700 11.5px var(--f-texto); letter-spacing: 0; color: var(--a-texto-2); }
+.sec-t + .chips { padding-top: 10px; }
+.nota-m.destaque { margin: 12px 16px 0; padding: 10px 12px; border-radius: 12px; color: var(--a-forte); background: color-mix(in srgb, var(--a-pri) 13%, transparent); border: 1px solid color-mix(in srgb, var(--a-pri) 40%, transparent); }
+
+/* ação terciária (voltar, agora não): texto sublinhado, nunca compete com a principal */
+.btn-ter { appearance: none; background: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 12px 8px; font: 600 14px var(--f-texto); color: var(--a-texto-2); text-decoration: underline; text-underline-offset: 3px; }
+.btn-ter:hover { color: var(--a-forte); }
+
+/* ===== chamadas grandes (perfil e Hablar) ===== */
+.pv-cta, .hablar-cta { display: grid; grid-template-columns: 44px minmax(0, 1fr) 16px; gap: 12px; align-items: center; padding: 13px 14px; border-radius: 18px; margin-top: 12px; }
+.pv-cta { border: 1px dashed color-mix(in srgb, var(--a-sel) 55%, transparent); }
+.pv-cta > .ic:first-child { width: 44px; height: 44px; padding: 11px; border-radius: 13px; background: var(--a-sel); color: var(--a-sobre-sel); }
+.pv-cta b, .hablar-cta b { font: 800 15px var(--f-titulo); color: var(--a-forte); display: block; }
+.pv-cta small, .hablar-cta small { font-size: 12.5px; color: var(--a-texto-2); display: block; line-height: 1.35; }
+.pv-cta > .ic:last-child, .hablar-cta .seta { width: 16px; height: 16px; color: var(--a-texto-2); }
+.hablar-cta { background: linear-gradient(120deg, color-mix(in srgb, var(--a-coral) 24%, var(--a-vidro-forte)), var(--a-vidro-forte) 70%); border: 1px solid color-mix(in srgb, var(--a-coral) 55%, transparent); box-shadow: var(--a-sombra); }
+.hablar-cta .q { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: var(--a-coral); color: #fff; }
+.hablar-cta .q .ic { width: 23px; height: 23px; }
+
+/* ===== perfil de viagem ===== */
+.pv-intro { padding: calc(env(safe-area-inset-top, 0px) + 30px) 20px 0; }
+.pv-intro h1 { font: 800 26px/1.15 var(--f-titulo); color: var(--a-forte); text-wrap: balance; }
+.pv-intro p { margin-top: 8px; font-size: 14px; color: var(--a-texto-2); max-width: 46ch; }
+.pv-topo { display: grid; gap: 6px; margin: 16px 16px 0; }
+.pv-topo span { font: 700 12px var(--f-texto); color: var(--a-texto-3); letter-spacing: .04em; text-transform: uppercase; }
+.pv-prog { display: grid; grid-auto-flow: column; gap: 5px; }
+.pv-prog i { height: 5px; border-radius: 3px; background: var(--a-suave); border: 1px solid var(--a-borda); }
+.pv-prog i.on { background: var(--a-pri); border-color: transparent; }
+.pv-q { margin: 20px 16px 0; padding-top: 16px; border-top: 1px solid var(--a-divisor); }
+.pv-q h2 { font: 800 19px/1.25 var(--f-titulo); color: var(--a-forte); }
+.pv-q h2 small { display: block; margin-top: 3px; font: 500 12.5px var(--f-texto); color: var(--a-texto-3); }
+.pv-ops { display: grid; gap: 8px; margin-top: 12px; }
+.pv-ops.dupla { grid-template-columns: 1fr 1fr; }
+.pv-op { appearance: none; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 54px; padding: 10px 14px; border-radius: 14px; text-align: left; font: 600 14px/1.3 var(--f-texto); color: var(--a-texto); background: var(--a-vidro); border: 1px solid var(--a-divisor); transition: background .15s, color .15s; }
+.pv-op > .ic:first-child { width: 21px; height: 21px; color: var(--a-pri); }
+.pv-op .pv-ok { width: 18px; height: 18px; opacity: 0; }
+.pv-op.on { background: var(--a-sel); color: var(--a-sobre-sel); border-color: var(--a-sel); box-shadow: var(--a-sel-sombra); }
+.pv-op.on > .ic { color: var(--a-sobre-sel); }
+.pv-op.on .pv-ok { opacity: 1; }
+.pv-ops.dupla .pv-op { grid-template-columns: minmax(0, 1fr) auto; }
+.pv-acoes { display: flex; align-items: center; gap: 10px; margin: 24px 16px 0; padding-bottom: 8px; }
+.pv-acoes .btn-pri, .pv-acoes .btn-sec { flex: 1; height: 52px; }
+.pv-fim { margin: 16px 16px 0; padding: 20px; border-radius: 20px; }
+.pv-fim h1 { font: 800 22px/1.2 var(--f-titulo); color: var(--a-forte); }
+.pv-fim p { margin-top: 6px; font-size: 13.5px; color: var(--a-texto-2); }
+.pv-res { display: grid; gap: 10px; margin: 14px 0 0; }
+.pv-res > div { padding-top: 10px; border-top: 1px solid var(--a-borda); }
+.pv-res > div:first-child { border-top: 0; padding-top: 0; }
+.pv-res dt { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--a-texto-3); }
+.pv-res dt .ic { width: 15px; height: 15px; color: var(--a-pri); }
+.pv-res dd { margin: 2px 0 0; font: 600 14px var(--f-texto); color: var(--a-forte); }
+.pv-card { display: grid; gap: 10px; margin: 12px 16px 0; padding: 16px; border-radius: 18px; }
+.pv-card.destaque { border-color: color-mix(in srgb, var(--a-pri) 50%, transparent); }
+.pv-card > b { font: 800 16px var(--f-titulo); color: var(--a-forte); }
+.pv-card > p { font-size: 13px; color: var(--a-texto-2); }
+.pv-card .btn-sec { justify-self: start; }
+
+/* ===== Hablá en portugués ===== */
+.hb-idioma { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 16px 0; }
+.hb-idioma span { width: 100%; font: 700 11.5px var(--f-texto); letter-spacing: .06em; text-transform: uppercase; color: var(--a-texto-3); }
+.hb-idioma button { appearance: none; cursor: pointer; height: 36px; padding: 0 14px; border-radius: 999px; font: 600 13px var(--f-texto); color: var(--a-texto); background: var(--a-suave); border: 1px solid var(--a-divisor); }
+.hb-idioma button.on { background: var(--a-sel); color: var(--a-sobre-sel); border-color: var(--a-sel); box-shadow: var(--a-sel-sombra); font-weight: 700; }
+.hb-ped { margin: 14px 16px 0; padding: 16px; border-radius: 20px; background: var(--a-vidro-forte); border: 1px solid color-mix(in srgb, var(--a-coral) 45%, transparent); box-shadow: var(--a-sombra); }
+.hb-ped-cab { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 12px; align-items: center; }
+.hb-ped-cab > .ic { width: 42px; height: 42px; padding: 10px; border-radius: 13px; background: var(--a-coral); color: #fff; }
+.hb-ped-cab h2 { font: 800 18px var(--f-titulo); color: var(--a-forte); }
+.hb-ped-cab small { display: block; font-size: 12.5px; color: var(--a-texto-2); line-height: 1.35; }
+.hb-passo { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; font: 700 13.5px var(--f-texto); color: var(--a-forte); }
+.hb-passo b { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 800 12px var(--f-titulo); background: var(--a-sel); color: var(--a-sobre-sel); }
+.hb-itens { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 7px; }
+.hb-it { appearance: none; cursor: pointer; display: grid; gap: 1px; padding: 9px 10px; border-radius: 12px; text-align: left; background: var(--a-suave); border: 1px solid var(--a-divisor); color: var(--a-texto); }
+.hb-it span { font: 700 13px/1.25 var(--f-texto); color: var(--a-forte); }
+.hb-it small { font-size: 11.5px; color: var(--a-texto-3); font-style: italic; }
+.hb-it.on { background: var(--a-sel); border-color: var(--a-sel); box-shadow: var(--a-sel-sombra); }
+.hb-it.on span, .hb-it.on small { color: var(--a-sobre-sel); }
+.hb-linha { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.hb-qtd { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: var(--a-suave); border: 1px solid var(--a-divisor); }
+.hb-qtd button { appearance: none; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--a-sel); color: var(--a-sobre-sel); font: 800 20px/1 var(--f-titulo); }
+.hb-qtd button:disabled { opacity: .3; cursor: default; }
+.hb-qtd output { min-width: 34px; text-align: center; font: 800 20px var(--f-titulo); color: var(--a-forte); }
+.hb-ex { display: flex; flex-wrap: wrap; gap: 6px; }
+.hb-ex button { appearance: none; cursor: pointer; height: 36px; padding: 0 13px; border-radius: 999px; font: 600 13px var(--f-texto); background: var(--a-suave); border: 1px solid var(--a-divisor); color: var(--a-texto); }
+.hb-ex button.on { background: var(--a-sel); color: var(--a-sobre-sel); border-color: var(--a-sel); font-weight: 700; }
+.hb-add { width: 100%; margin-top: 16px; height: 42px; }
+.hb-lista { list-style: none; margin: 12px 0 0; padding: 0; }
+.hb-lista li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--a-borda); }
+.hb-lista span { font: 600 13.5px var(--f-texto); color: var(--a-forte); }
+.hb-lista small { display: block; font: 400 12px var(--f-texto); color: var(--a-texto-3); font-style: italic; }
+.hb-lista button { appearance: none; cursor: pointer; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--a-suave); border: 1px solid var(--a-borda); color: var(--a-texto-2); }
+.hb-lista button .ic { width: 15px; height: 15px; }
+.hb-frase { margin-top: 16px; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--a-pri) 12%, transparent); border: 1px solid color-mix(in srgb, var(--a-pri) 45%, transparent); }
+.hb-rot { font: 800 11px var(--f-texto); letter-spacing: .08em; text-transform: uppercase; color: var(--a-pri); }
+.hb-frase .pt { margin-top: 4px; font: 800 20px/1.3 var(--f-titulo); color: var(--a-forte); }
+.hb-frase .tr { margin-top: 4px; font-size: 13px; color: var(--a-texto-2); }
+.hb-frase .btn-ter { margin-top: 4px; padding-left: 0; }
+.hb-vazio { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 13px; color: var(--a-texto-3); }
+.hb-vazio .ic { width: 16px; height: 16px; transform: rotate(-90deg); }
+.hb-bts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.hb-b { appearance: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border-radius: 11px; font: 700 13px var(--f-texto); color: var(--a-forte); background: var(--a-suave); border: 1px solid var(--a-divisor); }
+.hb-b .ic { width: 17px; height: 17px; }
+.hb-b.pri { background: linear-gradient(90deg, var(--a-pri), var(--a-sec)); color: var(--a-sobre-pri); border-color: transparent; }
+.hb-bts.grande .hb-b { height: 46px; padding: 0 16px; font-size: 14.5px; }
+.hb-frases { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin: 10px 16px 0; }
+.hb-f { padding: 12px 14px; border-radius: 16px; }
+.hb-f .pt { font: 700 16px/1.3 var(--f-titulo); color: var(--a-forte); }
+.hb-f .tr { margin-top: 3px; font-size: 12.5px; color: var(--a-texto-2); }
+/* frase em tamanho grande para mostrar a quem atende: sempre fundo branco, letra enorme */
+.hb-grande { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: rgba(3, 10, 18, .82); backdrop-filter: blur(6px); }
+.hb-grande[hidden] { display: none; }
+.hb-g-in { width: 100%; max-width: 620px; padding: 28px 22px 22px; border-radius: 24px; background: #FFFFFF; color: #0A1B2E; text-align: center; }
+.hb-g-in .pt { font: 800 clamp(28px, 8.5vw, 46px)/1.2 var(--f-titulo); color: #0A1B2E; text-wrap: balance; }
+.hb-g-in .tr { margin-top: 12px; font-size: 16px; color: #43586D; }
+.hb-g-in .hb-bts { justify-content: center; margin-top: 20px; }
+.hb-g-in .hb-b { color: #0A1B2E; background: #EEF2F6; border-color: rgba(10, 27, 46, .14); }
+.hb-g-in .hb-b.pri { color: #FFFFFF; background: linear-gradient(90deg, #0A9A84, #1C7FD1); }
+
+/* ===== colectivo ===== */
+.bus-pagar { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin: 10px 16px 0; }
+.bus-pagar > div { padding: 12px 14px; border-radius: 16px; }
+.bus-pagar b { font: 700 14px var(--f-titulo); color: var(--a-forte); }
+.bus-pagar p { margin-top: 4px; font-size: 12.5px; color: var(--a-texto-2); }
+.bus-item { padding: 13px 0; border-top: 1px solid var(--a-borda); }
+.bus-item:first-child { border-top: 0; }
+.bus-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.bus-cab b { font: 700 15px var(--f-titulo); color: var(--a-forte); }
+.bus-cab small { font-size: 12px; color: var(--a-texto-3); }
+.bus-item p, .bus-praia p { margin-top: 6px; font-size: 13px; color: var(--a-texto-2); }
+.bus-item p .ic { width: 15px; height: 15px; vertical-align: -3px; margin-right: 5px; color: var(--a-pri); }
+.bus-linhas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+/* número da linha no tom âmbar do letreiro do ônibus */
+.linha-bus { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 7px; font: 800 12.5px ui-monospace, "SFMono-Regular", Menlo, monospace; letter-spacing: .02em; background: #FFC542; color: #1F1600; }
+.bus-troca { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--a-texto-2); }
+.bus-troca .ic { width: 14px; height: 14px; }
+.bus-praia { margin: 14px 16px 0; padding: 14px 16px; border-radius: 18px; }
+.bus-praia h2 { display: flex; align-items: center; gap: 8px; font: 800 16px var(--f-titulo); color: var(--a-forte); }
+.bus-praia h2 .ic { color: var(--a-pri); }
+.bus-pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.bus-pe > a:last-child { display: inline-flex; align-items: center; gap: 4px; font: 700 13px var(--f-texto); color: var(--a-pri); }
+.bus-pe > a:last-child .ic { width: 15px; height: 15px; }
+
+/* ===== trânsito: filtro por cidade e placas de rodovia ===== */
+.filtro-cid .chips { padding-top: 12px; }
+.via-l { grid-template-columns: 50px minmax(0, 1fr) auto; }
+.via-l .q { width: 50px; box-shadow: inset 0 -3px 0 var(--c, transparent); }
+.via-l .q > .ic { color: var(--c); }
+.via-l.rod b { font-size: 14.5px; }
+/* placa: BR em branco e SC em amarelo claro, para diferenciar federal de estadual num relance */
+/* com o cartão "Situación actual" embaixo, a legenda sobe para o canto de cima (senão fica coberta) */
+.mapa-vivo:has(.sit) .legenda-mapa { bottom: auto; top: 10px; }
+.placa { white-space: nowrap; display: inline-grid; place-items: center; min-width: 42px; height: 22px; padding: 0 4px; border-radius: 6px 6px 9px 9px; font: 800 10.5px/1 var(--f-titulo); letter-spacing: .01em; color: #0A1B2E; background: #FFFFFF; border: 1.5px solid #0A1B2E; }
+.placa.sc { background: #FFE58A; }
