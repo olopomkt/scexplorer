@@ -5,17 +5,37 @@ import { ic, link, cab, img, esc } from '../ui.js';
 import { PERGUNTAS, PASSOS, temPerfil } from '../motor/perfil.js';
 import { praia } from '../conteudo/lugares.js';
 import { suportaPush, inscricaoAtual, ativarPush, desativarPush } from '../dados/push.js';
+import { cartaoInstalar, preTelaAvisos } from './instalar.js';
+import { plataforma, estaInstalado } from '../dados/plataforma.js';
+import { conta, contaDisponivel } from '../dados/conta.js';
+import { cartaoPasse } from './conta.js';
+
+// Conta no topo do Perfil: logado = e-mail + passe + "Mi cuenta"; fora = entrar / comprar.
+function blocoConta() {
+  if (!contaDisponivel()) return '';
+  if (!conta.pronta) return `<div class="pf-g"><h2>${t('Tu cuenta')}</h2><div class="ct-eu vidro carregando mini">${ic('atualizar')}</div></div>`;
+  if (!conta.usuario) {
+    return `<div class="pf-g"><h2>${t('Tu cuenta')}</h2><div class="pv-card vidro destaque ct-entrar-card"><b>${t('Entrá con el e-mail de la compra')}</b><p>${t('Con tu cuenta ves tu pase y usás la app en hasta 4 celulares.')}</p>
+      <div class="ct-acoes-l">${link('/entrar?volver=/perfil', `${t('Entrar')}${ic('seta')}`, 'btn-pri')}${link('/pase', t('Ver pases'), 'btn-sec')}</div></div></div>`;
+  }
+  return `<div class="pf-g"><h2>${t('Tu cuenta')}</h2>
+    ${link('/cuenta', `<span class="ct-avatar" aria-hidden="true">${esc((conta.usuario.email || '?')[0].toUpperCase())}</span><span><small>${t('Entraste como')}</small><b>${esc(conta.usuario.email)}</b></span>${ic('seta', 'seta')}`, 'ct-eu vidro ct-eu-link')}
+    ${cartaoPasse()}</div>`;
+}
 
 const IDIOMAS = [['es', 'Español'], ['pt', 'Português'], ['en', 'English']];
 const marca = () => `<svg viewBox="0 0 128 72" aria-hidden="true"><use href="#marca"/></svg><div class="wm"><b>SC</b> Explorer</div>`;
 
 export const perfil = {
+  usaConta: true,
   render(ctx) {
     const sw = (k, rot, i) => `<button type="button" class="pf-r" data-aviso="${k}" aria-pressed="${prefs.avisos[k] !== false}">${ic(i)}<span>${t(rot)}</span><span class="sw${prefs.avisos[k] !== false ? ' on' : ''}"></span></button>`;
     const favs = prefs.favs.map(praia).filter(Boolean);
     const temaAtual = prefs.tema || 'auto';
     return `${cab(t('Perfil y ajustes'), { voltar: false })}
       <div class="pf">
+        ${blocoConta()}
+        ${cartaoInstalar()}
         <div class="pf-g"><h2>${t('Tu perfil de viaje')}</h2>${temPerfil()
           ? `<div class="pv-card vidro"><dl class="pv-res">${resumoViagem().map(([k, txt]) => `<div><dt>${ic(ICONE_PERG[k])}${t(PERGUNTAS[k].tit)}</dt><dd>${esc(txt)}</dd></div>`).join('')}</dl>${link('/mi-perfil?paso=1', `${ic('atualizar')}${t('Editar perfil')}`, 'btn-sec')}</div>`
           : `<div class="pv-card vidro destaque"><b>${t('Configurá tu perfil para recibir mejores sugerencias')}</b><p>${t('Cinco preguntas rápidas: con quién viajás, tu ritmo, qué te gusta y cómo te movés.')}</p>${link('/mi-perfil?paso=1', `${t('Configurar ahora')}${ic('seta')}`, 'btn-pri')}</div>`}</div>
@@ -31,10 +51,9 @@ export const perfil = {
         <div class="pf-l vidro">
           ${link('/mi-dia', `${ic('calendario')}<span>${t('Mi día')}</span><em>${prefs.meuDia.length}${ic('seta', 'seta')}</em>`, 'pf-r')}
           ${link('/explorar?cat=favs', `${ic('coracao')}<span>${t('Favoritos')}</span><em>${favs.length + prefs.lugaresFav.length}${ic('seta', 'seta')}</em>`, 'pf-r')}
-          <button type="button" class="pf-r" data-instalar>${ic('baixar')}<span>${t('Instalar en el celular')}</span><em>${ic('seta', 'seta')}</em></button>
           ${link('/sos', `${ic('saude')}<span>${t('Emergencias')}</span><em>${ic('seta', 'seta')}</em>`, 'pf-r')}
+          ${link('/soporte', `${ic('fala')}<span>${t('Central de ayuda')}</span><em>${ic('seta', 'seta')}</em>`, 'pf-r')}
         </div>
-        <div id="instalar-ajuda"></div>
         <p class="rodape-m">${t('Tus elecciones quedan guardadas solo en este dispositivo.')}<br>SC Explorer · ${t('versión de prueba')}</p>
       </div>`;
   },
@@ -43,12 +62,17 @@ export const perfil = {
     const bt = raiz.querySelector('[data-push]'); if (!bt) return;
     const sw = raiz.querySelector('[data-push-sw]'), txt = raiz.querySelector('[data-push-estado]');
     const marcar = (on, msg) => { sw.classList.toggle('on', on); bt.setAttribute('aria-pressed', on); if (msg) txt.textContent = msg; };
+    // iPhone no Safari (fora do app): o navegador não tem push, mas o toque explica como instalar primeiro
+    if (!suportaPush() && plataforma() === 'ios' && !estaInstalado()) { txt.textContent = t('En iPhone, primero instalá la app en la pantalla de inicio.'); bt.addEventListener('click', () => preTelaAvisos()); return; }
     if (!suportaPush()) { bt.disabled = true; txt.textContent = import.meta.env.DEV ? t('Los avisos en el celular funcionan en la versión publicada.') : t('Este navegador no recibe avisos. En iPhone, instalá la app en la pantalla de inicio primero.'); return; }
     marcar(!!(await inscricaoAtual().catch(() => null)));
     bt.addEventListener('click', async () => {
+      if (bt.getAttribute('aria-pressed') === 'true') { bt.disabled = true; await desativarPush(); marcar(false, t('Avisos apagados en este celular.')); bt.disabled = false; return; }
+      // pedido EM CONTEXTO: primeiro a pré-tela (benefício; no iPhone fora do app, instalar antes); o toque em
+      // "Activar" é o gesto que abre o pedido do navegador
+      if ((await preTelaAvisos()) !== 'pedir') return;
       bt.disabled = true;
-      if (bt.getAttribute('aria-pressed') === 'true') { await desativarPush(); marcar(false, t('Avisos apagados en este celular.')); }
-      else {
+      {
         const r = await ativarPush();
         marcar(r === 'ativo', { ativo: t('Listo: te avisamos cuando haga falta.'), negado: t('Permiso negado. Habilitalo en los ajustes del navegador.'), erro: t('No pudimos activar ahora. Probá de nuevo más tarde.') }[r]);
       }

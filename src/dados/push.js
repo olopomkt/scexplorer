@@ -1,6 +1,8 @@
 // Avisos no celular (Web Push): pede permissão, inscreve o aparelho no service worker e manda a inscrição
-// (com idioma e tipos de aviso escolhidos) para a função /api/inscrever. Nada de dado pessoal.
+// (com idioma e tipos de aviso escolhidos) para a função /api/inscrever. Com login, vai o token e a inscrição
+// fica ligada à conta (user_id); sem login, nada de dado pessoal.
 import { prefs } from '../prefs.js';
+import { tokenAtual } from './conta.js';
 
 const CHAVE = typeof __VAPID_PUB__ !== 'undefined' ? __VAPID_PUB__ : '';
 const b64 = (s) => { const p = '='.repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
@@ -14,8 +16,10 @@ export async function inscricaoAtual() {
   return reg ? reg.pushManager.getSubscription() : null;
 }
 async function enviar(metodo, inscricao) {
+  // com login, a inscrição fica ligada à conta (a função confere o token); sem login segue anônima
+  const tk = await tokenAtual().catch(() => null);
   const r = await fetch('/api/inscrever', {
-    method: metodo, headers: { 'content-type': 'application/json' },
+    method: metodo, headers: { 'content-type': 'application/json', ...(tk ? { authorization: `Bearer ${tk}` } : {}) },
     body: JSON.stringify({ inscricao: inscricao.toJSON(), idioma: prefs.idioma, avisos: prefs.avisos }),
   });
   if (!r.ok) throw new Error(`inscrever ${r.status}`);

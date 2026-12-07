@@ -13,6 +13,7 @@ import { vias, ordenarVias } from '../motor/vias.js';
 import { CAT_ICONE } from '../conteudo/dicas.js';
 import { mapaVivo, legendaOcup } from '../mapa.js';
 import { seloDado, resumoTransito, linhaTrecho, cardClima, previsaoDias } from './comum.js';
+import { conviteInstalar } from './instalar.js';
 
 // Atalho do decisor: já mostra a praia que as regras indicam agora (ou a noite).
 function ctaDecisor(estado) {
@@ -49,6 +50,7 @@ function celular(estado) {
     ${ctaDecisor(estado)}
     ${temPerfil() ? '' : link('/mi-perfil?paso=1', `${ic('pessoa')}<span><b>${t('Configurá tu perfil')}</b><small>${t('Sugerencias según tu ritmo, tus gustos y dónde te hospedás.')}</small></span>${ic('seta')}`, 'pv-cta vidro')}
     ${ctaHablar()}
+    ${conviteInstalar()}
     ${cardClima(estado, { compacto: true })}
     <div class="tiles">
       ${link('/playas', `${ic('guarda', 'grad')}${t('Playas y ocupación')}`, 'tile vidro')}
@@ -87,6 +89,7 @@ function computador(estado) {
       ${link('/mar', `${ic('ondas', 'grad')}${t('Mar y marea')}`, 'vidro')}
     </div>
   </div>
+  ${conviteInstalar() ? `<div class="in-convite-desk">${conviteInstalar()}</div>` : ''}
   <div class="grade-desk">
     <section class="card vidro c4"><h2>${ic('sol')}${t('Clima ahora en Florianópolis')}</h2>${cardClima(estado)}</section>
     <section class="card vidro c4"><h2>${ic('calendario')}${t('Próximos días')}${link('/clima', ic('seta'), 'mais', ` aria-label="${t('Ver más')}"`)}</h2>${previsaoDias(estado)}</section>
