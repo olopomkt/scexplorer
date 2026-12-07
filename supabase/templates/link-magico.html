@@ -1,0 +1,43 @@
+{{- $l := or .Data.idioma "es" -}}
+<!DOCTYPE html>
+<html lang="{{ $l }}" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>SC Explorer</title>
+</head>
+<body style="margin:0;padding:0;background:#E9EEF3;-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">{{ if eq $l "pt" }}Seu link para entrar no SC Explorer.{{ else if eq $l "en" }}Your link to sign in to SC Explorer.{{ else }}Tu enlace para entrar en SC Explorer.{{ end }}&#8203;&#847;&#8203;&#847;&#8203;&#847;&#8203;&#847;&#8203;&#847;&#8203;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#E9EEF3" style="background:#E9EEF3;">
+  <tr><td align="center" style="padding:28px 12px 36px;">
+    <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;">
+      <tr><td bgcolor="#050D18" style="background:#050D18;background-image:linear-gradient(160deg,#0B2A3F 0%,#050D18 70%);border-radius:20px 20px 0 0;padding:26px 30px 22px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td valign="middle" style="padding-right:12px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="40" height="40" align="center" valign="middle" bgcolor="#1FE0BE" style="width:40px;height:40px;border-radius:12px;background:#1FE0BE;background-image:linear-gradient(135deg,#7AF5DF,#1FE0BE 50%,#46C2FF);font:800 15px/40px 'Plus Jakarta Sans','Segoe UI',Helvetica,Arial,sans-serif;color:#03201C;">SC</td></tr></table></td>
+          <td valign="middle"><p style="margin:0;font:800 21px/1.1 'Plus Jakarta Sans','Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:-0.02em;color:#FFFFFF;"><span style="color:#1FE0BE;">SC</span> Explorer</p>
+            <p style="margin:3px 0 0;font:500 12px/1.3 Inter,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:0.06em;color:#B3C4D6;">Florianópolis &middot; Litoral SC</p></td>
+        </tr></table>
+      </td></tr>
+      <tr><td height="4" bgcolor="#1FE0BE" style="height:4px;line-height:4px;font-size:0;background:#1FE0BE;background-image:linear-gradient(90deg,#1FE0BE,#46C2FF,#FFD166);">&nbsp;</td></tr>
+      <tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:0 0 20px 20px;padding:32px 30px 30px;">
+        <h1 style="margin:0 0 14px;font:800 24px/1.25 'Plus Jakarta Sans','Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:-0.02em;color:#0A1B2E;">{{ if eq $l "pt" }}Seu link para entrar{{ else if eq $l "en" }}Your sign-in link{{ else }}Tu enlace para entrar{{ end }}</h1>
+<p style="margin:0 0 16px;font:400 15px/1.6 Inter,'Segoe UI',Helvetica,Arial,sans-serif;color:#1E3247;">{{ if eq $l "pt" }}Toque no botão para entrar no SC Explorer com <b>{{ .Email }}</b>, sem senha.{{ else if eq $l "en" }}Tap the button to sign in to SC Explorer as <b>{{ .Email }}</b>, no password needed.{{ else }}Tocá el botón para entrar en SC Explorer con <b>{{ .Email }}</b>, sin contraseña.{{ end }}</p>
+
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 6px;">
+  <tr><td align="center" bgcolor="#1FE0BE" style="border-radius:14px;background:#1FE0BE;background-image:linear-gradient(90deg,#1FE0BE,#46C2FF);">
+    <a href="{{ .SiteURL }}/verificar?token_hash={{ .TokenHash }}&amp;type=magiclink" target="_blank" style="display:inline-block;padding:15px 28px;font:800 16px/1 'Plus Jakarta Sans','Segoe UI',Helvetica,Arial,sans-serif;color:#03201C;text-decoration:none;border-radius:14px;">{{ if eq $l "pt" }}Entrar no SC Explorer{{ else if eq $l "en" }}Sign in to SC Explorer{{ else }}Entrar en SC Explorer{{ end }}&nbsp;&rarr;</a>
+  </td></tr>
+</table>
+<p style="margin:18px 0 0;font:400 13px/1.55 Inter,'Segoe UI',Helvetica,Arial,sans-serif;color:#5F7286;">{{ if eq $l "pt" }}O link vale por 1 hora e funciona uma vez só.{{ else if eq $l "en" }}The link is valid for 1 hour and works only once.{{ else }}El enlace vale por 1 hora y funciona una sola vez.{{ end }} {{ if eq $l "pt" }}Se não foi você, ignore este e-mail: nada muda na sua conta.{{ else if eq $l "en" }}If it wasn't you, just ignore this e-mail: nothing changes in your account.{{ else }}Si no fuiste vos, ignorá este e-mail: no cambia nada en tu cuenta.{{ end }}</p>
+      </td></tr>
+      <tr><td align="center" style="padding:20px 18px 0;font:400 12px/1.6 Inter,'Segoe UI',Helvetica,Arial,sans-serif;color:#5F7286;">
+        {{ if eq $l "pt" }}Você recebeu este e-mail porque alguém usou este endereço no SC Explorer.<br>Guia de bolso para Florianópolis · app.scexplorer.online{{ else if eq $l "en" }}You got this e-mail because someone used this address on SC Explorer.<br>Pocket guide to Florianópolis · app.scexplorer.online{{ else }}Recibiste este e-mail porque alguien usó esta dirección en SC Explorer.<br>Guía de bolsillo para Florianópolis · app.scexplorer.online{{ end }}
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>
