@@ -20,6 +20,36 @@ export function supabase(E = process.env) {
   };
 }
 
+// Quem está logado: confere o JWT do cabeçalho Authorization no próprio Supabase Auth (não confia no conteúdo do
+// token sem perguntar). Devolve o usuário ({ id, email, app_metadata, ... }) ou null.
+export async function usuarioDoToken(req, E = process.env) {
+  const m = /^Bearer\s+(.+)$/i.exec(req.headers.get('authorization') || '');
+  const url = (E.SUPABASE_URL || '').trim().replace(/\/$/, '');
+  const pub = (E.SUPABASE_PUBLISHABLE_KEY || E.SUPABASE_SECRET_KEY || '').trim();
+  if (!m || !url || !pub || m[1].length > 4000) return null;
+  try {
+    const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: pub, authorization: `Bearer ${m[1]}` }, signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return null;
+    const u = await r.json();
+    return u?.id ? u : null;
+  } catch { return null; }
+}
+
+// Admin API do Supabase Auth com a chave secreta (só no servidor).
+export function authAdmin(E = process.env) {
+  const url = (E.SUPABASE_URL || '').trim().replace(/\/$/, '');
+  const chave = (E.SUPABASE_SECRET_KEY || '').trim();
+  if (!url || !chave) return null;
+  return async (caminho, { method = 'GET', body } = {}) => {
+    const r = await fetch(`${url}/auth/v1/${caminho}`, {
+      method, signal: AbortSignal.timeout(8000),
+      headers: { apikey: chave, authorization: `Bearer ${chave}`, 'content-type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return { status: r.status, ok: r.ok, corpo: await r.json().catch(() => null) };
+  };
+}
+
 // hash do visitante: muda todo dia e não guarda o IP (só limita abuso)
 // (na Vercel o IP do visitante vem em x-real-ip; x-forwarded-for fica de reserva, só o primeiro da lista)
 export function quem(req) {

@@ -1,5 +1,5 @@
 // Avisos no celular: guarda (POST) ou apaga (DELETE) a inscrição de Web Push do aparelho, com idioma e tipos de aviso.
-import { resposta, supabase, origemOk } from './_lib/base.mjs';
+import { resposta, supabase, origemOk, usuarioDoToken } from './_lib/base.mjs';
 
 const TIPOS = ['chuva', 'uv', 'transito', 'mar'];
 
@@ -22,8 +22,16 @@ async function tratar(req) {
     if (!p256dh || !auth || p256dh.length > 200 || auth.length > 100) return resposta(400, { erro: 'chaves' });
     const avisos = Object.fromEntries(TIPOS.map((k) => [k, b?.avisos?.[k] !== false]));
     const idioma = ['es', 'pt', 'en'].includes(b?.idioma) ? b.idioma : 'es';
-    await db('push_inscricoes?on_conflict=endpoint', { method: 'POST', body: { endpoint, p256dh, auth, idioma, avisos, falhas: 0 }, prefer: 'resolution=merge-duplicates,return=minimal' });
-    return resposta(200, { ok: true });
+    // Com login, a inscrição fica ligada à conta (o token é conferido no Supabase Auth); sem login, user_id = null.
+    const u = req.headers.get('authorization') ? await usuarioDoToken(req) : null;
+    const linha = { endpoint, p256dh, auth, idioma, avisos, falhas: 0, user_id: u?.id || null };
+    const gravar = (corpo) => db('push_inscricoes?on_conflict=endpoint', { method: 'POST', body: corpo, prefer: 'resolution=merge-duplicates,return=minimal' });
+    try { await gravar(linha); }
+    catch (e) { // banco ainda sem a coluna user_id (migration 005 não aplicada): grava como antes
+      if (!/user_id|PGRST204/.test(String(e.message))) throw e;
+      delete linha.user_id; await gravar(linha);
+    }
+    return resposta(200, { ok: true, conta: !!u });
   } catch (e) {
     console.error('inscrever', e);
     return resposta(500, { erro: 'falha ao gravar' });

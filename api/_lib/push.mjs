@@ -68,7 +68,7 @@ export async function enviarAvisos(E, db, estado, anterior, agora = new Date()) 
         const l = s.idioma || 'es';
         try {
           await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-            JSON.stringify({ titulo: a.titulo(l), texto: a.texto(l), url: a.url, tag: a.tag }), { TTL: 3 * 3600, urgency: a.tipo === 'transito' || a.tipo === 'chuva' ? 'high' : 'normal' });
+            JSON.stringify({ titulo: a.titulo(l), texto: a.texto(l), url: a.url, tag: a.tag, idioma: l }), { TTL: 3 * 3600, urgency: a.tipo === 'transito' || a.tipo === 'chuva' ? 'high' : 'normal' });
           res.entregas++;
         } catch (err) { if ([404, 410].includes(err?.statusCode)) remover.push(s.id); }
       }));

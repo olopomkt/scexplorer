@@ -6,7 +6,10 @@
   "functions": {
     "api/coletar.mjs": { "maxDuration": 60 },
     "api/inscrever.mjs": { "maxDuration": 15 },
-    "api/relatar.mjs": { "maxDuration": 15 }
+    "api/relatar.mjs": { "maxDuration": 15 },
+    "api/suporte.mjs": { "maxDuration": 20 },
+    "api/conta.mjs": { "maxDuration": 15 },
+    "api/senha-definida.mjs": { "maxDuration": 15 }
   },
   "rewrites": [
     { "source": "/((?!api/)(?!.*\\.[A-Za-z0-9]+$).*)", "destination": "/index.html" }
