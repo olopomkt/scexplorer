@@ -21,6 +21,17 @@
   - `npm run coletar`: deve mostrar `banco: {"estado":true…}`;
   - abrir o app e conferir que deixou de usar `public/dev-estado.json`.
 
+## Checkout Stripe (07/12): compra gravada, acesso ainda não existe
+- O checkout mora na landing (repo `scexplorer-site`, ver o `CHECKPOINT.md` de lá). O webhook grava cada compra paga em **`public.compras`** (migration **`supabase/migrations/003_compras.sql`**).
+- **A migration 003 NÃO está aplicada.** Ela foi ensaiada no banco real em BEGIN…ROLLBACK (gravação, duplicata, CHECKs e RLS ok). Para aplicar: dono diz "pode aplicar a 003" → `npm run migrar`.
+- **Investigação do gancho de acesso:** o app de hoje não tem conta, login, sessão nem paywall. Todas as telas são abertas, e as funções da Netlify só tratam coleta, push e relatos. Não há onde ligar a compra.
+- **O que falta construir** (PLANO §3.2–3.4, ajustes 16, 22 e 23), sem paywall novo nesta rodada:
+  1. **Identidade pelo e-mail da compra:** link de acesso assinado, de uso único e validade curta, enviado ao e-mail da compra (Resend). Nunca "cadastro com o mesmo e-mail assume a conta", porque isso permite roubar a conta (HIVE 2026-11-11).
+  2. **Sessão por aparelho, no máximo 4 por conta;** a 5ª derruba a mais antiga.
+  3. **Regra de acesso:** existe linha em `compras` com `status = 'paga'` e `now()` entre `acesso_de` e `acesso_ate`. Antes da chegada, só a contagem regressiva.
+  4. **Paywall** nas telas de dado ao vivo, e e-mail pós-compra com o link de acesso.
+  5. **Botão "Ya llegué"**, remarcação e cancelamento (§3.3–3.5): colunas novas em `compras` quando entrarem.
+
 ## Pendências do dono
 - Revisar o guia de ônibus (Estrela/São José sem tarifa; sem linha confirmada para Solidão, Matadeiro, Galheta, Lagoinha do Norte, Praia de Cima, Ganchos de Fora).
 - Revisar o conteúdo marcado como `conferido:false`.
