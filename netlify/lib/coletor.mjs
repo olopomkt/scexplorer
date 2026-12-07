@@ -51,6 +51,32 @@ export const CORREDORES = [
   { id: 'fl-mole', cidade: 'floripa', via: 'SC-406 (Praia Mole)', de: 'Lagoa', para: 'Barra da Lagoa', rodovia: true, praia: true, idaVolta: true, a: [-27.6030, -48.4680], b: [-27.5841, -48.4360] },
   { id: 'fl-campeche', cidade: 'floripa', via: 'Av. Pequeno Príncipe', de: 'SC-405', para: 'Campeche', praia: true, idaVolta: true, a: [-27.6706, -48.5053], b: [-27.6882, -48.4839] },
   { id: 'fl-pantano', cidade: 'floripa', via: 'SC-406', de: 'Armação', para: 'Pântano do Sul', rodovia: true, praia: true, idaVolta: true, a: [-27.7141, -48.5106], b: [-27.7799, -48.5075] },
+  // 07/12/2026: +24 vias (centro, Continente, Trindade/UFSC e avenidas de praia). Pontos tirados do traçado do OSM,
+  // conferidos na TomTom (rota + endereço a 1/3 e 2/3 com heading). Mão única respeitada; idaVolta só em pista simples.
+  { id: 'fl-mauroramos', cidade: 'floripa', via: 'Av. Mauro Ramos', de: 'Beira-Mar Norte', para: 'Centro', bairro: 'Centro', a: [-27.58414, -48.54457], meio: [-27.59224, -48.54329], b: [-27.60026, -48.5457] },
+  { id: 'fl-hercilioluz', cidade: 'floripa', via: 'Av. Hercílio Luz', de: 'Av. Mauro Ramos', para: 'Prainha', bairro: 'Centro', a: [-27.59247, -48.54375], meio: [-27.59694, -48.54724], b: [-27.60158, -48.54993] },
+  { id: 'fl-riobranco', cidade: 'floripa', via: 'Av. Rio Branco', de: 'Av. Mauro Ramos', para: 'Centro', bairro: 'Centro', a: [-27.5921, -48.54652], meio: [-27.59171, -48.55212], b: [-27.5926, -48.55767] },
+  { id: 'fl-paulofontes', cidade: 'floripa', via: 'Av. Paulo Fontes', de: 'Centro', para: 'Puentes', bairro: 'Centro', a: [-27.59992, -48.54969], meio: [-27.59663, -48.55535], b: [-27.59467, -48.56162] },
+  { id: 'fl-beiramar', cidade: 'floripa', via: 'Beira-Mar Norte', de: 'Trindade', para: 'Centro', bairro: 'Agronômica', a: [-27.57605, -48.52523], meio: [-27.57582, -48.54302], b: [-27.58761, -48.55642] },
+  { id: 'fl-henriquefontes', cidade: 'floripa', via: 'Av. Prof. Henrique da Silva Fontes', de: 'Beira-Mar Norte', para: 'UFSC', bairro: 'Trindade', a: [-27.58203, -48.52308], meio: [-27.58968, -48.51666], b: [-27.59895, -48.51639] },
+  { id: 'fl-madrebenvenuta', cidade: 'floripa', via: 'Av. Madre Benvenuta', de: 'Itacorubi', para: 'Trindade', bairro: 'Santa Mônica', a: [-27.58655, -48.50285], meio: [-27.58889, -48.50768], b: [-27.59141, -48.51463] },
+  { id: 'fl-laurolinhares', cidade: 'floripa', via: 'Rua Lauro Linhares', de: 'Beira-Mar Norte', para: 'UFSC', bairro: 'Trindade', a: [-27.58, -48.52634], meio: [-27.58629, -48.52492], b: [-27.59208, -48.52158] },
+  { id: 'fl-eduvieira', cidade: 'floripa', via: 'Rua Dep. Antônio Edu Vieira', de: 'Saco dos Limões', para: 'UFSC', bairro: 'Pantanal', a: [-27.6134, -48.52665], meio: [-27.60784, -48.52014], b: [-27.60086, -48.51679] },
+  { id: 'fl-ivosilveira', cidade: 'floripa', via: 'Av. Gov. Ivo Silveira', de: 'Campinas', para: 'Puentes', bairro: 'Estreito', a: [-27.60054, -48.60321], meio: [-27.59985, -48.58642], b: [-27.59461, -48.57186] },
+  { id: 'fl-fulvioaducci', cidade: 'floripa', via: 'Rua Fúlvio Aducci', de: 'Puentes', para: 'Estreito', bairro: 'Estreito', a: [-27.59429, -48.57058], meio: [-27.59052, -48.5742], b: [-27.58713, -48.5786] },
+  { id: 'fl-maxschramm', cidade: 'floripa', via: 'Av. Max Schramm', de: 'Jardim Atlântico', para: 'Estreito', bairro: 'Estreito', a: [-27.57432, -48.59917], meio: [-27.57763, -48.59244], b: [-27.58137, -48.58605] },
+  { id: 'sj-kennedy', cidade: 'saojose', via: 'Av. Pres. Kennedy', de: 'Av. Ivo Silveira', para: 'Campinas', bairro: 'Campinas', a: [-27.60011, -48.60562], meio: [-27.60106, -48.61242], b: [-27.60241, -48.61908] },
+  { id: 'fl-rendeiras', cidade: 'floripa', via: 'Av. das Rendeiras', de: 'Lagoa', para: 'Joaquina', bairro: 'Lagoa da Conceição', praia: true, idaVolta: true, a: [-27.60705, -48.46094], meio: [-27.6087, -48.4517], b: [-27.6246, -48.4487] },
+  { id: 'fl-santinho', cidade: 'floripa', via: 'Estrada Dom João Becker', de: 'Ingleses', para: 'Santinho', bairro: 'Ingleses', praia: true, idaVolta: true, a: [-27.43899, -48.39006], meio: [-27.44086, -48.3848], b: [-27.44398, -48.3775] },
+  { id: 'fl-gaivotas', cidade: 'floripa', via: 'Rua das Gaivotas', de: 'Ingleses Centro', para: 'Ingleses Norte', bairro: 'Ingleses', praia: true, a: [-27.43539, -48.39331], meio: [-27.42757, -48.39951], b: [-27.41845, -48.40383] },
+  { id: 'fl-canasjurere', cidade: 'floripa', via: 'Rod. Tertuliano Brito Xavier', de: 'Canasvieiras', para: 'Jurerê', bairro: 'Canasvieiras', praia: true, a: [-27.43486, -48.45973], meio: [-27.43001, -48.47283], b: [-27.43908, -48.48256] },
+  { id: 'fl-buzios', cidade: 'floripa', via: 'Av. dos Búzios', de: 'SC-402', para: 'Jurerê Internacional', bairro: 'Jurerê Internacional', praia: true, a: [-27.44104, -48.48813], meio: [-27.43904, -48.50565], b: [-27.43628, -48.51227] },
+  { id: 'fl-avcampeche', cidade: 'floripa', via: 'Av. Campeche', de: 'Rio Tavares', para: 'Campeche', bairro: 'Campeche', praia: true, idaVolta: true, a: [-27.65442, -48.47905], meio: [-27.67077, -48.48268], b: [-27.68692, -48.48313] },
+  { id: 'fl-barra', cidade: 'floripa', via: 'Rua Altamiro Barcelos Dutra', de: 'SC-406', para: 'Barra da Lagoa', bairro: 'Barra da Lagoa', praia: true, idaVolta: true, a: [-27.58371, -48.43547], meio: [-27.57772, -48.43245], b: [-27.57534, -48.42593] },
+  { id: 'fl-ribeirao', cidade: 'floripa', via: 'Rod. Baldicero Filomeno', de: 'SC-405', para: 'Ribeirão da Ilha', bairro: 'Ribeirão da Ilha', praia: true, idaVolta: true, a: [-27.70352, -48.53176], meio: [-27.70102, -48.55135], b: [-27.71892, -48.56417] },
+  { id: 'fl-santoantonio', cidade: 'floripa', via: 'Caminho dos Açores', de: 'SC-401', para: 'Sambaqui', bairro: 'Santo Antônio de Lisboa', praia: true, idaVolta: true, a: [-27.52925, -48.5151], meio: [-27.51058, -48.51608], b: [-27.49458, -48.52498] },
+  { id: 'pal-atilio', cidade: 'palhoca', via: 'Av. Atílio Pedro Pagani', de: 'BR-101', para: 'Pagani', bairro: 'Pagani', a: [-27.64261, -48.67005], meio: [-27.6415, -48.67637], b: [-27.64032, -48.68257] },
+  { id: 'pal-imaruim', cidade: 'palhoca', via: 'Ponte do Imaruim', de: 'São José', para: 'Centro de Palhoça', bairro: 'Ponte do Imaruim', a: [-27.62446, -48.63339], meio: [-27.63513, -48.64632], b: [-27.64176, -48.66244] },
 ];
 
 // Tempo de viagem a partir do Centro (ida de manhã, volta à tarde). TomTom Routing com trânsito.
@@ -312,14 +338,17 @@ async function lerRotas(E, hora) {
 const amostrar = (pts, max) => pts.filter((_, i) => i % Math.max(1, Math.ceil(pts.length / max)) === 0 || i === pts.length - 1)
   .map((p) => [Math.round(p.latitude * 1e4) / 1e4, Math.round(p.longitude * 1e4) / 1e4]);
 const CAT_LENTO = { JAM: 'congestionamento', ROAD_WORK: 'obras', ROAD_CLOSURE: 'fechada', OTHER: 'outro' };
-async function lerCorredores(E, hora) {
+// Com ~40 vias, cada rodada lê só METADE (pares ou ímpares, alternando) e guarda a outra metade da rodada anterior:
+// cabe na cota de Routing e no tempo da função. Cada via leva o próprio `lido_em`.
+async function lerCorredores(E, hora, { metade = 0, anteriores = [], agora = new Date() } = {}) {
   const volta = hora >= 15;
   const fmt = (p) => `${p[0]},${p[1]}`;
   const res = [];
   // A cota grátis limita chamadas por segundo: 8 de 20 deram 429 sem pausa (06/12/2026). Pausa curta + 1 nova tentativa.
   const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
   const pedir = async (u) => { try { return await json(u, 8000); } catch (e) { if (!/ 429$/.test(e.message)) throw e; await pausa(1100); return json(u, 8000); } };
-  for (const c of CORREDORES) res.push(await (async () => {
+  const daVez = CORREDORES.filter((_, i) => i % 2 === metade);
+  for (const c of daVez) res.push(await (async () => {
     try {
       if (res.length) await pausa(260);
       const inverte = c.idaVolta && volta;
@@ -340,13 +369,17 @@ async function lerCorredores(E, hora) {
         usual_min: s.historicTrafficTravelTimeInSeconds ? Math.round(s.historicTrafficTravelTimeInSeconds / 60) : null,
         atraso_min: Math.round((s.trafficDelayInSeconds || 0) / 60),
         estado: lentos.some((x) => x.tipo === 'fechada') ? 'fechado' : razao >= 0.85 ? 'livre' : razao >= 0.6 ? 'moderado' : razao >= 0.35 ? 'pesado' : 'parado',
-        linha: amostrar(P, 40), lentos,
+        linha: amostrar(P, 40), lentos, lido_em: agora.toISOString(),
       };
     } catch (e) { return { id: c.id, erro: String(e.message || e) }; }
   })());
   const ok = res.filter((x) => !x.erro);
   if (!ok.length) throw new Error('TomTom Routing (corredores) sem resposta');
-  return { vias: ok, falharam: res.filter((x) => x.erro).map((x) => x.id) };
+  // junta com o que veio da rodada anterior (só vias que ainda existem e não foram lidas agora), na ordem de CORREDORES
+  const novas = new Map(ok.map((v) => [v.id, v]));
+  const velhas = new Map(anteriores.map((v) => [v.id, v]));
+  const vias = CORREDORES.map((c) => novas.get(c.id) || velhas.get(c.id)).filter(Boolean);
+  return { vias, metade, falharam: res.filter((x) => x.erro).map((x) => x.id) };
 }
 
 const COR_INMET = { 'Perigo Potencial': 'amarelo', 'Perigo': 'laranja', 'Grande Perigo': 'vermelho' };
@@ -382,21 +415,23 @@ function sb(E) {
 // Cadência adaptativa. Cota grátis da TomTom é MENSAL e por API (docs.tomtom.com/pricing, conferido em 05/12/2026):
 // Flow 20 mil, Incidents 2,5 mil, Routing 20 mil. Com 14 trechos: trânsito a cada 24 min das 9 h às 19 h, a cada 36 min
 // no resto do dia e a cada 3 h de madrugada (~16,8 mil Flow e ~1,2 mil Incidents por mês); rotas a cada 36 min de dia
-// (~6,3 mil); corredores (20 vias, também Routing) a cada 48 min das 9 h às 19 h e a cada 60 min das 7 h às 9 h e
-// das 19 h às 22 h, nunca junto com as rotas (~9,9 mil; Routing somado ~16,2 mil de 20 mil, simulado em 06/12/2026).
-// Cada `npm run coletar` local também gasta (até 27 chamadas de Routing). Câmbio de hora em hora.
+// (~4,6 mil, a cada 48 min de dia desde 07/12); corredores (44 vias, também Routing, METADE por rodada, alternando) a
+// cada 36 min das 9 h às 19 h e a cada 48 min das 7 h às 9 h e das 19 h às 22 h, nunca junto com as rotas (~12,5 mil;
+// Routing somado ~17,2 mil de 20 mil; cada via fica no máximo ~84 min sem leitura no pico — simulado em 07/12/2026 com
+// scripts de simulação de planoDaRodada; refazer a conta ao mudar o número de vias).
+// Cada `npm run coletar` local também gasta (até 29 chamadas de Routing). Câmbio de hora em hora.
 // A função roda a cada 12 min: o limiar decide quem lê de novo.
 const idade = (sec, agora) => (sec?.lido_em ? (agora - new Date(sec.lido_em)) / 6e4 : Infinity);
 export function planoDaRodada(anterior, agora) {
   const local = new Date(agora.getTime() - 3 * 36e5); const h = local.getUTCHours();
   const madrugada = h >= 23 || h < 6, pico = h >= 9 && h < 19;
-  const rotas = !madrugada && idade(anterior?.rotas, agora) >= 34;
+  const rotas = !madrugada && idade(anterior?.rotas, agora) >= 46;
   return {
     hora: h,
     transito: idade(anterior?.transito, agora) >= (madrugada ? 175 : pico ? 22 : 34),
     rotas,
     // nunca na mesma rodada das rotas: 20 chamadas em série já ocupam boa parte dos 30 s da função
-    corredores: !rotas && h >= 7 && h < 22 && idade(anterior?.corredores, agora) >= (pico ? 46 : 58),
+    corredores: !rotas && h >= 7 && h < 22 && idade(anterior?.corredores, agora) >= (pico ? 34 : 46),
     cambio: idade(anterior?.cambio, agora) >= 55,
   };
 }
@@ -408,7 +443,8 @@ export async function montarEstado(E, { anterior = null, agora = new Date() } = 
   // rotas e corredores usam a mesma API (Routing): em série entre si, para não estourar o limite por segundo
   const routing = (async () => {
     const ro = plano.rotas ? await lerRotas(E, plano.hora).then((v) => ({ v }), (e) => ({ e })) : { v: null };
-    const co = plano.corredores ? await lerCorredores(E, plano.hora).then((v) => ({ v }), (e) => ({ e })) : { v: null };
+    const metade = ((anterior?.corredores?.metade ?? 1) + 1) % 2;
+    const co = plano.corredores ? await lerCorredores(E, plano.hora, { metade, anteriores: anterior?.corredores?.vias || [], agora }).then((v) => ({ v }), (e) => ({ e })) : { v: null };
     return { ro, co };
   })();
   const [clima, mar, transito, inmet, zonas, cambio, rt] = await Promise.allSettled([

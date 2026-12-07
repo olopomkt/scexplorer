@@ -4,12 +4,12 @@ import { Map as MapaGL, Popup, AttributionControl, LngLatBounds, setWorkerUrl } 
 import 'maplibre-gl/dist/maplibre-gl.css';
 import urlWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { estilo, VAZIO } from './estilo.js';
-import { t, tx, hh, num, partesSP } from '../i18n.js';
+import { t, tn, tx, hh, num, partesSP } from '../i18n.js';
 import { esc, NIVEL, TAG_TRANSITO } from '../ui.js';
 import { PRAIAS, REGIOES } from '../conteudo/lugares.js';
 import { estimar, nivel } from '../motor/lotacao.js';
 import { prefs } from '../prefs.js';
-import { vias } from '../motor/vias.js';
+import { vias, filtrarVias } from '../motor/vias.js';
 
 setWorkerUrl(new URL(urlWorker, location.href).href);
 
@@ -45,7 +45,7 @@ function caixaVista(v, G) {
     // t:<cidade> ou t:praias → só as vias daquele filtro; 'transito' → todas
     const cid = v === 'transito' ? 'todas' : v.slice(2);
     const b = new LngLatBounds();
-    for (const tr of vias(ctx.estado).filter((x) => cid === 'todas' || (cid === 'praias' ? x.praia : x.cidade === cid))) for (const [la, lo] of tr.linha || []) b.extend([lo, la]);
+    for (const tr of filtrarVias(vias(ctx.estado), cid)) for (const [la, lo] of tr.linha || []) b.extend([lo, la]);
     return b.isEmpty() ? new LngLatBounds(ILHA[0], ILHA[1]) : b;
   }
   if (v.startsWith('lista:')) return caixaDe(v.slice(6).split(','), G);
@@ -217,9 +217,9 @@ function popVia(f, lngLat) {
   const tr = vias(ctx.estado).find((x) => x.id === f.properties.id);
   if (!tr) return;
   const [cls, rot] = TAG_TRANSITO[tr.estado] || TAG_TRANSITO.livre;
-  const onde = tr.bairro ? esc(tr.bairro) : tr.de && tr.para ? `${esc(tr.de)} → ${esc(tr.para)}` : '';
+  const onde = tr.de && tr.para ? `${esc(tn(tr.de))} → ${esc(tn(tr.para))}` : tr.bairro ? esc(tr.bairro) : '';
   const num2 = tr.fonte === 'corredor'
-    ? `<b>${tr.min}</b> min <i>·</i> ${t('libre')} ${tr.livre_min} min${tr.lentos?.length ? ` <i>·</i> ${t('{n} puntos lentos', { n: tr.lentos.length })}` : ''}`
+    ? `<b>${tr.min}</b> min <i>·</i> ${t('libre')} ${tr.livre_min} min${tr.lentos?.length ? ` <i>·</i> ${tr.lentos.length === 1 ? t('1 punto lento') : t('{n} puntos lentos', { n: tr.lentos.length })}` : ''}`
     : `<b>${tr.vel ?? '–'}</b> km/h <i>·</i> ${t('libre')} ${tr.vel_livre ?? '–'} km/h${tr.atraso_min ? ` <i>·</i> +${tr.atraso_min} min` : ''}`;
   const html = `<div class="pop-via"><span class="pop-cab"><b>${esc(tr.via)}</b><span class="tag ${cls}">${t(rot)}</span></span>
       <small>${[onde, `${num(tr.km)} km`].filter(Boolean).join(' · ')}</small>

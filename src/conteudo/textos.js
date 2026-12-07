@@ -306,7 +306,7 @@ export const D = {
 
   // tránsito: rutas, avenidas y caminos a las playas
   'Ciudad': ['Cidade', 'City'], 'Vías': ['Vias', 'Roads'], 'Rutas (BR y SC)': ['Rodovias (BR e SC)', 'Highways (BR and SC)'], 'Avenidas y calles principales': ['Avenidas e ruas principais', 'Main avenues and streets'],
-  'Caminos a las playas': ['Acessos às praias', 'Roads to the beaches'], 'Camino a las playas': ['Acessos às praias', 'Beach roads'], 'Todo fluye en esta zona.': ['Tudo fluindo nesta zona.', 'Traffic is flowing in this area.'],
-  'Sin demoras en las rutas y avenidas principales.': ['Sem demoras nas rodovias e avenidas principais.', 'No delays on the main highways and avenues.'], '{n} min': ['{n} min', '{n} min'], '{n} puntos lentos': ['{n} pontos lentos', '{n} slow spots'],
+  'Centro y Continente': ['Centro e Continente', 'Downtown & Mainland'], 'Caminos a las playas': ['Acessos às praias', 'Roads to the beaches'], 'Camino a las playas': ['Acessos às praias', 'Beach roads'], 'Todo fluye en esta zona.': ['Tudo fluindo nesta zona.', 'Traffic is flowing in this area.'],
+  'Sin demoras en las rutas y avenidas principales.': ['Sem demoras nas rodovias e avenidas principais.', 'No delays on the main highways and avenues.'], '{n} min': ['{n} min', '{n} min'], '{n} puntos lentos': ['{n} pontos lentos', '{n} slow spots'], '1 punto lento': ['1 ponto lento', '1 slow spot'],
   'Rutas y avenidas: tiempo para recorrer la vía ahora, comparado con la vía libre. Los caminos a las playas se miden hacia la playa a la mañana y de vuelta desde las 15h.': ['Rodovias e avenidas: tempo para percorrer a via agora, comparado com a via livre. Os acessos às praias são medidos indo para a praia de manhã e na volta a partir das 15h.', 'Highways and avenues: time to drive the road now, compared with free flow. Beach roads are measured toward the beach in the morning and on the way back from 3 pm.'],
 };

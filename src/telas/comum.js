@@ -34,9 +34,9 @@ export function linhaTrecho(tr) {
   const atraso = tr.fonte === 'corredor' ? Math.max(0, tr.min - (tr.livre_min ?? tr.min)) : tr.atraso_min;
   const tag = tr.estado === 'fechado' ? t(rot) : atraso >= 2 ? `+${atraso} min` : tr.estado === 'livre' ? t('Libre') : t(rot);
   const nome = tr.ref && tr.via.trim() === tr.ref ? '' : tn(tr.via);
-  const onde = tr.bairro ? esc(tr.bairro) : tr.de && tr.para ? `${esc(tn(tr.de))} → ${esc(tn(tr.para))}` : '';
+  const onde = tr.de && tr.para ? `${esc(tn(tr.de))} → ${esc(tn(tr.para))}` : tr.bairro ? esc(tr.bairro) : '';
   const medida = tr.fonte === 'corredor'
-    ? `${num(tr.km)} km · ${t('{n} min', { n: tr.min })}${tr.livre_min != null && tr.min > tr.livre_min ? ` (${t('libre')} ${tr.livre_min})` : ''}${tr.lentos?.length ? ` · ${t('{n} puntos lentos', { n: tr.lentos.length })}` : ''}`
+    ? `${num(tr.km)} km · ${t('{n} min', { n: tr.min })}${tr.livre_min != null && tr.min > tr.livre_min ? ` (${t('libre')} ${tr.livre_min})` : ''}${tr.lentos?.length ? ` · ${tr.lentos.length === 1 ? t('1 punto lento') : t('{n} puntos lentos', { n: tr.lentos.length })}` : ''}`
     : `${num(tr.km)} km · ${tr.vel} km/h`;
   return `<div class="trecho via-l${tr.rodovia ? ' rod' : ''}"><span class="q" style="--c:${COR_TRANSITO[tr.estado]}">${tr.ref ? placaVia(tr.ref) : ic(tr.praia ? 'guarda' : 'carro')}</span>
     <div><b>${nome ? esc(nome) : esc(tr.ref)}</b><small>${[onde, medida].filter(Boolean).join(' · ')}</small></div><span class="tag ${cls}">${tag}</span></div>`;

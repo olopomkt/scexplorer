@@ -4,14 +4,14 @@ import { t, tn, hora, num } from '../i18n.js';
 import { ic, cab, seg, chips, esc, TAG_TRANSITO } from '../ui.js';
 import { mapaVivo } from '../mapa.js';
 import { seloDado, resumoTransito, linhaTrecho, vazio } from './comum.js';
-import { vias, CIDADES, grupoVia, ordenarVias, ruim } from '../motor/vias.js';
+import { vias, CIDADES, grupoVia, ordenarVias, ruim, filtrarVias } from '../motor/vias.js';
 
 export const TIPO_INC = {
   acidente: ['Accidente', 'alerta'], congestionamento: ['Embotellamiento', 'carro'], fechada: ['Vía cerrada', 'x'], obras: ['Obras', 'alerta'],
   faixa: ['Carril cerrado', 'alerta'], alagamento: ['Calle inundada', 'gota'], perigo: ['Condición peligrosa', 'alerta'], quebrado: ['Vehículo detenido', 'carro'], outro: ['Incidente', 'info'],
 };
 const GRUPOS = [['rodovia', 'Rutas (BR y SC)', 'carro'], ['avenida', 'Avenidas y calles principales', 'predio'], ['praia', 'Caminos a las playas', 'guarda']];
-export const FILTROS = [['todas', 'Todo'], ...CIDADES, ['praias', 'Camino a las playas']];
+export const FILTROS = [['todas', 'Todo'], ['centro', 'Centro y Continente'], ...CIDADES, ['praias', 'Camino a las playas']];
 
 export function linhaIncidente(i) {
   const [rot, icone] = TIPO_INC[i.tipo] || TIPO_INC.outro;
@@ -29,8 +29,6 @@ function linhaRota(r, sentido) {
   const trajeto = sentido === 'volta' ? `${tn(r.nome)} → Centro` : `Centro → ${tn(r.nome)}`;
   return `<div class="trecho r4"><span class="q">${ic('rota')}</span><div><b>${esc(trajeto)}</b><small>${num(r.km)} km${r.usual_min != null ? ` · ${t('habitual')} ${r.usual_min} min` : ''}</small></div><span class="rota-min"><b>${r.min}</b> min</span><span class="tag ${cls}">${rot}</span></div>`;
 }
-
-export const filtrarVias = (l, cid) => l.filter((v) => cid === 'todas' || (cid === 'praias' ? v.praia : v.cidade === cid));
 
 export const transito = {
   render(ctx) {

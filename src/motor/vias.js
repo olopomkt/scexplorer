@@ -1,11 +1,23 @@
 // Uma lista só de vias para a tela de Trânsito, o mapa e o resumo: os 14 trechos (TomTom Flow, velocidade num
-// ponto) e os 20 corredores (TomTom Routing: avenida, rodovia ou acesso de praia inteiro, com os pedaços parados).
+// ponto) e os 44 corredores (TomTom Routing: avenida, rodovia ou acesso de praia inteiro, com os pedaços parados).
+// Quando um corredor cobre a mesma via de um trecho (Beira-Mar Norte), o trecho sai da lista: o corredor é mais completo.
+const TRECHO_COBERTO = { beiramar: 'fl-beiramar' };
 export const CIDADES = [['floripa', 'Isla'], ['saojose', 'São José'], ['palhoca', 'Palhoça'], ['biguacu', 'Biguaçu'], ['gcr', 'Gob. Celso Ramos']];
 
 // cidade e papel dos trechos antigos (o coletor só guarda a região da Ilha)
 const CIDADE_TRECHO = { br101pal: 'saojose', contorno: 'saojose', br101pinheira: 'palhoca', sc410gcr: 'gcr' };
 const PRAIA_TRECHO = new Set(['sc403', 'sc406barra', 'sc406sul', 'br101pinheira', 'sc410gcr']);
 const AVENIDA_TRECHO = new Set(['beiramar']);
+
+// Filtro "Centro": o miolo urbano (Centro, Trindade/UFSC, Agronômica, Pontes, Estreito, Campinas). A via entra se
+// metade do traçado cai dentro da caixa. É o recorte que mostra as avenidas curtas que somem no mapa da região.
+const CAIXA_CENTRO = { s: -27.622, n: -27.565, o: -48.625, l: -48.498 };
+const noCentro = (v) => {
+  const L = v.linha || [];
+  const dentro = L.filter(([la, lo]) => la >= CAIXA_CENTRO.s && la <= CAIXA_CENTRO.n && lo >= CAIXA_CENTRO.o && lo <= CAIXA_CENTRO.l).length;
+  return L.length > 0 && dentro / L.length >= 0.5;
+};
+export const filtrarVias = (l, cid) => l.filter((v) => cid === 'todas' || (cid === 'praias' ? v.praia : cid === 'centro' ? noCentro(v) : v.cidade === cid));
 
 export const placa = (via) => /\b(BR|SC)-\d{3}\b/.exec(via || '')?.[0] || null;
 
@@ -15,7 +27,8 @@ export function vias(estado) {
     rodovia: !AVENIDA_TRECHO.has(x.id), praia: PRAIA_TRECHO.has(x.id), lentos: [], sentido: 'fixo',
   }));
   const corr = (estado?.corredores?.vias || []).map((x) => ({ ...x, fonte: 'corredor', ref: placa(x.via) }));
-  return [...trechos, ...corr];
+  const temCorr = new Set(corr.map((x) => x.id));
+  return [...trechos.filter((x) => !temCorr.has(TRECHO_COBERTO[x.id])), ...corr];
 }
 
 // grupo na lista: acesso de praia, rodovia (BR/SC) ou avenida da cidade
