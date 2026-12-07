@@ -1,19 +1,35 @@
 {
+  "id": "/",
   "name": "SC Explorer · Florianópolis",
   "short_name": "SC Explorer",
   "description": "Playas, tránsito, clima, mar y consejos para disfrutar Florianópolis.",
   "lang": "es-AR",
-  "start_url": "/",
+  "dir": "ltr",
+  "start_url": "/?origen=app",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#050D18",
   "theme_color": "#050D18",
   "categories": ["travel", "weather", "navigation"],
+  "prefer_related_applications": false,
   "icons": [
     { "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icones/icone-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "/icones/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "screenshots": [
+    { "src": "/capturas/inicio.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Florianópolis en vivo: clima, mar y playas" },
+    { "src": "/capturas/playas.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Cuánta gente hay en cada playa" },
+    { "src": "/capturas/transito.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Tránsito en las rutas y avenidas" },
+    { "src": "/capturas/escritorio.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "SC Explorer en la computadora" }
+  ],
+  "shortcuts": [
+    { "name": "Playas", "short_name": "Playas", "url": "/playas", "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Tránsito", "short_name": "Tránsito", "url": "/transito", "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Clima y mar", "short_name": "Clima", "url": "/clima", "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Mi cuenta", "short_name": "Cuenta", "url": "/cuenta", "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }
