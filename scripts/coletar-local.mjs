@@ -4,7 +4,7 @@
 import { writeFile, readFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { coletar } from '../netlify/lib/coletor.mjs';
+import { coletar } from '../api/_lib/coletor.mjs';
 
 const destino = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'dev-estado.json');
 // O arquivo anterior faz o papel do banco: cobre seção que falhar e segura rotas/câmbio que ainda estão frescos.

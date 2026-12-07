@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 
 // O navegador lê o estado direto do Supabase com a chave publishable (pública, só leitura pela RLS).
-// Os nomes são os mesmos do .env e do painel da Netlify: SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY.
+// Os nomes são os mesmos do .env e do painel da Vercel: SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY.
 // A chave secreta nunca entra aqui.
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };

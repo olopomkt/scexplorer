@@ -1,5 +1,5 @@
 // Coletor do SC Explorer: lê as fontes, monta o "estado" (um retrato do momento) e grava no Supabase.
-// Roda na função agendada da Netlify (a cada 12 min) e no script local (npm run coletar).
+// Roda na Vercel Function api/coletar.mjs (chamada a cada 12 min pelo pg_cron do Supabase) e no script local (npm run coletar).
 // Fontes: WeatherAPI (clima, zonas, ar), Open-Meteo Marine (ondas, água, maré), TomTom (trânsito, incidentes, rotas),
 // INMET (avisos), AwesomeAPI (câmbio). Também resume os relatos das praias e dispara os avisos no celular.
 import { resumirRelatos } from './base.mjs';
@@ -430,7 +430,7 @@ export function planoDaRodada(anterior, agora) {
     hora: h,
     transito: idade(anterior?.transito, agora) >= (madrugada ? 175 : pico ? 22 : 34),
     rotas,
-    // nunca na mesma rodada das rotas: 20 chamadas em série já ocupam boa parte dos 30 s da função
+    // nunca na mesma rodada das rotas: 20 chamadas em série já ocupam boa parte do tempo da função (60 s, vercel.json)
     corredores: !rotas && h >= 7 && h < 22 && idade(anterior?.corredores, agora) >= (pico ? 34 : 46),
     cambio: idade(anterior?.cambio, agora) >= 55,
   };

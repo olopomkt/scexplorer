@@ -1,4 +1,4 @@
-// Peças comuns das funções da Netlify (relatar, inscrever): resposta JSON, Supabase com a chave secreta e hash do visitante.
+// Peças comuns das funções da Vercel em api/ (relatar, inscrever, coletar): resposta JSON, Supabase com a chave secreta e hash do visitante.
 import { createHash } from 'node:crypto';
 
 export const resposta = (status, corpo) => new Response(JSON.stringify(corpo), {
@@ -21,8 +21,9 @@ export function supabase(E = process.env) {
 }
 
 // hash do visitante: muda todo dia e não guarda o IP (só limita abuso)
-export function quem(req, ctx) {
-  const ip = ctx?.ip || req.headers.get('x-nf-client-connection-ip') || req.headers.get('x-forwarded-for') || '?';
+// (na Vercel o IP do visitante vem em x-real-ip; x-forwarded-for fica de reserva, só o primeiro da lista)
+export function quem(req) {
+  const ip = req.headers.get('x-real-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || '?';
   const dia = new Date().toISOString().slice(0, 10);
   return createHash('sha256').update(`${ip}|${req.headers.get('user-agent') || ''}|${dia}|${process.env.SUPABASE_URL || ''}`).digest('hex').slice(0, 24);
 }
@@ -47,5 +48,5 @@ export function resumirRelatos(lista) {
 export function origemOk(req) {
   const o = req.headers.get('origin');
   if (!o) return true;
-  try { const h = new URL(o).hostname; return h === new URL(req.url).hostname || h === 'localhost' || h.endsWith('.netlify.app'); } catch { return false; }
+  try { const h = new URL(o).hostname; return h === new URL(req.url).hostname || h === 'localhost' || h === 'app.scexplorer.online' || h.endsWith('.vercel.app'); } catch { return false; }
 }

@@ -1,9 +1,9 @@
 // Avisos no celular: guarda (POST) ou apaga (DELETE) a inscrição de Web Push do aparelho, com idioma e tipos de aviso.
-import { resposta, supabase, origemOk } from '../lib/base.mjs';
+import { resposta, supabase, origemOk } from './_lib/base.mjs';
 
 const TIPOS = ['chuva', 'uv', 'transito', 'mar'];
 
-export default async (req) => {
+async function tratar(req) {
   if (!['POST', 'DELETE'].includes(req.method)) return resposta(405, { erro: 'método' });
   if (!origemOk(req)) return resposta(403, { erro: 'origem' });
   const db = supabase();
@@ -28,4 +28,8 @@ export default async (req) => {
     console.error('inscrever', e);
     return resposta(500, { erro: 'falha ao gravar' });
   }
-};
+}
+
+// Vercel: um export por método aceito (os outros levam 405 da própria Vercel).
+export const POST = tratar;
+export const DELETE = tratar;

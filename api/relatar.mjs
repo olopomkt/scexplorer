@@ -1,12 +1,12 @@
 // "¿Cómo está ahí?": recebe o relato de quem está na praia (só opções fechadas) e devolve o resumo das últimas 3 h.
 // Limites: 1 relato por praia a cada 20 min e no máximo 8 por hora por visitante.
-import { PRAIAS } from '../../src/conteudo/lugares.js';
-import { resposta, supabase, quem, origemOk, resumirRelatos as resumir } from '../lib/base.mjs';
+import { PRAIAS } from '../src/conteudo/lugares.js';
+import { resposta, supabase, quem, origemOk, resumirRelatos as resumir } from './_lib/base.mjs';
 
 const IDS = new Set(PRAIAS.map((p) => p.id));
 const VALORES = { lotacao: ['baixa', 'media', 'alta'], mar: ['calmo', 'mexido', 'agitado'] };
 
-export default async (req, ctx) => {
+export async function POST(req) {
   if (req.method !== 'POST') return resposta(405, { erro: 'método' });
   if (!origemOk(req)) return resposta(403, { erro: 'origem' });
   const db = supabase();
@@ -15,7 +15,7 @@ export default async (req, ctx) => {
   try { b = await req.json(); } catch { return resposta(400, { erro: 'json' }); }
   const praia = String(b?.praia || '');
   if (!IDS.has(praia)) return resposta(400, { erro: 'praia' });
-  const reg = { praia, quem: quem(req, ctx) };
+  const reg = { praia, quem: quem(req) };
   for (const [k, ok] of Object.entries(VALORES)) if (b[k] != null) { if (!ok.includes(b[k])) return resposta(400, { erro: k }); reg[k] = b[k]; }
   if (b.aguaviva != null) reg.aguaviva = !!b.aguaviva;
   if (!reg.lotacao && !reg.mar && reg.aguaviva == null) return resposta(400, { erro: 'vazio' });
@@ -31,4 +31,4 @@ export default async (req, ctx) => {
     console.error('relatar', e);
     return resposta(500, { erro: 'falha ao gravar' });
   }
-};
+}

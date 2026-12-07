@@ -69,7 +69,7 @@ Se aparecer um texto com `currentSpeed` e `freeFlowSpeed`, a chave funciona.
 - **WeatherAPI:** o teste do plano Business acabou e a conta virou **Free**. O Free não traz mais ondas por hora nem marés. Clima, previsão de 3 dias, zonas e qualidade do ar seguem pela WeatherAPI.
 - **Mar e marés** agora vêm do **Open-Meteo Marine**: grátis, sem chave e sem cadastro, com licença CC BY 4.0 (o app cita a fonte). As marés são calculadas pelos picos do nível do mar do modelo. ⚠️ Quando o app começar a vender, o uso comercial do Open-Meteo pede o plano pago dele: rever antes do checkout.
 - **Câmbio:** AwesomeAPI, grátis e sem chave.
-- **Avisos no celular (Web Push):** 3 variáveis novas, já geradas no `.env` deste computador. Na Netlify, cadastrar com os mesmos nomes:
+- **Avisos no celular (Web Push):** 3 variáveis novas, já geradas no `.env` deste computador. Na Vercel (desde 07/12/2026; antes era a Netlify), cadastrar com os mesmos nomes:
   - `VAPID_PUBLIC_KEY` (pública, também usada no build);
   - `VAPID_PRIVATE_KEY` (segredo, só no servidor);
   - `VAPID_SUBJECT`.

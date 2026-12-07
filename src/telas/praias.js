@@ -60,7 +60,7 @@ function ligarRelato(raiz) {
     if (b !== env) return;
     env.disabled = true;
     try {
-      const r = await fetch('/.netlify/functions/relatar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ praia: box.dataset.relato, ...escolha, aguaviva: escolha.aguaviva || undefined }) });
+      const r = await fetch('/api/relatar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ praia: box.dataset.relato, ...escolha, aguaviva: escolha.aguaviva || undefined }) });
       msg.textContent = r.ok ? t('¡Gracias! Tu aviso ya ayuda a otros.') : r.status === 429 ? t('Ya contaste hace poco. Probá de nuevo en un rato.') : t('No pudimos enviar ahora. Probá más tarde.');
       if (r.ok) box.querySelectorAll('.rel-g button').forEach((x) => { x.disabled = true; });
     } catch { msg.textContent = t('No pudimos enviar ahora. Probá más tarde.'); env.disabled = false; }

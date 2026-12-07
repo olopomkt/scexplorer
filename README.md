@@ -8,8 +8,8 @@ escuro e claro. **Sem IA**: tudo é dado real + regras + texto escrito e conferi
 
 ```
 WeatherAPI (clima, previsão, sol, lua, mar, marés) ─┐
-TomTom (7 trechos de via) ──────────────────────────┼─► netlify/functions/coletar.mjs (a cada 12 min)
-INMET (avisos oficiais) ────────────────────────────┘          │  grava 1 linha "estado" + histórico
+TomTom (7 trechos de via) ──────────────────────────┼─► api/coletar.mjs (Vercel Function; o pg_cron do
+INMET (avisos oficiais) ────────────────────────────┘          │  Supabase chama a cada 12 min) grava 1 linha "estado" + histórico
                                                                 ▼
                                                      Supabase (tabela estado, leitura pública)
                                                                 │
@@ -47,8 +47,18 @@ Conferências: `node scripts/conferir-traducoes.mjs` (nenhum texto sem traduçã
 `npm run migrar` aplica `supabase/migrations/*.sql` (precisa do `DATABASE_URL` no `.env`).
 Sem a senha do banco, cole o SQL da migration no SQL Editor do Supabase.
 
-## Publicar (Netlify)
+`npm run migrar -- --so <arquivo>.sql` aplica só aquele arquivo.
 
-**Deploy só com aprovação do dono:** a Netlify só constrói o commit cuja mensagem tem `[deploy]`
-(`scripts/netlify-ignore.sh`). Push sem `[deploy]` vai para o GitHub e o site fica como está.
-Variáveis na Netlify: as de `.env.example`, menos `DATABASE_URL`.
+## Publicar (Vercel, desde 07/12/2026)
+
+- Projeto Vercel importando este repositório; tudo está no `vercel.json` (preset Vite, `npm run build`, saída `dist`,
+  rewrite de SPA, headers de segurança, `maxDuration` das funções). Endereço final: `https://app.scexplorer.online`.
+- Funções em `api/` (`coletar`, `inscrever`, `relatar`); peças comuns em `api/_lib/` (o `_` impede virar rota).
+- Variáveis: as de `.env.example`, menos `DATABASE_URL` e `OPENWEATHER_KEY`. O `.env.vercel` (gerado neste PC,
+  fora do Git) tem os valores prontos para importar no painel.
+- **Coletor a cada 12 min:** o cron da Vercel no Hobby roda só 1x por dia, então quem chama é o **pg_cron do
+  Supabase** (migration `004_coletor_agendado.sql`): `POST <url>/api/coletar` com `Authorization: Bearer <CRON_SECRET>`.
+  O segredo fica no Vault do Supabase (`coletor_cron_secret`) e a URL base na tabela `interno.config`.
+  - `npm run agendar` mostra o estado; `npm run agendar -- --url https://app.scexplorer.online` troca a URL;
+    `npm run agendar -- --url ''` desliga; `npm run agendar -- --segredo` regrava o segredo a partir do `.env`;
+    `npm run agendar -- --testar` dispara 1 rodada agora (gasta cota da TomTom).

@@ -1,5 +1,5 @@
 // Avisos no celular (Web Push): pede permissão, inscreve o aparelho no service worker e manda a inscrição
-// (com idioma e tipos de aviso escolhidos) para a função /.netlify/functions/inscrever. Nada de dado pessoal.
+// (com idioma e tipos de aviso escolhidos) para a função /api/inscrever. Nada de dado pessoal.
 import { prefs } from '../prefs.js';
 
 const CHAVE = typeof __VAPID_PUB__ !== 'undefined' ? __VAPID_PUB__ : '';
@@ -14,7 +14,7 @@ export async function inscricaoAtual() {
   return reg ? reg.pushManager.getSubscription() : null;
 }
 async function enviar(metodo, inscricao) {
-  const r = await fetch('/.netlify/functions/inscrever', {
+  const r = await fetch('/api/inscrever', {
     method: metodo, headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ inscricao: inscricao.toJSON(), idioma: prefs.idioma, avisos: prefs.avisos }),
   });

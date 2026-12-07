@@ -57,7 +57,7 @@ export async function enviarAvisos(E, db, estado, anterior, agora = new Date()) 
   if (h >= 22 || h < 7) return { enviados, res: { ...res, pulado: 'madrugada' } };
   const novos = avisosDaRodada(estado, agora).filter((a) => !enviados[a.chave]).slice(0, 3); // no máximo 3 por rodada
   if (!novos.length) return { enviados, res };
-  webpush.setVapidDetails(E.VAPID_SUBJECT || 'mailto:avisos@scexplorer.app', E.VAPID_PUBLIC_KEY, E.VAPID_PRIVATE_KEY);
+  webpush.setVapidDetails((E.VAPID_SUBJECT || '').trim() || 'https://app.scexplorer.online', E.VAPID_PUBLIC_KEY, E.VAPID_PRIVATE_KEY);
   const subs = await db('push_inscricoes?select=id,endpoint,p256dh,auth,idioma,avisos&falhas=lt.5&limit=5000');
   const remover = [];
   for (const a of novos) {

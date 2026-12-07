@@ -10,7 +10,8 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "coletar": "node --env-file=.env scripts/coletar-local.mjs",
-    "migrar": "node --env-file=.env scripts/aplicar-migration.mjs"
+    "migrar": "node --env-file=.env scripts/aplicar-migration.mjs",
+    "agendar": "node --env-file=.env scripts/agendar-coletor.mjs"
   },
   "devDependencies": {
     "pg": "8.13.1",
