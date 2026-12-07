@@ -32,18 +32,27 @@
   - `npm run coletar`: deve mostrar `banco: {"estado":true…}`;
   - abrir o app e conferir que deixou de usar `public/dev-estado.json`.
 
-## Checkout Stripe (07/12): compra gravada, acesso ainda não existe
-- O checkout mora na landing (repo `scexplorer-site`, ver o `CHECKPOINT.md` de lá). O webhook grava cada compra paga em **`public.compras`** (migration **`supabase/migrations/003_compras.sql`**).
-- **A migration 003 NÃO está aplicada.** Ela foi ensaiada no banco real em BEGIN…ROLLBACK (gravação, duplicata, CHECKs e RLS ok). Para aplicar: dono diz "pode aplicar a 003" → `npm run migrar`.
-- **Investigação do gancho de acesso:** o app de hoje não tem conta, login, sessão nem paywall. Todas as telas são abertas, e as funções (hoje em `api/`, Vercel) só tratam coleta, push e relatos. Não há onde ligar a compra.
-- **O que falta construir** (PLANO §3.2–3.4, ajustes 16, 22 e 23), sem paywall novo nesta rodada:
-  1. **Identidade pelo e-mail da compra:** link de acesso assinado, de uso único e validade curta, enviado ao e-mail da compra (Resend). Nunca "cadastro com o mesmo e-mail assume a conta", porque isso permite roubar a conta (HIVE 2026-11-11).
-  2. **Sessão por aparelho, no máximo 4 por conta;** a 5ª derruba a mais antiga.
-  3. **Regra de acesso:** existe linha em `compras` com `status = 'paga'` e `now()` entre `acesso_de` e `acesso_ate`. Antes da chegada, só a contagem regressiva.
-  4. **Paywall** nas telas de dado ao vivo, e e-mail pós-compra com o link de acesso.
-  5. **Botão "Ya llegué"**, remarcação e cancelamento (§3.3–3.5): colunas novas em `compras` quando entrarem.
+## Conta, passe, PWA e suporte (07/12, commits locais, SEM push)
+- **A conta nasce na compra:** o webhook da landing cria o usuário (Admin API, já confirmado) com senha provisória de
+  7 dias e manda o e-mail de acesso (Resend). No 1º login o app obriga "Creá tu contraseña" (`/crear-clave`); depois
+  `api/senha-definida.mjs` tira a marca `trocar_senha`. Cadastro público não existe.
+- Telas novas: `/entrar`, `/olvide-clave`, `/nueva-clave`, `/crear-clave`, `/verificar`, `/dispositivos` (limite de 4),
+  `/pase`, `/cuenta` (senha, e-mail, celulares, sair de todos, excluir), `/soporte` (FAQ + formulário). Atalhos dos
+  e-mails: `/#entrar`, `/#soporte`.
+- **Migrations 003 e 005 NÃO aplicadas.** Ensaio: `node --env-file=.env scripts/ensaiar-contas.mjs` (29 checagens, ROLLBACK).
+  Sem a 005 o app funciona: passe e celulares aparecem como "todavía no disponible" e nada trava.
+- **Trava do passe desligada** (`VITE_EXIGIR_PASSE` vazio). Ligar só no lançamento, com 003+005 aplicadas.
+- Modelos de e-mail e configuração do painel do Supabase: `supabase/templates/LEIA-ME.md`.
+- `npm run dev` / `npm run preview` agora respondem `/api/*` no computador (`scripts/vite-api-local.mjs`).
+- Imagens do app instalável (telas de abertura do iPhone, selo das notificações, capturas do manifest):
+  `PLAYWRIGHT_DIR=<pasta com playwright> node scripts/gerar-imagens-pwa.mjs --capturas http://localhost:5181`.
+- Ainda não feito (PLANO §3.3–3.5): botão "Ya llegué", remarcação e cancelamento pelo app.
 
 ## Pendências do dono
+- Aplicar as migrations 003 e 005 ("pode aplicar") → `npm run migrar`.
+- Resend: verificar o domínio, criar `RESEND_API_KEY` (app e landing) e `SUPORTE_EMAIL_DESTINO` (caixa que recebe).
+- Painel do Supabase: Site URL, Redirect URLs, modelos, signup desligado e SMTP do Resend (`supabase/templates/LEIA-ME.md`).
+- Termos §5 dizem que o 5º celular derruba o mais antigo sozinho; o app mostra a lista com o mais antigo marcado e a pessoa escolhe. Ajustar o texto dos termos ou o app.
 - Revisar o guia de ônibus (Estrela/São José sem tarifa; sem linha confirmada para Solidão, Matadeiro, Galheta, Lagoinha do Norte, Praia de Cima, Ganchos de Fora).
 - Revisar o conteúdo marcado como `conferido:false`.
 - Criar o projeto na Vercel e importar o `.env.vercel` (ver "Hospedagem" no topo).
