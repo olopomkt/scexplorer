@@ -13,7 +13,7 @@ import { vias, ordenarVias } from '../motor/vias.js';
 import { CAT_ICONE } from '../conteudo/dicas.js';
 import { mapaVivo, legendaOcup } from '../mapa.js';
 import { seloDado, resumoTransito, linhaTrecho, cardClima, previsaoDias } from './comum.js';
-import { conviteInstalar } from './instalar.js';
+import { botaoInstalar } from './instalar.js';
 
 // Atalho do decisor: já mostra a praia que as regras indicam agora (ou a noite).
 function ctaDecisor(estado) {
@@ -43,14 +43,13 @@ function celular(estado) {
       <div class="marca">${marca()}<small>Florianópolis · SC</small></div>
       ${link('/avisos', `${ic('sino')}${av.length ? '<i class="ponto"></i>' : ''}`, 'btn-c vidro', ` aria-label="${t('Avisos')}"`)}
     </div>
-    <div class="ola"><h1>${t('¡Hola, explorador!')}</h1><p>${t('Planeá, explorá y aprovechá lo mejor de Florianópolis.')}</p>${seloDado(estado)}</div>
+    <div class="ola"><h1>${t('¡Hola, explorador!')}</h1><p>${t('Planeá, explorá y aprovechá lo mejor de Florianópolis.')}</p>${seloDado(estado)}${botaoInstalar()}</div>
   </div>
   <div class="corpo">
     ${link('/explorar?buscar=1', `${ic('busca')}${t('¿Qué querés hacer hoy?')}`, 'busca-c vidro')}
     ${ctaDecisor(estado)}
     ${temPerfil() ? '' : link('/mi-perfil?paso=1', `${ic('pessoa')}<span><b>${t('Configurá tu perfil')}</b><small>${t('Sugerencias según tu ritmo, tus gustos y dónde te hospedás.')}</small></span>${ic('seta')}`, 'pv-cta vidro')}
     ${ctaHablar()}
-    ${conviteInstalar()}
     ${cardClima(estado, { compacto: true })}
     <div class="tiles">
       ${link('/playas', `${ic('guarda', 'grad')}${t('Playas y ocupación')}`, 'tile vidro')}
@@ -78,7 +77,7 @@ function computador(estado) {
   return `
   <div class="capa foto">
     <img src="${foto('centro', 1200)}" alt="" fetchpriority="high">
-    <div class="topo-dir">${seloDado(estado, 'vidro')}${link('/avisos', `${ic('sino')}${avisos(estado).length ? '<i class="ponto"></i>' : ''}`, 'btn redondo vidro', ` aria-label="${t('Avisos')}"`)}${link('/perfil', ic('pessoa'), 'btn redondo vidro', ` aria-label="${t('Perfil')}"`)}</div>
+    <div class="topo-dir">${botaoInstalar()}${seloDado(estado, 'vidro')}${link('/avisos', `${ic('sino')}${avisos(estado).length ? '<i class="ponto"></i>' : ''}`, 'btn redondo vidro', ` aria-label="${t('Avisos')}"`)}${link('/perfil', ic('pessoa'), 'btn redondo vidro', ` aria-label="${t('Perfil')}"`)}</div>
     <h1>${t('Explorá Florianópolis')}</h1>
     <p class="lead">${t('Playas, tránsito, clima, consejos e itinerarios, actualizados cada 12 minutos.')}</p>
     ${link('/explorar?buscar=1', `${ic('busca')}${t('¿Qué querés hacer hoy? (playa, mirador, itinerario, restaurante…)')}`, 'busca vidro')}
@@ -89,7 +88,6 @@ function computador(estado) {
       ${link('/mar', `${ic('ondas', 'grad')}${t('Mar y marea')}`, 'vidro')}
     </div>
   </div>
-  ${conviteInstalar() ? `<div class="in-convite-desk">${conviteInstalar()}</div>` : ''}
   <div class="grade-desk">
     <section class="card vidro c4"><h2>${ic('sol')}${t('Clima ahora en Florianópolis')}</h2>${cardClima(estado)}</section>
     <section class="card vidro c4"><h2>${ic('calendario')}${t('Próximos días')}${link('/clima', ic('seta'), 'mais', ` aria-label="${t('Ver más')}"`)}</h2>${previsaoDias(estado)}</section>

@@ -8,7 +8,9 @@ export const DIAS_DISPENSA = 14;
 let evento = null;
 const emitir = () => window.dispatchEvent(new CustomEvent('sce-instalar'));
 
-export function guardarEvento(e) { e.preventDefault(); evento = e; emitir(); }
+// O Chrome só manda o evento com o app NÃO instalado: se ele chegou, a marca antiga de "instalou" (app removido
+// depois) deixa de valer e o botão volta.
+export function guardarEvento(e) { e.preventDefault(); evento = e; try { localStorage.removeItem(CHAVE_INSTALOU); } catch { /* */ } emitir(); }
 export const temPedidoNativo = () => !!evento;
 /** 'accepted' | 'dismissed' | 'sem-evento' */
 export async function instalarNativo() {
@@ -31,6 +33,9 @@ export function desfazerDispensa() { try { localStorage.removeItem(CHAVE_DISPENS
 // (é lá que a pessoa vai procurar), mas some se o app já está instalado.
 export const deveConvidar = () => !estaInstalado() && !dispensado() && !jaInstalou();
 export const mostrarNoPerfil = () => !estaInstalado();
+// Botão "Instalar aplicación" da 1ª tela depois do login: some aberto pelo ícone (standalone) ou depois do
+// appinstalled/aceite neste navegador. Não respeita a dispensa do convite: é o atalho fixo para instalar.
+export const mostrarBotao = () => !estaInstalado() && (!jaInstalou() || !!evento);
 
 addEventListener('beforeinstallprompt', guardarEvento);
 addEventListener('appinstalled', () => { evento = null; marcarInstalado(); emitir(); });

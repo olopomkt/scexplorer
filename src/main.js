@@ -1,4 +1,6 @@
 // SC Explorer — casca do app: roteador, barra lateral (computador), abas (celular), idioma, tema e dados.
+// 1º import: guarda o beforeinstallprompt o quanto antes (antes do login e de qualquer tela) para o botão Instalar.
+import './dados/instalar.js';
 import './estilo/app.css';
 import './estilo/novo.css';
 import './estilo/ux.css';
@@ -30,7 +32,6 @@ import { conta, iniciarConta, conferirConta, temAcesso, ehAdmin, EXIGIR_PASSE, s
 import { loja, produtoTela, leitor } from './telas/loja.js';
 import { abrirTutorial, tutorialPendente } from './telas/tutorial.js';
 import { ligarInstalar } from './telas/instalar.js';
-import './dados/instalar.js';
 import { registrarSW } from './dados/atualizacao.js';
 import './estilo/conta.css';
 import './estilo/onda2.css';

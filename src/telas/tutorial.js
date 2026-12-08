@@ -4,6 +4,7 @@
 import { t } from '../i18n.js';
 import { ic, esc } from '../ui.js';
 import { INSTAGRAM } from '../conteudo/suporte.js';
+import { botaoInstalar } from './instalar.js';
 
 const VISTO = 'sce-tutorial';
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -48,7 +49,7 @@ export function abrirTutorial({ inicio = 0 } = {}) {
     const p = PASSOS[passo], ultimo = passo === PASSOS.length - 1;
     const nunca = raiz.querySelector('#tut-nunca')?.checked || false;
     raiz.querySelector('[data-tut]').innerHTML = `
-      <div class="tut-topo"><span class="tut-n" aria-live="polite">${t('Paso {n} de {t}', { n: passo + 1, t: PASSOS.length })}</span>
+      <div class="tut-topo"><span class="tut-n" aria-live="polite">${t('Paso {n} de {t}', { n: passo + 1, t: PASSOS.length })}</span>${botaoInstalar('tut-in')}
         <button type="button" class="tut-x" data-tut-fechar aria-label="${t('Cerrar el tutorial')}">${ic('x')}</button></div>
       <span class="tut-ic" aria-hidden="true">${ic(p.i)}</span>
       <h2 id="tut-t" tabindex="-1">${t(p.titulo)}</h2>
@@ -65,6 +66,7 @@ export function abrirTutorial({ inicio = 0 } = {}) {
   };
   const focaveis = () => [...raiz.querySelectorAll('a[href], button, input')].filter((x) => !x.disabled);
   function teclas(e) {
+    if (document.querySelector('dialog[open]')) return; // folha de instalar aberta por cima: ela cuida do Esc e do Tab
     if (e.key === 'Escape') { e.preventDefault(); fechar(); return; }
     if (e.key !== 'Tab') return;
     const l = focaveis(); if (!l.length) return;

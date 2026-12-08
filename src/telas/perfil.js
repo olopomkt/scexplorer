@@ -5,7 +5,7 @@ import { ic, link, cab, img, esc } from '../ui.js';
 import { PERGUNTAS, PASSOS, temPerfil } from '../motor/perfil.js';
 import { praia } from '../conteudo/lugares.js';
 import { suportaPush, inscricaoAtual, ativarPush, desativarPush } from '../dados/push.js';
-import { cartaoInstalar, preTelaAvisos } from './instalar.js';
+import { cartaoInstalar, preTelaAvisos, botaoInstalar } from './instalar.js';
 import { plataforma, estaInstalado } from '../dados/plataforma.js';
 import { conta, contaDisponivel } from '../dados/conta.js';
 import { cartaoPasse } from './conta.js';
@@ -133,7 +133,7 @@ export const configPerfil = {
 export const boasVindas = {
   classe: 'sem-topo sem-abas',
   render() {
-    return `<div class="bv-foto foto escuro-fixo">${img('trilha', 1200)}<div class="bv-marca">${marca()}<small>Florianópolis · ${t('Litoral SC')}</small></div></div>
+    return `<div class="bv-foto foto escuro-fixo">${img('trilha', 1200)}<div class="bv-marca">${marca()}<small>Florianópolis · ${t('Litoral SC')}</small></div>${botaoInstalar('flutua')}</div>
       <div class="bv-folha">
         <h1 class="bv-tit">${t('Elegí tu idioma')}</h1>
         ${IDIOMAS.map(([k, r]) => `<button type="button" class="op vidro" data-set-idioma="${k}" aria-pressed="${prefs.idioma === k}"><span class="cod">${k.toUpperCase()}</span>${r}${ic('check')}</button>`).join('')}

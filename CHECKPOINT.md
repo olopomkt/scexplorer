@@ -1,5 +1,12 @@
 # CHECKPOINT — SC Explorer (08/12/2026)
 
+## 📲 Botão "Instalar aplicación" na 1ª tela pós-login (08/12, commit local SEM push e SEM deploy)
+- Conferido antes: produção = `origin/main` = `4a40d51`; manifest idêntico ao do repo, `sw.js` com `__BUILD__`/`__PRECACHE__` trocados, motor e ícones 200. Faltava só `/apple-touch-icon.png` na raiz (404) → copiado do `icone-180`.
+- Botão `botaoInstalar()` (`src/telas/instalar.js`) no herói do início (celular), no topo da capa (computador), no topo das boas-vindas (aparelho novo) e no topo do tutorial (abre por cima do início no 1º login). Substitui o convite discreto, que ficava abaixo da dobra.
+- Toque: com o `beforeinstallprompt` guardado → `prompt()`; sem ele → folha com o passo a passo (iPhone: Compartir → Agregar a inicio; Android: menu; computador/Firefox/Safari: instrução própria). Some aberto pelo ícone (standalone) ou depois do `appinstalled`/aceite; volta se o Chrome mandar o evento de novo (app removido).
+- `src/dados/instalar.js` virou o 1º import do `main.js` (o evento é guardado antes do login). Corrigido de carona: `.pa-folha` sem tokens de cor (passos do iPhone sem fundo) e o `h1` da capa cobrindo o sino e o perfil no computador.
+- Validado (preview com `VITE_EXIGIR_PASSE=0`, Playwright): `getAppManifest` 0 erros; `getInstallabilityErrors` = [] em 390x844 e 1280x800 (perfil persistente); SW ativo controlando `/`; botão dentro da tela sem rolar nos 2 tamanhos, no tutorial e nas boas-vindas; prompt() chamado 1x com evento simulado; WebKit iPhone mostra os 3 passos; offline abre `/playas`; 0 erro de JS.
+
 ## 🟢 Onda 2 PRONTA NO LOCAL (08/12): falta o OK do dono para publicar
 O que entrou: login obrigatório (trava LIGADA por padrão; só `VITE_EXIGIR_PASSE=0` desliga), papel admin
 (`app_metadata.role='admin'`: sem passe, sem limite de celulares; no app basta digitar `admin`), tutorial de 7 passos,

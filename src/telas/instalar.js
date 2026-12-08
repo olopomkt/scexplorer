@@ -1,11 +1,11 @@
-// Cartão "Instalá la app" (painel do perfil) e convite discreto (início). Só aparece com o app ABERTO NO
+// Cartão "Instalá la app" (painel do perfil) e botão "Instalar aplicación" (início, boas-vindas e tutorial). Só aparece com o app ABERTO NO
 // NAVEGADOR. Android/Chrome e computador com o pedido nativo guardado → botão "Instalar". iPhone → passo a passo
 // visual do Safari (Compartir → Agregar a inicio). Sem pedido nativo → instrução do menu do navegador.
 // Também a pré-tela dos avisos no celular (explica antes de pedir a permissão; iPhone fora do app → instalar antes).
 import { t } from '../i18n.js';
 import { ic } from '../ui.js';
 import { plataforma, navegador, versaoIOS, estaInstalado } from '../dados/plataforma.js';
-import { temPedidoNativo, instalarNativo, dispensar, deveConvidar, mostrarNoPerfil } from '../dados/instalar.js';
+import { temPedidoNativo, instalarNativo, mostrarNoPerfil, mostrarBotao } from '../dados/instalar.js';
 
 const COMPARTIR = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
 const MAIS_QUADRADO = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
@@ -45,20 +45,47 @@ export function cartaoInstalar() {
   </section>`;
 }
 
-/** Convite discreto do início: uma linha, some se dispensado (14 dias) ou instalado. */
-export function conviteInstalar() {
-  if (!deveConvidar()) return '';
-  return `<div class="in-convite vidro" role="note">${ICONE_APP}<span><b>${t('Instalá la app')}</b><small>${t('Abre en un toque, a pantalla completa.')}</small></span>
-    ${temPedidoNativo() ? `<button type="button" class="btn-sec mini" data-in-instalar>${t('Instalar')}</button>` : `<a href="/perfil#instalar" data-link class="btn-sec mini">${t('Cómo')}</a>`}
-    <button type="button" class="in-x" data-in-dispensar aria-label="${t('Ahora no')}">${ic('x')}</button></div>`;
+/** Botão "Instalar aplicación" da 1ª tela depois do login (início, boas-vindas e tutorial). Vazio se instalado. */
+export function botaoInstalar(classe = '') {
+  if (!mostrarBotao()) return '';
+  return `<button type="button" class="in-botao${classe ? ` ${classe}` : ''}" data-in-botao>${ic('baixar')}<span>${t('Instalar aplicación')}</span></button>`;
 }
 
-// Liga os botões (chamado pelo main uma vez: delegação no #app)
+/** Folha com o passo a passo quando não há pedido nativo: iPhone (Compartir → Agregar a inicio), Android sem o
+ * evento (menu do navegador) e computador (ícone da barra; Firefox/Safari com a instrução própria). */
+export function folhaInstalar() {
+  document.querySelector('dialog.in-folha')?.remove();
+  const pl = plataforma();
+  const d = document.createElement('dialog');
+  d.className = 'pa-folha in-folha';
+  d.setAttribute('aria-labelledby', 'inf-tit');
+  const corpo = pl === 'ios' ? `<p class="in-sub">${t('En iPhone, la instalación se hace desde Safari en 3 pasos:')}</p>${passosIOS()}`
+    : pl === 'android' ? passosAndroid() : passosDesktop();
+  d.innerHTML = `<div class="pa-c"><div class="in-cab">${ICONE_APP}<div><h2 id="inf-tit">${t('Instalar aplicación')}</h2><p>${t(pl === 'desktop' ? 'Abrí la app en una ventana propia, sin pestañas.' : 'Abre en un toque desde la pantalla de inicio, a pantalla completa y más rápido, incluso con poca señal.')}</p></div></div>
+    ${corpo}<div class="pa-acoes"><button type="button" class="btn-pri" data-inf-ok>${t('Entendido')}</button></div></div>`;
+  document.body.appendChild(d);
+  const fechar = () => { d.close(); d.remove(); };
+  d.addEventListener('click', (e) => { if (e.target.closest('[data-inf-ok]') || e.target === d) fechar(); });
+  d.addEventListener('cancel', (e) => { e.preventDefault(); fechar(); });
+  d.showModal();
+  d.querySelector('[data-inf-ok]')?.focus();
+  return d;
+}
+
+// Toque no botão: pedido nativo guardado (Android/Chrome/Edge) → prompt(); sem ele → folha com o passo a passo.
+export async function acaoInstalar() {
+  if (!temPedidoNativo()) { folhaInstalar(); return 'folha'; }
+  const r = await instalarNativo();
+  if (r === 'accepted') document.querySelectorAll('[data-in-botao]').forEach((b) => b.remove()); // o tutorial fica fora do redesenho
+  return r;
+}
+
+// Liga os botões (chamado pelo main uma vez). O botão novo vive também no tutorial (fora do #app): delegação no document.
 export function ligarInstalar(app, redesenhar) {
   app.addEventListener('click', async (e) => {
-    if (e.target.closest('[data-in-instalar]')) { const r = await instalarNativo(); if (r !== 'sem-evento') redesenhar(); return; }
-    if (e.target.closest('[data-in-dispensar]')) { const el = e.target.closest('.in-convite'); el?.classList.add('saindo'); setTimeout(() => dispensar(), 220); }
+    if (e.target.closest('[data-in-instalar]')) { const r = await instalarNativo(); if (r !== 'sem-evento') redesenhar(); }
   });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-in-botao]')) acaoInstalar(); });
 }
 
 // ───────────── pré-tela dos avisos no celular ─────────────
