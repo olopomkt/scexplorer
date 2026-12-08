@@ -52,9 +52,12 @@ export const perfil = {
           ${link('/mi-dia', `${ic('calendario')}<span>${t('Mi día')}</span><em>${prefs.meuDia.length}${ic('seta', 'seta')}</em>`, 'pf-r')}
           ${link('/explorar?cat=favs', `${ic('coracao')}<span>${t('Favoritos')}</span><em>${favs.length + prefs.lugaresFav.length}${ic('seta', 'seta')}</em>`, 'pf-r')}
           ${link('/sos', `${ic('saude')}<span>${t('Emergencias')}</span><em>${ic('seta', 'seta')}</em>`, 'pf-r')}
+          ${link('/guias-premium', `${ic('sacola')}<span>${t('Guías premium')}</span><em>${ic('seta', 'seta')}</em>`, 'pf-r')}
+          ${link('/?tutorial=1', `${ic('info')}<span>${t('Ver tutorial')}</span><em>${ic('seta', 'seta')}</em>`, 'pf-r')}
           ${link('/soporte', `${ic('fala')}<span>${t('Central de ayuda')}</span><em>${ic('seta', 'seta')}</em>`, 'pf-r')}
+          <a class="pf-r" href="https://www.instagram.com/app.sc.explorer/" target="_blank" rel="noopener">${ic('camera')}<span>@app.sc.explorer</span><em>${ic('externo', 'seta')}</em></a>
         </div>
-        <p class="rodape-m">${t('Tus elecciones quedan guardadas solo en este dispositivo.')}<br>SC Explorer · ${t('versión de prueba')}</p>
+        <p class="rodape-m">${t('Tus elecciones quedan guardadas solo en este dispositivo.')}<br>SC Explorer</p>
       </div>`;
   },
   // estado do push só se conhece de forma assíncrona: o bloco se atualiza sozinho, sem redesenhar a tela

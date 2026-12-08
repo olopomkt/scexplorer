@@ -1,5 +1,5 @@
 // Blocos usados por várias telas.
-import { t, tn, num, hh, hora, rumo, diaSemana, haTempo } from '../i18n.js';
+import { t, tn, num, hh, hora, horaData, rumo, diaSemana, haTempo } from '../i18n.js';
 import { ic, icTempo, link, esc, COND, nivelUV, TAG_TRANSITO, COR_TRANSITO } from '../ui.js';
 import { idadeMin } from '../dados/estado.js';
 import { vias, ordenarVias, ruim } from '../motor/vias.js';
@@ -9,7 +9,7 @@ export function seloDado(estado, cls = '') {
   if (!estado) return '';
   if (estado.fonte === 'demo') return `<span class="selo ${cls}">${ic('info')}${t('Datos de ejemplo')}</span>`;
   const idade = idadeMin(estado);
-  if (estado.offline) return `<span class="selo ${cls}">${ic('info')}${t('Sin conexión · datos de {h}', { h: hora(estado.atualizado) })}</span>`;
+  if (estado.offline) return `<span class="selo ${cls}" role="status">${ic('info')}${t('Sin conexión · datos de {h}', { h: horaData(estado.atualizado) })}</span>`;
   if (idade != null && idade > 40) return `<span class="selo ${cls}">${ic('relogio')}${t('Actualizado {x}', { x: haTempo(estado.atualizado) })}</span>`;
   return '';
 }

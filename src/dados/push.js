@@ -16,8 +16,9 @@ export async function inscricaoAtual() {
   return reg ? reg.pushManager.getSubscription() : null;
 }
 async function enviar(metodo, inscricao) {
-  // com login, a inscrição fica ligada à conta (a função confere o token); sem login segue anônima
+  // A inscrição é sempre ligada à conta: /api/inscrever exige login no POST (401 sem token). O DELETE vai sem conta.
   const tk = await tokenAtual().catch(() => null);
+  if (metodo === 'POST' && !tk) throw new Error('sem sessão');
   const r = await fetch('/api/inscrever', {
     method: metodo, headers: { 'content-type': 'application/json', ...(tk ? { authorization: `Bearer ${tk}` } : {}) },
     body: JSON.stringify({ inscricao: inscricao.toJSON(), idioma: prefs.idioma, avisos: prefs.avisos }),
@@ -44,6 +45,7 @@ export async function desativarPush() {
 }
 // quando a pessoa muda idioma ou tipos de aviso, atualiza a inscrição (se existir)
 export async function sincronizarPush() {
+  if (!(await tokenAtual().catch(() => null))) return; // sem sessão não há o que atualizar
   const sub = await inscricaoAtual().catch(() => null);
   if (sub) await enviar('POST', sub).catch(() => {});
 }

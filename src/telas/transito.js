@@ -1,6 +1,6 @@
 // Trânsito: rodovias (BR/SC), avenidas das cidades e acessos às praias de Florianópolis, São José, Palhoça, Biguaçu
 // e Gob. Celso Ramos (TomTom), com filtro por cidade, mapa, incidentes e tempo de viagem a partir do Centro.
-import { t, tn, hora, num } from '../i18n.js';
+import { t, tn, hora, horaData, num } from '../i18n.js';
 import { ic, cab, seg, chips, esc, TAG_TRANSITO } from '../ui.js';
 import { mapaVivo } from '../mapa.js';
 import { seloDado, resumoTransito, linhaTrecho, vazio } from './comum.js';
@@ -45,10 +45,14 @@ export const transito = {
     const geral = cid === 'todas' ? r.geral : ruins.length ? 'pesado' : medios.length ? 'moderado' : 'livre';
     const titulo = cid === 'todas' ? r.titulo : t({ livre: 'Flujo libre', moderado: 'Flujo moderado', pesado: 'Flujo lento' }[geral]);
     const [cls] = TAG_TRANSITO[geral] || TAG_TRANSITO.livre;
-    const lido = e?.corredores?.lido_em || e?.transito?.lido_em;
+    // dado mais velho em uso (por seção, não o "atualizado" geral): acima de 60 min avisa no topo (auditoria P0-2)
+    const usados = lista.map((v) => v.lido_em || e?.transito?.lido_em).filter(Boolean).map(Date.parse);
+    const lido = usados.length ? new Date(Math.min(...usados)).toISOString() : e?.transito?.lido_em;
+    const velho = lido && Date.now() - Date.parse(lido) > 60 * 6e4;
+    const aviso = velho ? `<p class="selo-velho" role="status">${ic('relogio')}${t('Datos de tránsito de {h}: pueden no reflejar el momento.', { h: horaData(lido) })}</p>` : '';
     const lentosCid = [...ruins, ...ordenarVias(medios)].map((x) => tn(x.via));
     const resumoCid = cid === 'todas' ? r.texto : lentosCid.length ? t('Más lento en: {v}.', { v: [...new Set(lentosCid)].slice(0, 3).join(', ') }) : t('Todo fluye en esta zona.');
-    const sit = `<div class="sit vidro">${ic('carro')}<div><b>${t('Situación actual')}</b><small>${resumoCid}${cid === 'todas' && inc.length ? ` ${t('{n} incidentes en la región.', { n: inc.length })}` : ''}</small></div><span class="tag ${cls}">${titulo}</span></div>`;
+    const sit = `${aviso}<div class="sit vidro">${ic('carro')}<div><b>${t(velho ? 'Última lectura' : 'Situación actual')}</b><small>${resumoCid}${cid === 'todas' && inc.length ? ` ${t('{n} incidentes en la región.', { n: inc.length })}` : ''}</small></div><span class="tag ${cls}">${titulo}</span></div>`;
     let corpo;
     if (modo === 'mapa') {
       corpo = `<div class="mapa-m alto">${mapaVivo({ modo: 'transito', vista: cid === 'todas' ? 'transito' : `t:${cid}`, interativo: true, extra: `${sit}<div class="legenda-mapa vidro"><span><i class="baixa"></i>${t('Libre')}</span><span><i class="media"></i>${t('Moderado')}</span><span><i class="alta"></i>${t('Lento')}</span></div>` })}</div>`;
@@ -69,6 +73,6 @@ export const transito = {
       <div class="filtro-cid" role="group" aria-label="${t('Ciudad')}">${chips('cid', FILTROS.map(([k, n]) => [k, t(n)]), cid)}</div>
       ${seg('modo', [['mapa', t('Mapa')], ['vias', t('Vías')], ['incidentes', t('Incidentes')], ['tempos', t('Tiempos')]], modo)}
       ${corpo}
-      <p class="rodape-m">${t('Datos de TomTom')}${lido ? ` · ${hora(lido)}` : ''}. ${t('El color muestra la velocidad comparada con la vía libre.')}</p>${seloDado(e, 'baixo')}`;
+      <p class="rodape-m">${t('Datos de TomTom')}${lido ? ` · ${horaData(lido)}` : ''}. ${t('El color muestra la velocidad comparada con la vía libre.')}</p>${seloDado(e, 'baixo')}`;
   },
 };

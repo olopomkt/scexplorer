@@ -5,7 +5,7 @@
 // (3 por 10 min e 10 por dia por visitante: tabela suporte_envios da migration 005; sem ela, limite em memória).
 // A resposta automática só repete a mensagem quando o e-mail é o da conta logada (senão vira cópia para terceiros).
 import { resposta, supabase, origemOk, quem, usuarioDoToken } from './_lib/base.mjs';
-import { casca, p, h1, caixa, nota, enviarEmail, escHtml, APP_URL } from './_lib/email.mjs';
+import { casca, p, h1, caixa, nota, enviarEmail, escHtml, APP_URL, SUPORTE } from './_lib/email.mjs';
 
 export const ASSUNTOS = ['pase', 'cuenta', 'avisos', 'datos', 'instalar', 'otro'];
 const NOME_ASSUNTO = {
@@ -46,7 +46,7 @@ async function dentroDoLimite(db, q) {
 
 export async function POST(req, E = process.env) {
   if (!origemOk(req)) return resposta(403, { erro: 'origem' });
-  const destino = (E.SUPORTE_EMAIL_DESTINO || '').trim();
+  const destino = (E.SUPORTE_EMAIL_DESTINO || '').trim() || SUPORTE; // caixa do Resend Inboxes (MX no ar desde 07/12)
   if (!(E.RESEND_API_KEY || '').trim() || !EMAIL.test(destino)) return resposta(503, { erro: 'suporte não configurado' });
   let b;
   try { b = await req.json(); } catch { return resposta(400, { erro: 'json' }); }
@@ -89,7 +89,7 @@ export async function POST(req, E = process.env) {
       daConta ? `${p(`<b>${k.copia}</b>`)}${p(escHtml(mensagem).replace(/\n/g, '<br>'))}` : '', nota(k.nota)].join('\n'),
     rodape: k.rod.replace('app.scexplorer.online', `<a href="${APP_URL}" style="color:#5F7286;">app.scexplorer.online</a>`),
   });
-  const pessoa = await enviarEmail({ para: email, assunto: k.assunto, html: htmlPessoa, texto: `${k.titulo}\n\n${k.txt}\n\n${k.proto}: ${prot}` }, E); // sem reply-to: o e-mail do dono não aparece para a pessoa
+  const pessoa = await enviarEmail({ para: email, assunto: k.assunto, html: htmlPessoa, texto: `${k.titulo}\n\n${k.txt}\n\n${k.proto}: ${prot}` }, E); // reply-to = soporte@ (padrão de enviarEmail): a resposta da pessoa cai na caixa do suporte
   if (!pessoa.ok) console.error('suporte: resposta automática falhou', pessoa.motivo);
   return resposta(200, { ok: true, protocolo: prot, copia: pessoa.ok });
 }

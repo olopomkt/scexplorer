@@ -19,6 +19,16 @@ const varrer = (d) => {
   }
 };
 varrer(raiz);
+// Nomes de rota, abas e menu do main.js (['/rota', tela|ícone, 'Nome']) e textos guardados em listas de telas
+// (tutorial, loja, trânsito) que chegam ao t() por variável: antes ficavam fora da conta (auditoria P1-13).
+{
+  const main = readFileSync(join(raiz, 'main.js'), 'utf8');
+  for (const m of main.matchAll(/\[\s*'\/[^']*'\s*,\s*[\w']+\s*,\s*'([^']+)'\s*\]/g)) usados.add(m[1]);
+  for (const arq of ['telas/tutorial.js', 'telas/loja.js']) {
+    const s = readFileSync(join(raiz, arq), 'utf8');
+    for (const m of s.matchAll(/\b(?:titulo|txt|\d{3}):\s*'([^']+)'/g)) usados.add(m[1]);
+  }
+}
 // Textos que chegam ao t() por variável (mapas de rótulos).
 const EXTRAS = ['Despejado', 'Parcialmente nublado', 'Nublado', 'Neblina', 'Lluvia débil', 'Lluvia', 'Tormenta', 'Extremo', 'Muy alto', 'Alto', 'Moderado', 'Bajo',
   'Baja', 'Media', 'Alta', 'Libre', 'Lento', 'Detenido', 'Cerrado', 'Peligro potencial', 'Peligro', 'Gran peligro',
@@ -27,7 +37,8 @@ const EXTRAS = ['Despejado', 'Parcialmente nublado', 'Nublado', 'Neblina', 'Lluv
   'Centro', 'Norte de la Isla', 'Aeropuerto', 'Isla', 'Continente', 'Inicio', 'Bienvenida', 'Playa', 'Mapa de ocupación', 'Tránsito', 'Clima y mar',
   'Itinerarios', 'Día de lluvia', 'Consejos', 'Avisos', 'Explorar', 'Perfil', 'Panel principal', 'Playas', 'Mapa', 'Oscuro', 'Claro', 'Automático',
   'Bomberos y guardavidas', 'Ambulancia (SAMU)', 'Policía Militar', 'Defensa Civil', 'Flujo libre', 'Flujo moderado', 'Flujo lento',
-  'Lluvia y tormentas', 'UV alto y calor', 'Tránsito en los tramos', 'Mar agitado y viento', 'cerrado', 'lento'];
+  'Lluvia y tormentas', 'UV alto y calor', 'Tránsito en los tramos', 'Mar agitado y viento', 'cerrado', 'lento',
+  'Situación actual', 'Última lectura', 'Atrás', 'Siguiente', 'Empezar', 'Puentes', 'Vía Expresa (BR-282)'];
 EXTRAS.forEach((x) => usados.add(x));
 const MESMO = new Set(['UV', 'Mar']); // iguais nos três idiomas
 const falta = [...usados].filter((k) => !D[k] && !MESMO.has(k)).sort();

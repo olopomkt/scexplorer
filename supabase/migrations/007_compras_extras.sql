@@ -61,8 +61,9 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function interno.e_admin(uuid) from public, anon, authenticated;
 
--- Ids dos guias que a conta logada pode abrir (loja do app e /api/produto): compras_extras pagas + guias somadas em
--- passe antigo (compras.guias) + 'pack-completo' quando tem os 8. Admin recebe todos.
+-- Ids dos guias que a conta logada pode abrir (loja do app e /api/produto): os extras liberados por
+-- public.meus_extras() (a MESMA regra de dono: e-mail confirmado ou sessão ligada pelo webhook) + guias somadas em
+-- passe pago antes da 007 (compras.guias) + 'pack-completo' quando tem os 8. Admin recebe todos.
 create or replace function public.meus_produtos()
 returns text[] language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -75,8 +76,7 @@ begin
   if interno.e_admin(uid) then return todos || array['pack-completo']; end if;
   select lower(u.email) into meu_email from auth.users u where u.id = uid and u.email_confirmed_at is not null;
   select coalesce(array_agg(distinct g order by g), '{}'::text[]) into r from (
-    select x.produto g from public.compras_extras x
-      where x.status = 'paga' and (x.email = meu_email or x.stripe_session_id in (select e.sessao from public.stripe_eventos e where e.user_id = uid))
+    select x.produto g from public.meus_extras() x
     union
     select gg from public.compras c cross join lateral unnest(c.guias) gg
       where c.status = 'paga' and (c.email = meu_email or c.stripe_session_id in (select e.sessao from public.stripe_eventos e where e.user_id = uid))

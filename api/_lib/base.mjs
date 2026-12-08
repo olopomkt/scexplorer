@@ -52,10 +52,18 @@ export function authAdmin(E = process.env) {
 
 // hash do visitante: muda todo dia e não guarda o IP (só limita abuso)
 // (na Vercel o IP do visitante vem em x-real-ip; x-forwarded-for fica de reserva, só o primeiro da lista)
+// Sal = QUEM_SALT (segredo do servidor). Sem ele, o SUPABASE_URL de reserva — que é público no bundle, então o hash
+// de IPv4 + navegador comum dá para reverter por força bruta (LGPD): configure QUEM_SALT na Vercel.
+const ipDe = (req) => req.headers.get('x-real-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || '?';
+const sal = () => (process.env.QUEM_SALT || '').trim() || process.env.SUPABASE_URL || '';
 export function quem(req) {
-  const ip = req.headers.get('x-real-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || '?';
   const dia = new Date().toISOString().slice(0, 10);
-  return createHash('sha256').update(`${ip}|${req.headers.get('user-agent') || ''}|${dia}|${process.env.SUPABASE_URL || ''}`).digest('hex').slice(0, 24);
+  return createHash('sha256').update(`${ipDe(req)}|${req.headers.get('user-agent') || ''}|${dia}|${sal()}`).digest('hex').slice(0, 24);
+}
+// Só IP + dia (sem o navegador): trocar o User-Agent não zera o limite (relatos).
+export function quemIp(req) {
+  const dia = new Date().toISOString().slice(0, 10);
+  return createHash('sha256').update(`ip|${ipDe(req)}|${dia}|${sal()}`).digest('hex').slice(0, 24);
 }
 
 // Resumo dos relatos por praia: quantos, a resposta mais dada (lotação e mar), água-viva e o mais recente.
@@ -74,9 +82,22 @@ export function resumirRelatos(lista) {
   return out;
 }
 
-// só aceita chamadas do próprio site (e do dev local)
-export function origemOk(req) {
+// Só aceita chamadas do próprio app: o mesmo host, app.scexplorer.online, o dev local e os endereços DESTE projeto
+// na Vercel (VERCEL_URL, VERCEL_BRANCH_URL, VERCEL_PROJECT_PRODUCTION_URL). Qualquer outro *.vercel.app é recusado.
+// Sem Origin: GET/HEAD passam (o navegador não manda Origin em GET do mesmo site); POST/DELETE/PUT são recusados
+// (todo navegador atual manda Origin nesses métodos, então quem chega sem é script).
+export function origemOk(req, E = process.env) {
   const o = req.headers.get('origin');
-  if (!o) return true;
-  try { const h = new URL(o).hostname; return h === new URL(req.url).hostname || h === 'localhost' || h === 'app.scexplorer.online' || h.endsWith('.vercel.app'); } catch { return false; }
+  const metodo = String(req.method || 'GET').toUpperCase();
+  if (!o) return metodo === 'GET' || metodo === 'HEAD';
+  let h;
+  try { h = new URL(o).hostname; } catch { return false; }
+  if (!h) return false;
+  const ok = new Set(['app.scexplorer.online', 'localhost', '127.0.0.1']);
+  try { ok.add(new URL(req.url).hostname); } catch { /* sem url */ }
+  for (const k of ['VERCEL_URL', 'VERCEL_BRANCH_URL', 'VERCEL_PROJECT_PRODUCTION_URL']) {
+    const v = String(E[k] || '').trim();
+    if (v) { try { ok.add(new URL(v.includes('://') ? v : `https://${v}`).hostname); } catch { /* valor estranho */ } }
+  }
+  return ok.has(h);
 }

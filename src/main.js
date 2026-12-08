@@ -26,11 +26,14 @@ import { explorar, lugarDetalhe } from './telas/explorar.js';
 import { perfil, boasVindas, configPerfil } from './telas/perfil.js';
 import { entrar, olvide, novaClave, criarClave, verificar, dispositivos, passe, minhaConta } from './telas/conta.js';
 import { suporte } from './telas/suporte.js';
-import { conta, iniciarConta, conferirConta, temAcesso, EXIGIR_PASSE, sincronizarIdiomaConta } from './dados/conta.js';
+import { conta, iniciarConta, conferirConta, temAcesso, ehAdmin, EXIGIR_PASSE, sincronizarIdiomaConta } from './dados/conta.js';
+import { loja, produtoTela, leitor } from './telas/loja.js';
+import { abrirTutorial, tutorialPendente } from './telas/tutorial.js';
 import { ligarInstalar } from './telas/instalar.js';
 import './dados/instalar.js';
 import { registrarSW } from './dados/atualizacao.js';
 import './estilo/conta.css';
+import './estilo/onda2.css';
 
 document.body.insertAdjacentHTML('afterbegin', sprite);
 
@@ -40,6 +43,14 @@ document.body.insertAdjacentHTML('afterbegin', sprite);
   const ALIAS = { '#entrar': '/entrar', '#soporte': '/soporte', '#cuenta': '/cuenta', '#olvide': '/olvide-clave', '#pase': '/pase', '#instalar': '/perfil#instalar' };
   const a = ALIAS[location.hash];
   if (a && (location.pathname === '/' || location.pathname === '')) history.replaceState(null, '', a);
+  // Volta do checkout de extras da landing: /#loja?ok=<guia>&sid=… (pago) ou /#loja (cancelado)
+  const loja = /^#loja(?:\?(.*))?$/.exec(location.hash);
+  if (loja) {
+    const q = new URLSearchParams(loja[1] || ''), ok = q.get('ok'), sid = q.get('sid');
+    // sid = id da sessão do Stripe: vira o eventID do Purchase do pixel (dedup com a API de Conversões da landing)
+    const comSid = /^cs_(?:test|live)_[A-Za-z0-9]{10,200}$/.test(sid || '') ? `&sid=${sid}` : '';
+    history.replaceState(null, '', ok && /^[a-z0-9-]{2,40}$/.test(ok) ? `/guias-premium/${ok}?compra=ok${comSid}` : '/guias-premium');
+  }
 }
 
 const ROTAS = [
@@ -52,15 +63,18 @@ const ROTAS = [
   ['/entrar', entrar, 'Entrar'], ['/olvide-clave', olvide, 'Recuperá tu contraseña'], ['/nueva-clave', novaClave, 'Contraseña nueva'],
   ['/crear-clave', criarClave, 'Creá tu contraseña'], ['/verificar', verificar, 'Confirmando…'], ['/dispositivos', dispositivos, 'Tus celulares'],
   ['/pase', passe, 'Tu pase'], ['/cuenta', minhaConta, 'Mi cuenta'], ['/soporte', suporte, 'Central de ayuda'],
+  ['/guias-premium', loja, 'Guías premium'], ['/guias-premium/:id', produtoTela, 'Guías premium'], ['/guias-premium/:id/leer', leitor, 'Guías premium'],
 ];
-// Rotas que abrem sem conta nem passe, mesmo com VITE_EXIGIR_PASSE ligado (entrar, suporte, emergências).
-const LIVRES = new Set(['/bienvenida', '/entrar', '/olvide-clave', '/nueva-clave', '/crear-clave', '/verificar', '/dispositivos', '/pase', '/cuenta', '/soporte', '/sos']);
+// Rotas que abrem SEM sessão (entrar, recuperar a senha, links dos e-mails e a central de ayuda, que não mostra dado do app).
+const LIVRES = new Set(['/entrar', '/olvide-clave', '/nueva-clave', '/crear-clave', '/verificar', '/soporte']);
+// Rotas que pedem sessão mas não passe (ver o passe, comprar, cuidar da conta e dos celulares).
+const SO_CONTA = new Set(['/pase', '/cuenta', '/dispositivos']);
 const SENHA = new Set(['/crear-clave', '/nueva-clave']);
 // "Hablar" no meio da barra (destaque); Avisos segue no sino do painel e no menu
 const ABAS = [['/', 'casa', 'Inicio'], ['/mapa', 'mapa', 'Mapa'], ['/hablar', 'fala', 'Hablar'], ['/explorar', 'bussola', 'Explorar'], ['/perfil', 'pessoa', 'Perfil']];
 const MENU = [['/', 'casa', 'Panel principal'], ['/ahora', 'alvo', '¿Adónde voy ahora?'], ['/hablar', 'fala', 'Hablá en portugués'], ['/playas', 'guarda', 'Playas'], ['/clima', 'sol', 'Clima y mar'], ['/transito', 'carro', 'Tránsito'], ['/colectivo', 'onibus', 'Colectivo'], ['/mapa', 'chama', 'Mapa de ocupación'],
   ['/itinerarios', 'rota', 'Itinerarios'], ['/mi-dia', 'calendario', 'Mi día'], ['/lluvia', 'chuva', 'Día de lluvia'], ['/explorar', 'bussola', 'Explorar'], ['/consejos', 'lampada', 'Consejos'],
-  ['/guia', 'info', 'Guía práctica'], ['/dinero', 'carteira', 'Dinero y cambio'], ['/sos', 'saude', 'SOS y seguridad'], ['/avisos', 'sino', 'Avisos'], ['/perfil', 'pessoa', 'Perfil']];
+  ['/guia', 'info', 'Guía práctica'], ['/dinero', 'carteira', 'Dinero y cambio'], ['/sos', 'saude', 'SOS y seguridad'], ['/guias-premium', 'sacola', 'Guías premium'], ['/avisos', 'sino', 'Avisos'], ['/perfil', 'pessoa', 'Perfil'], ['/?tutorial=1', 'info', 'Ver tutorial']];
 
 const app = document.getElementById('app');
 const mqDesk = matchMedia('(min-width: 1024px)');
@@ -74,7 +88,7 @@ function achar(caminho) {
     const params = {};
     if (p.every((s, i) => (s.startsWith(':') ? ((params[s.slice(1)] = decodeURIComponent(c[i])), true) : s === c[i]))) return { tela, nome, params };
   }
-  return { tela: inicio, nome: 'Inicio', params: {} };
+  return null; // rota inexistente: render() troca a URL por / (antes mostrava o Início com a URL errada)
 }
 const ativo = (rota, caminho) => (rota === '/' ? caminho === '/' : caminho === rota || caminho.startsWith(`${rota}/`) || (rota === '/playas' && caminho.startsWith('/playa/')) || (rota === '/explorar' && caminho.startsWith('/lugar/')));
 
@@ -100,25 +114,40 @@ function aplicarTema() {
 }
 
 // Para onde a conta manda antes de qualquer tela: senha provisória → "Creá tu contraseña" (não dá para pular nem
-// pela URL); com VITE_EXIGIR_PASSE: sem conta → entrar, 5º aparelho → escolher, sem passe → /pase.
+// pela URL). Trava (LIGADA por padrão): sem sessão → entrar; 5º aparelho → escolher; sem passe (e sem papel admin) → /pase.
+// Enquanto a conta não responde ('espera') nenhuma tela do app é desenhada: só "Cargando…".
 function desvio(caminho) {
   if (conta.usuario && conta.trocarSenha && !SENHA.has(caminho)) return '/crear-clave';
   if (!EXIGIR_PASSE || LIVRES.has(caminho)) return null;
   if (!conta.pronta) return 'espera';
   if (!conta.usuario) return `/entrar?volver=${encodeURIComponent(caminho)}`;
-  if (conta.aparelho.estado === 'limite') return '/dispositivos';
-  if (conta.passe.estado === 'indisponivel') return null; // banco sem a migration: não trava ninguém
+  if (conta.aparelho.estado === 'limite' && !ehAdmin()) return caminho === '/dispositivos' ? null : '/dispositivos';
+  if (SO_CONTA.has(caminho)) return null;
   if (!temAcesso()) return '/pase';
   return null;
 }
+const liberado = () => !EXIGIR_PASSE || temAcesso();
 
-let telaAtual = null;
+// Foco depois do redesenho (P1-9): o app troca o HTML inteiro a cada toque; guarda a "assinatura" do elemento
+// focado (data-* + valor) e devolve o foco a ele, para teclado e leitor de tela não voltarem ao topo.
+function assinaturaFoco() {
+  const a = document.activeElement;
+  if (!a || a === document.body || !app.contains(a) || a.id === 'tela') return null;
+  if (a.id) return `#${CSS.escape(a.id)}`;
+  const ds = Object.entries(a.dataset || {});
+  if (!ds.length) return null;
+  return a.tagName.toLowerCase() + ds.map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}="${CSS.escape(v)}"]`).join('');
+}
+
+let telaAtual = null, desenhouEspera = false;
 function render({ manterScroll = false } = {}) {
   let caminho = location.pathname.replace(/\/+$/, '') || '/';
-  if (!prefs.jaEscolheu && caminho === '/') { history.replaceState(null, '', '/bienvenida'); caminho = '/bienvenida'; }
+  if (!achar(caminho)) { history.replaceState(null, '', '/'); caminho = '/'; }
+  if (!prefs.jaEscolheu && caminho === '/' && (!EXIGIR_PASSE || temAcesso())) { history.replaceState(null, '', '/bienvenida'); caminho = '/bienvenida'; }
   const d = desvio(caminho);
   if (d && d !== 'espera') { history.replaceState(null, '', d); caminho = d.split('?')[0]; }
   const { tela, nome, params } = achar(caminho);
+  const foco = manterScroll ? assinaturaFoco() : null;
   telaAtual = tela;
   if (!uiPorRota.has(caminho)) uiPorRota.set(caminho, {});
   const ctx = { estado, params, query: new URLSearchParams(location.search), ui: uiPorRota.get(caminho), desktop: mqDesk.matches };
@@ -128,11 +157,21 @@ function render({ manterScroll = false } = {}) {
   app.innerHTML = casca(caminho);
   const main = app.querySelector('#tela');
   const pode = (estado || tela.semEstado) && d !== 'espera';
-  main.innerHTML = pode ? tela.render(ctx) : `<div class="carregando">${ic('atualizar')}<span>${t('Cargando…')}</span></div>`;
+  desenhouEspera = !pode; // tela de formulário desenhada como "Cargando…" precisa redesenhar quando a conta chegar
+  main.innerHTML = pode ? tela.render(ctx)
+    : estadoFalhou && d !== 'espera' ? `<div class="sem-dados" role="status">${ic('alerta')}<h2>${t('Sin datos en vivo ahora')}</h2><p>${t('No pudimos traer clima, mar y tránsito. Las guías, Hablar y tu cuenta siguen funcionando.')}</p><button type="button" class="btn-pri" data-recarregar>${ic('atualizar')}${t('Probar de nuevo')}</button></div>`
+      : `<div class="carregando" role="status">${ic('atualizar')}<span>${t('Cargando…')}</span></div>`;
   document.title = caminho === '/' ? 'SC Explorer · Florianópolis' : `${t(nome)} · SC Explorer`;
   if (pode) { tela.depois?.(main, ctx); if (estado) montarMapa(main, ctx); }
   if (location.hash === '#instalar') main.querySelector('#instalar')?.scrollIntoView({ block: 'start' });
   else window.scrollTo(0, manterScroll ? y : 0);
+  if (foco) app.querySelector(foco)?.focus({ preventScroll: true });
+  // Tutorial: "Ver tutorial" (/?tutorial=1) ou a 1ª abertura depois do login, só com o app liberado.
+  if (pode && liberado() && !LIVRES.has(caminho) && !SO_CONTA.has(caminho) && caminho !== '/bienvenida' && caminho !== '/mi-perfil') {
+    const pedido = ctx.query.get('tutorial') === '1';
+    if (pedido) history.replaceState(history.state, '', location.pathname);
+    if (pedido || tutorialPendente()) abrirTutorial();
+  }
 }
 
 function ir(url, { substituir = false } = {}) {
@@ -160,7 +199,8 @@ app.addEventListener('click', (ev) => {
   else if (b.dataset.mover) { moverMeuDia(b.dataset.mover, +b.dataset.passo); render({ manterScroll: true }); }
   else if (b.dataset.setIdioma) { salvarIdioma(b.dataset.setIdioma); sincronizarPush(); sincronizarIdiomaConta(); render({ manterScroll: true }); }
   else if (b.dataset.setTema) { salvarTema(b.dataset.setTema); render({ manterScroll: true }); }
-  else if (b.dataset.cicloIdioma !== undefined) { const o = ['es', 'pt', 'en']; salvarIdioma(o[(o.indexOf(prefs.idioma) + 1) % 3]); sincronizarIdiomaConta(); render({ manterScroll: true }); }
+  else if (b.dataset.cicloIdioma !== undefined) { const o = ['es', 'pt', 'en']; salvarIdioma(o[(o.indexOf(prefs.idioma) + 1) % 3]); sincronizarPush(); sincronizarIdiomaConta(); render({ manterScroll: true }); }
+  else if (b.dataset.recarregar !== undefined) { estadoFalhou = false; render({ manterScroll: true }); atualizar(); }
   else if (b.dataset.fav) { alternarFav(b.dataset.fav); render({ manterScroll: true }); }
   else if (b.dataset.aviso) { salvarAviso(b.dataset.aviso, prefs.avisos[b.dataset.aviso] === false); sincronizarPush(); render({ manterScroll: true }); }
   else if (b.dataset.comecar !== undefined) { salvarIdioma(prefs.idioma); if (!prefs.tema) salvarTema('escuro'); ir(prefs.viagem?.feito ? '/' : '/mi-perfil?paso=1', { substituir: true }); }
@@ -194,19 +234,25 @@ aoMudarTemaDoAparelho(() => render({ manterScroll: true }));
 addEventListener('sce-conta', () => {
   const caminho = location.pathname.replace(/\/+$/, '') || '/';
   const d = desvio(caminho);
-  if ((d && d !== 'espera') || telaAtual?.usaConta || (EXIGIR_PASSE && !telaAtual?.formulario)) render({ manterScroll: true });
+  if ((d && d !== 'espera') || desenhouEspera || telaAtual?.usaConta || (EXIGIR_PASSE && !telaAtual?.formulario)) render({ manterScroll: true });
+  if (liberado() && !estado && !buscando) atualizar(); // o estado só desce com o app liberado
 });
 addEventListener('sce-ir', (e) => ir(e.detail));
 addEventListener('sce-instalar', () => { if (!telaAtual?.formulario) render({ manterScroll: true }); });
 navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.tipo === 'abrir' && e.data.url) ir(e.data.url); }); // toque na notificação
 ligarInstalar(app, () => render({ manterScroll: true }));
 
+// Estado ao vivo (clima, mar, trânsito): só com sessão e passe (ou admin). Sem isso nada é pedido nem desenhado.
+let buscando = false, estadoFalhou = false;
 async function atualizar() {
-  try { estado = await carregarEstado(); } catch (e) { console.error(e); }
-  if (!telaAtual?.formulario) render({ manterScroll: true });
+  if (!liberado() || buscando) return;
+  buscando = true;
+  try { estado = await carregarEstado(); estadoFalhou = !estado; } catch (e) { console.error(e); estadoFalhou = !estado; }
+  buscando = false;
+  if (!telaAtual?.formulario || desenhouEspera) render({ manterScroll: true });
 }
+addEventListener('sce-saiu', () => { estado = null; uiPorRota.clear(); });
 render();
-atualizar();
 iniciarConta();
 setInterval(() => { if (document.visibilityState === 'visible') atualizar(); }, 6 * 60e3);
 document.addEventListener('visibilitychange', () => {
@@ -216,3 +262,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 registrarSW();
+// Deploy novo trocou os arquivos com hash e esta aba ainda pede os antigos (404): recarrega UMA vez (auditoria P1-6).
+addEventListener('vite:preloadError', (e) => {
+  try { if (sessionStorage.getItem('sce-recarregou')) return; sessionStorage.setItem('sce-recarregou', '1'); } catch { return; }
+  e.preventDefault(); location.reload();
+});

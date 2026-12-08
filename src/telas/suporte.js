@@ -36,7 +36,7 @@ function canais() {
   const zap = String(CANAIS.whatsapp || '').replace(/\D/g, '');
   if (zap) l.push({ i: 'fala', rot: 'WhatsApp', val: `+${zap}`, copiar: `+${zap}`, url: `https://wa.me/${zap}` });
   const ig = String(CANAIS.instagram || '').replace(/^@/, '').trim();
-  if (ig) l.push({ i: 'camera', rot: 'Instagram', val: `@${ig}`, copiar: `@${ig}`, url: `https://instagram.com/${encodeURIComponent(ig)}` });
+  if (ig) l.push({ i: 'camera', rot: 'Instagram', val: `@${ig}`, copiar: `@${ig}`, url: `https://www.instagram.com/${encodeURIComponent(ig)}/` });
   const em = String(CANAIS.email || '').trim();
   if (EMAIL_OK(em)) l.push({ i: 'info', rot: 'E-mail', val: em, copiar: em, url: `mailto:${em}` });
   return l;

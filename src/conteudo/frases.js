@@ -17,7 +17,7 @@ export const FRASES_SIT = [
   f('basico', 'Obrigado! (hombre) / Obrigada! (mujer)', '¡Gracias!', 'Thank you!'),
   f('basico', 'Com licença.', 'Permiso.', 'Excuse me.'),
   f('basico', 'Desculpa.', 'Perdón.', 'Sorry.'),
-  f('basico', 'Eu não falo português. Você fala espanhol?', 'No hablo portugués. ¿Hablás español?', 'I don’t speak Portuguese. Do you speak English?'),
+  f('basico', 'Eu não falo português. Você fala espanhol?', 'No hablo portugués. ¿Hablás español?', 'I don’t speak Portuguese. Do you speak Spanish?'),
   f('basico', 'Pode falar mais devagar, por favor?', '¿Podés hablar más despacio, por favor?', 'Could you speak more slowly, please?'),
   f('basico', 'Não entendi. Pode repetir?', 'No entendí. ¿Podés repetir?', 'I didn’t understand. Could you repeat?'),
   f('basico', 'Pode escrever aqui, por favor?', '¿Me lo escribís acá, por favor?', 'Could you write it down here, please?'),

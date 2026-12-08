@@ -54,7 +54,8 @@ Assunto em três idiomas (o painel aceita variáveis no assunto; se recusar, fic
 ## Resend
 
 - Domínio `scexplorer.online` verificado no Resend (SPF/DKIM no DNS) para enviar como `hola@scexplorer.online`.
-- O domínio **não recebe** e-mail (sem MX): respostas a `hola@` se perdem. Por isso o suporte usa
-  `SUPORTE_EMAIL_DESTINO` (caixa que recebe) e as mensagens da equipe saem com reply-to do usuário.
+- O domínio **recebe** e-mail desde 07/12: caixa `soporte@scexplorer.online` no Resend Inboxes (MX no ar). Ela é o
+  destino do suporte (`SUPORTE_EMAIL_DESTINO`; vazio = `soporte@`) e o reply-to padrão dos e-mails do app. A mensagem
+  que chega à equipe sai com reply-to da pessoa (responder = responder a ela).
 - Chaves: `RESEND_API_KEY` no projeto do app (suporte) e no da landing (boas-vindas). Uma chave por projeto, com
   permissão só de envio.

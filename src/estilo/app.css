@@ -23,7 +23,7 @@ ol { margin: 0; padding: 0; list-style: none; }
 .ico-tempo { width: 56px; height: 56px; flex: none; }
 
 /* ===== tokens ===== */
-.app, .app.claro .escuro-fixo {
+.app, .app.claro .escuro-fixo, .tut-fundo { /* .tut-fundo: o tutorial abre fora do .app (direto no body) */
   --a-fundo:#050D18;--a-vidro:rgba(13,32,52,.62);--a-vidro-forte:rgba(13,32,52,.92);--a-brilho:rgba(255,255,255,.06);--a-realce:rgba(255,255,255,.07);--a-sombra:0 12px 30px rgba(0,0,0,.28);
   --a-borda:rgba(255,255,255,.10);--a-suave:rgba(255,255,255,.06);
   --a-forte:#FFFFFF;--a-texto:#E2EAF2;--a-texto-2:#B3C4D6;--a-texto-3:#8093A8;
@@ -32,7 +32,7 @@ ol { margin: 0; padding: 0; list-style: none; }
   --a-mapa-fundo:#16263A;
   --ic-grad:url(#g-ic);--nuvem:url(#g-nuvem);--nuvem-esc:url(#g-nuvem-esc);--lua:#F4EBD0;--lua-borda:none;
 }
-.app.claro {
+.app.claro, [data-theme="light"] .tut-fundo {
   --a-fundo:#F3EFE7;--a-vidro:rgba(255,255,255,.78);--a-vidro-forte:rgba(255,255,255,.95);--a-brilho:rgba(255,255,255,.55);--a-realce:rgba(255,255,255,.9);--a-sombra:0 8px 24px rgba(16,38,61,.10);
   --a-borda:rgba(10,27,46,.10);--a-suave:rgba(10,27,46,.06);
   --a-forte:#0A1B2E;--a-texto:#1E3247;--a-texto-2:#43586D;--a-texto-3:#5F7286;

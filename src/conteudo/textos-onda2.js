@@ -1,0 +1,63 @@
+// Dicionário da Onda 2 (loja "Guías premium", tutorial, trava do app, avisos de dado velho e mapa).
+// Chave em espanhol rioplatense (voseo) → [pt-BR, en]. Entra no dicionário geral em textos.js.
+export const DO = {
+  // menu, abas e conta
+  'Hablar': ['Falar', 'Speak'],
+  'Guías premium': ['Guias premium', 'Premium guides'], 'Ver tutorial': ['Ver tutorial', 'View tutorial'],
+  'Guías extra para el viaje, en tu idioma': ['Guias extras para a viagem, no seu idioma', 'Extra travel guides in your language'],
+  'Un recorrido rápido por la app': ['Um tour rápido pelo app', 'A quick tour of the app'],
+  'Más de SC Explorer': ['Mais do SC Explorer', 'More from SC Explorer'],
+  'Seguinos en Instagram': ['Siga a gente no Instagram', 'Follow us on Instagram'],
+  'Administrador': ['Administrador', 'Administrator'], 'Acceso total': ['Acesso total', 'Full access'],
+  'Todo el contenido, sin pase y sin límite de celulares.': ['Todo o conteúdo, sem passe e sem limite de celulares.', 'All content, no pass and no phone limit.'],
+
+  // estado ao vivo, trânsito e mapa
+  'Sin datos en vivo ahora': ['Sem dados ao vivo agora', 'No live data right now'],
+  'No pudimos traer clima, mar y tránsito. Las guías, Hablar y tu cuenta siguen funcionando.': ['Não conseguimos trazer clima, mar e trânsito. Os guias, o Falar e a sua conta seguem funcionando.', "We couldn't load weather, sea and traffic. Guides, Speak and your account still work."],
+  'Probar de nuevo': ['Tentar de novo', 'Try again'],
+  'Datos de tránsito de {h}: pueden no reflejar el momento.': ['Dados de trânsito de {h}: podem não refletir o momento.', 'Traffic data from {h}: it may not reflect right now.'],
+  'Última lectura': ['Última leitura', 'Last reading'], 'ayer': ['ontem', 'yesterday'],
+  'Mapa no disponible sin conexión': ['Mapa indisponível sem conexão', 'Map unavailable offline'],
+  'Usá Ctrl + rueda del mouse para hacer zoom en el mapa': ['Use Ctrl + roda do mouse para dar zoom no mapa', 'Use Ctrl + scroll to zoom the map'],
+  'Usá ⌘ + rueda del mouse para hacer zoom en el mapa': ['Use ⌘ + roda do mouse para dar zoom no mapa', 'Use ⌘ + scroll to zoom the map'],
+  'Usá dos dedos para mover el mapa': ['Use dois dedos para mover o mapa', 'Use two fingers to move the map'],
+  'Puentes': ['Pontes', 'Bridges'], 'Acceso al Centro de Biguaçu': ['Acesso ao Centro de Biguaçu', 'Biguaçu downtown access'],
+  'Acceso a Pinheira': ['Acesso à Pinheira', 'Pinheira access road'], 'Acceso a Guarda do Embaú': ['Acesso à Guarda do Embaú', 'Guarda do Embaú access road'], 'Vía Expresa (BR-282)': ['Via Expressa (BR-282)', 'Expressway (BR-282)'],
+
+  // tutorial
+  'Paso {n} de {t}': ['Passo {n} de {t}', 'Step {n} of {t}'], 'Cerrar el tutorial': ['Fechar o tutorial', 'Close the tutorial'],
+  'Saltar': ['Pular', 'Skip'], 'Atrás': ['Voltar', 'Back'], 'Siguiente': ['Próximo', 'Next'], 'Empezar': ['Começar', 'Get started'],
+  'No mostrar de nuevo': ['Não mostrar de novo', "Don't show again"], 'Ver ahora': ['Ver agora', 'See it now'],
+  'Tocá y la app cruza clima, mar, tránsito y gente para recomendarte la mejor playa para este momento.': ['Toque e o app cruza clima, mar, trânsito e movimento para recomendar a melhor praia para este momento.', 'Tap and the app combines weather, sea, traffic and crowds to suggest the best beach right now.'],
+  'Tránsito en vivo': ['Trânsito ao vivo', 'Live traffic'],
+  'Rutas, avenidas y caminos a las playas con el tiempo de ahora. Mirá antes de salir y evitá la fila.': ['Rodovias, avenidas e acessos às praias com o tempo de agora. Olhe antes de sair e fuja da fila.', 'Highways, avenues and beach roads with travel times right now. Check before you leave and skip the line.'],
+  'Cuánta gente hay, cómo está el mar y qué te conviene en cada playa. Contá cómo está y ayudás a otros.': ['Quanta gente tem, como está o mar e o que vale a pena em cada praia. Conte como está e ajude outras pessoas.', 'How crowded it is, how the sea looks and what suits you at each beach. Tell us how it is and help others.'],
+  'Lluvia por hora, UV, viento, olas y mareas, en el horario de Florianópolis.': ['Chuva por hora, UV, vento, ondas e marés, no horário de Florianópolis.', 'Hourly rain, UV, wind, waves and tides, in Florianópolis time.'],
+  'Frases listas para el restaurante, la playa y una emergencia, con el audio en portugués.': ['Frases prontas para o restaurante, a praia e uma emergência, com o áudio em português.', 'Ready-made phrases for restaurants, the beach and emergencies, with audio in Portuguese.'],
+  'Alertas oficiales y avisos de lluvia, UV y tránsito. Activalos en el celular para recibirlos aunque la app esté cerrada.': ['Alertas oficiais e avisos de chuva, UV e trânsito. Ative no celular para receber mesmo com o app fechado.', 'Official alerts and rain, UV and traffic notices. Turn them on to get them even when the app is closed.'],
+  'Instalala en tu celular': ['Instale no seu celular', 'Install it on your phone'],
+  'Agregala a la pantalla de inicio: abre como una app y funciona incluso sin señal.': ['Adicione à tela de início: abre como um app e funciona até sem sinal.', 'Add it to your home screen: it opens like an app and works even without signal.'],
+
+  // loja
+  'Guías para usar en el viaje, en tu idioma y sin internet. Se pagan una sola vez y quedan en tu cuenta.': ['Guias para usar na viagem, no seu idioma e sem internet. Você paga uma vez só e eles ficam na sua conta.', 'Guides to use on your trip, in your language and offline. Pay once and they stay in your account.'],
+  'Para comprar, aceptá los términos.': ['Para comprar, aceite os termos.', 'To buy, please accept the terms.'],
+  'Muy pronto': ['Em breve', 'Coming soon'],
+  'La venta de las guías abre en breve.': ['A venda dos guias abre logo.', 'Guide sales open shortly.'],
+  'Acepto los {a}Términos{b} de la compra.': ['Aceito os {a}Termos{b} da compra.', 'I accept the purchase {a}Terms{b}.'],
+  'Pase sin vencimiento': ['Passe sem vencimento', 'Pass with no end date'],
+  'Acceso concedido por el equipo de SC Explorer, sin fecha de vencimiento.': ['Acesso concedido pela equipe do SC Explorer, sem data de vencimento.', 'Access granted by the SC Explorer team, with no end date.'],
+  'Comprar': ['Comprar', 'Buy'], 'Abrir': ['Abrir', 'Open'], 'Bloqueada': ['Bloqueado', 'Locked'], 'Próximamente': ['Em breve', 'Coming soon'],
+  'Ver las 8 guías': ['Ver os 8 guias', 'See all 8 guides'], 'Ver todas las guías': ['Ver todos os guias', 'See all guides'], 'Ver ficha': ['Ver ficha', 'Details'],
+  'No encontramos esta guía.': ['Não encontramos este guia.', "We couldn't find this guide."],
+  'También te puede servir': ['Também pode ser útil', 'You may also like'],
+  'Novedades, guías nuevas y Floripa en vivo en Instagram.': ['Novidades, guias novos e Floripa ao vivo no Instagram.', 'News, new guides and Floripa live on Instagram.'],
+  'El pago se hace en una página segura de Stripe. La guía se abre acá y también te llega por e-mail.': ['O pagamento é feito numa página segura do Stripe. O guia abre aqui e também chega por e-mail.', 'Payment happens on a secure Stripe page. The guide opens here and is also e-mailed to you.'],
+  'Archivo HTML: se abre en el navegador, en cualquier celular o computadora, y funciona sin internet.': ['Arquivo HTML: abre no navegador, em qualquer celular ou computador, e funciona sem internet.', 'HTML file: opens in the browser on any phone or computer, and works offline.'],
+  '¡Gracias! Estamos confirmando tu compra. En unos segundos se abre acá.': ['Obrigado! Estamos confirmando sua compra. Em alguns segundos ela abre aqui.', "Thanks! We're confirming your purchase. It will open here in a few seconds."],
+  '¡Listo! La guía ya es tuya.': ['Pronto! O guia já é seu.', 'Done! The guide is yours.'],
+  'No pudimos abrir el pago ahora. Probá de nuevo en unos minutos.': ['Não conseguimos abrir o pagamento agora. Tente de novo em alguns minutos.', "We couldn't open the payment page. Try again in a few minutes."],
+  'Abriendo tu guía…': ['Abrindo seu guia…', 'Opening your guide…'], 'Descargar': ['Baixar', 'Download'],
+  'Esta guía todavía no está en tu cuenta.': ['Este guia ainda não está na sua conta.', "This guide isn't in your account yet."],
+  'Esta guía se está terminando. Te avisamos por e-mail cuando esté lista.': ['Este guia está sendo finalizado. Avisamos por e-mail quando estiver pronto.', "This guide is being finished. We'll e-mail you when it's ready."],
+  'No pudimos abrir la guía ahora. Probá de nuevo en unos minutos.': ['Não conseguimos abrir o guia agora. Tente de novo em alguns minutos.', "We couldn't open the guide right now. Try again in a few minutes."],
+};

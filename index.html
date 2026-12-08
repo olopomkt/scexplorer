@@ -31,12 +31,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600;700&display=swap">
-  <script>
-    // Tema antes do primeiro desenho (evita o piscar de cor).
-    try { var t = JSON.parse(localStorage.getItem('sce-tema') || 'null'); var q = new URLSearchParams(location.search).get('tema');
-      if (q === 'claro' || q === 'escuro') t = q;
-      if (t === 'claro' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) {}
-  </script>
+  <script src="/tema.js"></script><!-- tema antes do 1º desenho; arquivo próprio por causa da CSP (sem script inline) -->
 </head>
 <body>
   <div id="app" class="app"></div>

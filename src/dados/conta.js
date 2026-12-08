@@ -9,10 +9,19 @@ import { nomeAparelho } from './plataforma.js';
 
 const SB_URL = (typeof __SB_URL__ !== 'undefined' ? __SB_URL__ : '').replace(/\/$/, '');
 const SB_PUB = typeof __SB_PUB__ !== 'undefined' ? __SB_PUB__ : '';
-export const EXIGIR_PASSE = typeof __EXIGIR_PASSE__ !== 'undefined' && __EXIGIR_PASSE__ === true;
+// Trava LIGADA por padrão (vite.config.js): só um build com VITE_EXIGIR_PASSE=0 abre o app sem conta.
+export const EXIGIR_PASSE = typeof __EXIGIR_PASSE__ === 'undefined' || __EXIGIR_PASSE__ !== false;
 export const contaDisponivel = () => !!(SB_URL && SB_PUB);
 
+// Conta exclusiva do dono: digitar só "admin" no campo de e-mail entra com este endereço (o domínio não recebe
+// e-mail; a senha provisória fica num arquivo local do dono, ver scripts/criar-admin.mjs).
+export const EMAIL_ADMIN = 'admin@scexplorer.online';
+export const emailDeLogin = (s) => { const e = String(s || '').trim().toLowerCase(); return e === 'admin' ? EMAIL_ADMIN : e; };
+// Papel admin vem de app_metadata (só a chave secreta grava): acesso total, sem passe e sem limite de aparelhos.
+export const ehAdmin = (u = conta.usuario) => u?.app_metadata?.role === 'admin';
+
 const CHAVE_SESSAO = 'sce-sessao', CHAVE_LEMBRAR = 'sce-lembrar', CHAVE_APARELHO = 'sce-aparelho';
+const CHAVE_PASSE = 'sce-passe', CHAVE_ESTADO = 'sce-estado';
 const LANDING = 'https://www.scexplorer.online';
 const CAMINHO = { es: '/', pt: '/pt/', en: '/en/' };
 export const urlCompra = () => `${LANDING}${CAMINHO[prefs.idioma] || '/'}#precios`;
@@ -46,6 +55,7 @@ export const conta = {
   trocarSenha: false,   // senha provisória: tela "Creá tu contraseña" antes de tudo
   passe: { estado: 'nenhum' }, // ativo | futuro | vencido | nenhum | indisponivel
   aparelho: { estado: 'ok' },  // ok | limite (com lista) | indisponivel
+  produtos: null,       // guias premium liberados (ids) · null = ainda não se sabe
   mensagem: null,       // motivo da última saída forçada (revogado, vencida)
 };
 const emitir = () => window.dispatchEvent(new CustomEvent('sce-conta'));
@@ -68,15 +78,18 @@ export async function cliente() {
 let ultimoToken = null;
 async function aoMudar(ev, sessao) {
   if (ev === 'PASSWORD_RECOVERY') { await aplicarSessao(sessao, { recuperacao: true }); window.dispatchEvent(new CustomEvent('sce-ir', { detail: '/nueva-clave' })); return; }
-  if (ev === 'SIGNED_OUT') { limparEstado(); emitir(); return; }
+  if (ev === 'SIGNED_OUT') { limparEstado(); apagarCopias(); window.dispatchEvent(new CustomEvent('sce-saiu')); emitir(); return; }
   if (ev === 'TOKEN_REFRESHED' || ev === 'USER_UPDATED') { conta.usuario = sessao?.user || conta.usuario; ultimoToken = sessao?.access_token || null; emitir(); }
 }
 
 function limparEstado() {
-  conta.usuario = null; conta.trocarSenha = false; conta.recuperando = false; conta.passe = { estado: 'nenhum' }; conta.aparelho = { estado: 'ok' }; ultimoToken = null;
+  conta.usuario = null; conta.trocarSenha = false; conta.recuperando = false; conta.passe = { estado: 'nenhum' }; conta.aparelho = { estado: 'ok' }; conta.produtos = null; ultimoToken = null;
 }
+// Ao sair: nada do app fica no aparelho para quem não tem sessão (última cópia do estado e o passe guardado).
+function apagarCopias() { for (const k of [CHAVE_PASSE, CHAVE_ESTADO]) { try { LS?.removeItem(k); } catch { /* */ } } }
 
-const provisoriaVencida = (u) => !!u?.app_metadata?.trocar_senha && !!u.app_metadata.senha_provisoria_expira && new Date(u.app_metadata.senha_provisoria_expira) < new Date();
+// Admin não tem a regra dos 7 dias da senha provisória (a troca continua obrigatória no 1º login).
+const provisoriaVencida = (u) => !ehAdmin(u) && !!u?.app_metadata?.trocar_senha && !!u.app_metadata.senha_provisoria_expira && new Date(u.app_metadata.senha_provisoria_expira) < new Date();
 
 // recuperacao = veio do link "crear contraseña nueva": a provisória vencida não barra (é justamente o caminho dela)
 async function aplicarSessao(sessao, { recuperacao = false } = {}) {
@@ -86,7 +99,7 @@ async function aplicarSessao(sessao, { recuperacao = false } = {}) {
   if (recuperacao) conta.recuperando = true;
   if (!conta.recuperando && provisoriaVencida(conta.usuario)) { await sair({ motivo: 'vencida' }); return; }
   conta.trocarSenha = !!conta.usuario.app_metadata?.trocar_senha;
-  await Promise.all([registrarAparelho(), carregarPasse()]);
+  await Promise.all([registrarAparelho(), carregarPasse(), carregarProdutos()]);
   sincronizarIdiomaConta();
   conta.pronta = true;
   emitir();
@@ -96,7 +109,7 @@ async function aplicarSessao(sessao, { recuperacao = false } = {}) {
 export async function iniciarConta() {
   if (!contaDisponivel()) { conta.pronta = true; conta.passe = { estado: 'indisponivel' }; emitir(); return; }
   const doEmail = /access_token=|error_description=|type=recovery/.test(location.hash);
-  if (!temSessaoGuardada() && !doEmail) { conta.pronta = true; emitir(); return; }
+  if (!temSessaoGuardada() && !doEmail) { apagarCopias(); conta.pronta = true; emitir(); return; }
   try {
     const c = await cliente();
     const { data } = await c.auth.getSession();
@@ -107,7 +120,7 @@ export async function iniciarConta() {
 export async function conferirConta() {
   if (!sb || !conta.usuario) return;
   await registrarAparelho();
-  await carregarPasse();
+  await Promise.all([carregarPasse(), carregarProdutos()]);
   emitir();
 }
 
@@ -138,11 +151,12 @@ export async function entrar(email, senha, lembrarEu) {
   definirLembrar(lembrarEu);
   try {
     const c = await cliente();
-    const { data, error } = await c.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: senha });
+    const { data, error } = await c.auth.signInWithPassword({ email: emailDeLogin(email), password: senha });
     if (error) return { erro: textoErro(error), codigo: error.code };
     if (provisoriaVencida(data.user)) { await c.auth.signOut({ scope: 'local' }).catch(() => {}); limparEstado(); emitir(); return { erro: 'Tu contraseña provisoria venció. Pedí una nueva y te la mandamos por e-mail.', codigo: 'provisoria_vencida' }; }
     senhaDoLogin = senha;
     conta.mensagem = null;
+    try { sessionStorage.setItem('sce-acabou-de-entrar', '1'); } catch { /* */ } // tutorial na 1ª abertura depois do login
     await aplicarSessao(data.session);
     return { ok: true };
   } catch (e) { return { erro: textoErro(e) }; }
@@ -156,7 +170,9 @@ export async function sair({ motivo = null, todos = false } = {}) {
     await c.auth.signOut({ scope: 'local' }).catch(() => {});
   } catch { /* sem rede: a sessão local some mesmo assim */ }
   armazem.removeItem(CHAVE_SESSAO);
+  apagarCopias();
   senhaDoLogin = null;
+  window.dispatchEvent(new CustomEvent('sce-saiu'));
   limparEstado(); conta.pronta = true; emitir();
 }
 
@@ -195,14 +211,35 @@ export function resumirPasse(lista, agora = Date.now()) {
   if (lista.length) return { estado: 'vencido', ...lista[lista.length - 1] };
   return { estado: 'nenhum' };
 }
+// Passe guardado no aparelho (por conta): sem sinal, quem já entrou segue usando até o fim do passe.
+function passeGuardado() {
+  try {
+    const g = JSON.parse(LS?.getItem(CHAVE_PASSE) || 'null');
+    return g && g.uid === conta.usuario?.id && Array.isArray(g.lista) ? g.lista : null;
+  } catch { return null; }
+}
 export async function carregarPasse() {
   if (!sb || !conta.usuario) { conta.passe = { estado: 'nenhum' }; return; }
   const { data, error } = await sb.rpc('meu_passe');
-  if (error) { if (semFuncao(error)) conta.passe = { estado: 'indisponivel' }; return; } // sem rede: mantém o último
+  if (error) {
+    if (semFuncao(error)) { conta.passe = { estado: 'indisponivel' }; return; }
+    const g = passeGuardado(); // sem rede: usa a última resposta do servidor desta conta
+    if (g) conta.passe = resumirPasse(g);
+    return;
+  }
   conta.passe = resumirPasse(data || []);
+  try { LS?.setItem(CHAVE_PASSE, JSON.stringify({ uid: conta.usuario.id, lista: data || [] })); } catch { /* */ }
 }
-// O app só fica bloqueado quando o dono ligar VITE_EXIGIR_PASSE=1 (padrão: desligado).
-export const temAcesso = () => conta.passe.estado === 'ativo';
+// Guias premium liberados (migration 007). Sem a função no banco: lista vazia (a loja mostra tudo bloqueado).
+export async function carregarProdutos() {
+  if (!sb || !conta.usuario) { conta.produtos = null; return; }
+  const { data, error } = await sb.rpc('meus_produtos');
+  if (error) { if (semFuncao(error)) conta.produtos = []; return; }
+  conta.produtos = Array.isArray(data) ? data : [];
+}
+export const temProduto = (id) => ehAdmin() || !!conta.produtos?.includes(id);
+// Trava do app: login + passe ativo, ou papel admin. Sem a migration 005 (passe indisponível) ninguém além do admin passa.
+export const temAcesso = () => !!conta.usuario && (ehAdmin() || conta.passe.estado === 'ativo');
 
 // ───────────── senha e e-mail ─────────────
 export async function tokenAtual() {

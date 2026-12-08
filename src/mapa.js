@@ -45,7 +45,12 @@ export function montarMapa(raiz, ctx) {
   if (!el) return;
   const cfg = pedidos.get(el.dataset.mapa);
   if (!cfg) return;
-  const ir = () => carregarMotor().then((m) => m.montar(el, cfg, ctx)).catch((e) => { el.classList.add('sem-gl'); if (import.meta.env.DEV) console.warn('[mapa]', e); });
+  const ir = () => carregarMotor().then((m) => m.montar(el, cfg, ctx)).catch((e) => {
+    el.classList.add('sem-gl');
+    // sem sinal e sem o motor guardado: o pôster fica, com o aviso (antes caía no pôster calado)
+    if (!navigator.onLine && !el.querySelector('.mapa-off')) el.insertAdjacentHTML('beforeend', `<p class="mapa-off" role="status">${t('Mapa no disponible sin conexión')}</p>`);
+    if (import.meta.env.DEV) console.warn('[mapa]', e);
+  });
   if (cfg.modo !== 'mini' || motor) { ir(); return; }
   // card do painel: só baixa o motor quando o card aparece e o navegador está livre
   const io = new IntersectionObserver((es) => {

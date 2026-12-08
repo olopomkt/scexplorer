@@ -1,5 +1,6 @@
 // Service worker do SC Explorer: o app abre sem sinal com a última versão guardada.
-// Páginas: rede primeiro (cai no cache sem sinal). Arquivos do app e imagens: cache primeiro.
+// Páginas: rede primeiro com prazo de 3 s (cai no cache sem sinal ou com sinal fraco). Arquivos do app com hash
+// e ícones: cache primeiro. /geo e /img: cache e atualização por trás (stale-while-revalidate).
 // Dados (Supabase) e /api não passam por aqui: o app guarda a última cópia boa no próprio aparelho.
 // Mapa: tiles vetoriais e fontes do OpenFreeMap num cache próprio (os tiles têm versão na URL, então nunca
 // ficam velhos); o índice do mapa (/planet, sem versão) vem da rede e cai no cache sem sinal.
@@ -12,7 +13,12 @@ const VERSAO = 'sce-v4'; // imagens, ícones, geo e a página inicial (sobrevive
 const ASSETS = `sce-assets-${BUILD}`; // JS e CSS com hash: um cache por build, o velho é apagado ao ativar
 const MAPA = 'sce-mapa-v1';
 const TETO_MAPA = 600; // ~15 MB: a Ilha inteira até o zoom de bairro
-const BASE = ['/', '/manifest.webmanifest', '/icones/icone-192.png', '/img/mapa-base-escuro.webp', '/img/mapa-base-claro.webp', '/geo/praias.json'];
+const BASE = ['/', '/tema.js', '/manifest.webmanifest', '/icones/icone-192.png', '/img/mapa-base-escuro.webp', '/img/mapa-base-claro.webp', '/geo/praias.json'];
+// Chunk do motor do mapa (MapLibre: JS + CSS com hash). O build troca o marcador pela lista (vite.config.js,
+// plugin sce-sw-build); sem ele o mapa não abria offline. Em dev o marcador fica e a lista é vazia.
+const PRECACHE = '__PRECACHE__';
+const MOTOR = Array.isArray(PRECACHE) ? PRECACHE : [];
+const PRAZO_REDE_MS = 3000; // navegação: sinal fraco → depois de 3 s abre a cópia guardada
 
 async function guardarMapa(req, r) {
   const c = await caches.open(MAPA);
@@ -22,7 +28,11 @@ async function guardarMapa(req, r) {
 }
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(BASE)).then(() => { if (!self.registration.active) return self.skipWaiting(); }));
+  e.waitUntil(Promise.all([
+    caches.open(VERSAO).then((c) => c.addAll(BASE)),
+    // o motor é tolerante: um arquivo que falhe não impede a instalação (ele desce na 1ª tela de mapa com sinal)
+    caches.open(ASSETS).then((c) => Promise.all(MOTOR.map((u) => c.add(u).catch(() => {})))),
+  ]).then(() => { if (!self.registration.active) return self.skipWaiting(); }));
 });
 self.addEventListener('message', (e) => { if (e.data?.tipo === 'atualizar') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
@@ -45,11 +55,31 @@ self.addEventListener('fetch', (e) => {
   if (!mesmo && !fonte) return;
   if (mesmo && url.pathname.startsWith('/api/')) return; // nunca cachear a API
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then((r) => { if (r.ok) { const c = r.clone(); caches.open(VERSAO).then((k) => k.put('/', c)); } return r; }).catch(() => caches.match('/')));
+    // rede primeiro, mas com prazo: sem resposta em 3 s (ou erro 5xx) abre a cópia guardada; só guarda resposta ok
+    e.respondWith((async () => {
+      const rede = fetch(req).then((r) => { if (r.ok) { const c = r.clone(); caches.open(VERSAO).then((k) => k.put('/', c)); } return r; });
+      rede.catch(() => {});
+      const guardada = await caches.match('/');
+      if (!guardada) return rede;
+      const prazo = new Promise((ok) => setTimeout(() => ok(null), PRAZO_REDE_MS));
+      try { const r = await Promise.race([rede, prazo]); if (r && r.status < 500) return r; } catch { /* sem rede */ }
+      return guardada;
+    })());
+    return;
+  }
+  // geo e imagens (sem hash no nome): responde do cache e atualiza por trás (stale-while-revalidate),
+  // assim uma correção chega na visita seguinte sem precisar trocar VERSAO à mão
+  if (mesmo && (url.pathname.startsWith('/geo/') || url.pathname.startsWith('/img/') || url.pathname === '/tema.js')) {
+    e.respondWith(caches.open(VERSAO).then(async (k) => {
+      const hit = await k.match(req);
+      const rede = fetch(req).then((r) => { if (r.ok) k.put(req, r.clone()); return r; }).catch(() => null);
+      if (hit) { e.waitUntil(rede); return hit; }
+      return (await rede) || Response.error();
+    }));
     return;
   }
   const cache = url.pathname.startsWith('/assets/') ? ASSETS : VERSAO;
-  if (fonte || url.pathname.startsWith('/assets/') || url.pathname.startsWith('/img/') || url.pathname.startsWith('/icones/') || url.pathname.startsWith('/geo/')) {
+  if (fonte || url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icones/')) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => { if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(cache).then((k) => k.put(req, c)); } return r; })));
   }
 });

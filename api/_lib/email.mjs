@@ -4,6 +4,8 @@
 // Sem RESEND_API_KEY o envio não acontece (devolve { ok: false, motivo: 'sem-chave' }); nada de chave no código.
 
 export const REMETENTE = 'SC Explorer <hola@scexplorer.online>';
+// Caixa que RECEBE (Resend Inboxes, MX no ar desde 07/12): destino do suporte e reply-to padrão dos e-mails do app.
+export const SUPORTE = 'soporte@scexplorer.online';
 export const APP_URL = 'https://app.scexplorer.online';
 
 export const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -81,7 +83,7 @@ export function casca({ lang = 'es', titulo = 'SC Explorer', preheader = '', con
 }
 
 // Envio pelo Resend (https://resend.com/docs/api-reference/emails/send-email). Nunca lança: devolve o resultado.
-export async function enviarEmail({ para, assunto, html, texto, responderPara }, E = process.env) {
+export async function enviarEmail({ para, assunto, html, texto, responderPara = SUPORTE }, E = process.env) {
   const chave = (E.RESEND_API_KEY || '').trim();
   if (!chave) return { ok: false, motivo: 'sem-chave' };
   try {

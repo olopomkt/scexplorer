@@ -21,12 +21,16 @@ export const filtrarVias = (l, cid) => l.filter((v) => cid === 'todas' || (cid =
 
 export const placa = (via) => /\b(BR|SC)-\d{3}\b/.exec(via || '')?.[0] || null;
 
+export const VELHO_MIN = 120;
 export function vias(estado) {
   const trechos = (estado?.transito?.trechos || []).map((x) => ({
     ...x, fonte: 'trecho', cidade: CIDADE_TRECHO[x.id] || 'floripa', ref: placa(x.via),
     rodovia: !AVENIDA_TRECHO.has(x.id), praia: PRAIA_TRECHO.has(x.id), lentos: [], sentido: 'fixo',
   }));
-  const corr = (estado?.corredores?.vias || []).map((x) => ({ ...x, fonte: 'corredor', ref: placa(x.via) }));
+  // corredor lido há mais de 120 min não entra: a via volta a ser mostrada pelo trecho do Flow (auditoria P0-2)
+  const agora = Date.now();
+  const corr = (estado?.corredores?.vias || []).filter((x) => !x.lido_em || agora - Date.parse(x.lido_em) <= VELHO_MIN * 6e4)
+    .map((x) => ({ ...x, fonte: 'corredor', ref: placa(x.via) }));
   const temCorr = new Set(corr.map((x) => x.id));
   return [...trechos.filter((x) => !temCorr.has(TRECHO_COBERTO[x.id])), ...corr];
 }

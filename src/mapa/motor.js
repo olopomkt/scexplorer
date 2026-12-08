@@ -221,7 +221,7 @@ function popVia(f, lngLat) {
   const num2 = tr.fonte === 'corredor'
     ? `<b>${tr.min}</b> min <i>·</i> ${t('libre')} ${tr.livre_min} min${tr.lentos?.length ? ` <i>·</i> ${tr.lentos.length === 1 ? t('1 punto lento') : t('{n} puntos lentos', { n: tr.lentos.length })}` : ''}`
     : `<b>${tr.vel ?? '–'}</b> km/h <i>·</i> ${t('libre')} ${tr.vel_livre ?? '–'} km/h${tr.atraso_min ? ` <i>·</i> +${tr.atraso_min} min` : ''}`;
-  const html = `<div class="pop-via"><span class="pop-cab"><b>${esc(tr.via)}</b><span class="tag ${cls}">${t(rot)}</span></span>
+  const html = `<div class="pop-via"><span class="pop-cab"><b>${esc(tn(tr.via))}</b><span class="tag ${cls}">${t(rot)}</span></span>
       <small>${[onde, `${num(tr.km)} km`].filter(Boolean).join(' · ')}</small>
       <span class="pop-num">${num2}</span></div>`;
   abrirPop(lngLat, html);
@@ -243,7 +243,12 @@ function criar(el) {
     bounds: ILHA, fitBoundsOptions: { padding: 20 }, maxBounds: LIMITE, minZoom: 7.8, maxZoom: 17.5,
     attributionControl: false, trackResize: false, renderWorldCopies: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
     pixelRatio: Math.min(devicePixelRatio || 1, 2), fadeDuration: 180, maxTileCacheSize: 160, refreshExpiredTiles: false,
-    locale: { 'AttributionControl.ToggleAttribution': t('Créditos del mapa') },
+    locale: {
+      'AttributionControl.ToggleAttribution': t('Créditos del mapa'),
+      'CooperativeGesturesHandler.WindowsHelpText': t('Usá Ctrl + rueda del mouse para hacer zoom en el mapa'),
+      'CooperativeGesturesHandler.MacHelpText': t('Usá ⌘ + rueda del mouse para hacer zoom en el mapa'),
+      'CooperativeGesturesHandler.MobileHelpText': t('Usá dos dedos para mover el mapa'),
+    },
   });
   if (import.meta.env.DEV) window.__mapa = mapa;
   mapa.touchZoomRotate.disableRotation();

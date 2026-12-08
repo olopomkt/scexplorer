@@ -1,6 +1,7 @@
 // De onde vem o estado: 1) Supabase (o coletor grava a cada 12 min) · 2) em desenvolvimento, o
 // arquivo do coletor local · 3) a última cópia boa guardada no aparelho (sem sinal) · 4) dados de
-// exemplo (modo demo), sempre marcados na tela como exemplo.
+// exemplo SÓ com ?demo ou em desenvolvimento. Em produção, sem nada disso devolve null e o app mostra
+// "Sin datos en vivo ahora" (nunca dado inventado: auditoria P1-2).
 import { estadoDemo } from './demo.js';
 
 const CHAVE = 'sce-estado';
@@ -29,7 +30,7 @@ export async function carregarEstado() {
     }
     try { const c = JSON.parse(localStorage.getItem(CHAVE) || 'null'); if (c?.clima) return { ...c, offline: true }; } catch { /* nada guardado */ }
   }
-  return estadoDemo();
+  return forcarDemo || import.meta.env.DEV ? estadoDemo() : null;
 }
 
 // Minutos desde a última coleta (para avisar quando o dado estiver velho).

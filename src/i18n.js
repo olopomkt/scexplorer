@@ -45,6 +45,14 @@ export function hora(v) {
   if (prefs.idioma !== 'en') return `${String(h).padStart(2, '0')}:${mm}`;
   return `${h % 12 || 12}:${mm} ${h < 12 ? 'am' : 'pm'}`;
 }
+// Hora com o dia quando não é de hoje (dado velho nunca parece de agora): "14:30" · "ayer 14:30" · "5 dic 14:30".
+export function horaData(iso) {
+  if (!iso) return '–';
+  const d = partesSP(new Date(iso)), hoje = partesSP();
+  if (d.data === hoje.data) return hora(iso);
+  const ontem = partesSP(new Date(Date.now() - 864e5));
+  return `${d.data === ontem.data ? t('ayer') : dataCurta(d.data)} ${hora(iso)}`;
+}
 // Relógio de teste (só em desenvolvimento): ?agora=2026-12-20T14:00:00-03:00
 const AGORA_TESTE = import.meta.env.DEV ? new URLSearchParams(location.search).get('agora') : null;
 // Hora e data no fuso de Florianópolis, qualquer que seja o fuso do aparelho.

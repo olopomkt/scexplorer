@@ -1,6 +1,6 @@
 // Guias práticos: SOS, dinheiro (câmbio ao vivo) e o guia (multidão, dirigir, transporte, mar seguro, frases com áudio).
 // Conteúdo de src/conteudo/guias.js (pesquisa com fonte; CONFERIDO=false até o dono revisar).
-import { t, tx, num, hora } from '../i18n.js';
+import { t, tx, num, hora, horaData } from '../i18n.js';
 import { prefs } from '../prefs.js';
 import { ic, cab, chips, esc, link } from '../ui.js';
 import { EMERGENCIA, MAR_SEGURO, MOTORISTA, DINHEIRO, PRECOS, TRANSPORTE, FRASES, MULTIDAO, CONFERIDO } from '../conteudo/guias.js';
@@ -34,7 +34,8 @@ export const sos = {
   depois(raiz, ctx) {
     raiz.querySelector('[data-perto]')?.addEventListener('click', (ev) => {
       const b = ev.currentTarget;
-      if (!navigator.geolocation) return;
+      b.setAttribute('aria-live', 'polite');
+      if (!navigator.geolocation) { b.textContent = t('No pudimos ver tu ubicación. Revisá el permiso del navegador.'); return; }
       b.disabled = true;
       navigator.geolocation.getCurrentPosition((p) => { ctx.ui.pos = { lat: p.coords.latitude, lon: p.coords.longitude }; b.dispatchEvent(new CustomEvent('sce-render', { bubbles: true })); },
         () => { b.disabled = false; b.textContent = t('No pudimos ver tu ubicación. Revisá el permiso del navegador.'); }, { timeout: 8000, maximumAge: 300000 });
@@ -56,7 +57,7 @@ export const dinheiro = {
     return `${cab(t('Dinero y cambio'))}
       ${chips('moeda', Object.entries(MOEDAS).map(([k, [c]]) => [k, c]), moeda)}
       ${taxa ? `<div class="conv vidro" data-taxa="${taxa}" data-cod="${cod}">
-        <div class="det-cab"><b>${t('Conversor')}</b><small>${cb.fonte === 'demo' ? t('Datos de ejemplo') : `${t('Cotización')} ${hora(cb.cotado_em ? cb.cotado_em.replace(' ', 'T') + '-03:00' : cb.lido_em)}`}</small></div>
+        <div class="det-cab"><b>${t('Conversor')}</b><small>${cb.fonte === 'demo' ? t('Datos de ejemplo') : `${t('Cotización')} ${horaData(cb.cotado_em ? (/T/.test(cb.cotado_em) ? cb.cotado_em : cb.cotado_em.replace(' ', 'T') + '-03:00') : cb.lido_em)}${cb.fonte && cb.fonte !== 'AwesomeAPI' ? ` · ${esc(cb.fonte)}` : ''}`}</small></div>
         <label class="conv-l"><span>R$</span><input type="number" inputmode="decimal" min="0" step="any" value="100" data-conv="brl" aria-label="${t('Reales')}"></label>
         <div class="conv-seta">${ic('atualizar')}</div>
         <label class="conv-l"><span>${cod}</span><input type="number" inputmode="decimal" min="0" step="any" value="${Math.round(100 / taxa)}" data-conv="x" aria-label="${esc(t(MOEDAS[moeda][1]))}"></label>
@@ -90,7 +91,7 @@ export const guia = {
     const fala = 'speechSynthesis' in window;
     const corpo = sec === 'frases'
       ? `${ctaHablar()}<p class="nota-m">${ic('info')}${fala ? t('Tocá el parlante para escuchar la frase en portugués.') : t('Mostrale la frase en portugués a quien te atienda.')}</p>
-        <div class="card-lista vidro">${FRASES.map((f) => `<div class="frase"><div><b>${esc(f.pt)}</b><small>${esc(prefs.idioma === 'en' ? f.en : f.es)}</small></div>${fala ? `<button type="button" class="btn-c vidro" data-falar="${esc(f.pt)}" aria-label="${t('Escuchar')}">${ic('som')}</button>` : ''}</div>`).join('')}</div>`
+        <div class="card-lista vidro">${FRASES.map((f) => `<div class="frase"><div><b>${esc(f.pt)}</b>${prefs.idioma === 'pt' ? '' : `<small>${esc(f[prefs.idioma] || f.es)}</small>`}</div>${fala ? `<button type="button" class="btn-c vidro" data-falar="${esc(f.pt)}" aria-label="${t('Escuchar')}">${ic('som')}</button>` : ''}</div>`).join('')}</div>`
       : sec === 'transporte' ? `${link('/colectivo', `<span class="q">${ic('onibus')}</span><div><b>${t('Colectivo: cómo llegar a cada playa')}</b><small>${t('Líneas, terminales, tarifa y buses a Palhoça, São José, Biguaçu y Gob. Celso Ramos.')}</small></div>${ic('seta', 'seta')}`, 'dec-cta vidro')}
         <div class="card-lista vidro">${TRANSPORTE.map((x) => `<div class="g-item"><b>${esc(tx(x.titulo))}</b><p>${esc(tx(x.texto))}</p>${fonte(x.fonte)}</div>`).join('')}</div>`
       : `<div class="card-lista vidro">${(lista || []).map((x) => `<div class="g-item">${x.cor ? `<i class="band ${esc(x.cor)}"></i>` : ''}<b>${esc(tx(x.titulo))}</b><p>${esc(tx(x.texto))}</p>${fonte(x.fonte)}</div>`).join('')}</div>

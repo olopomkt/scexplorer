@@ -1,7 +1,8 @@
 // "¿Cómo está ahí?": recebe o relato de quem está na praia (só opções fechadas) e devolve o resumo das últimas 3 h.
 // Limites: 1 relato por praia a cada 20 min e no máximo 8 por hora por visitante.
 import { PRAIAS } from '../src/conteudo/lugares.js';
-import { resposta, supabase, quem, origemOk, resumirRelatos as resumir } from './_lib/base.mjs';
+// O limite usa o hash do IP + dia (quemIp), sem o navegador: trocar o User-Agent não zera a contagem.
+import { resposta, supabase, quemIp, origemOk, resumirRelatos as resumir } from './_lib/base.mjs';
 
 const IDS = new Set(PRAIAS.map((p) => p.id));
 const VALORES = { lotacao: ['baixa', 'media', 'alta'], mar: ['calmo', 'mexido', 'agitado'] };
@@ -15,7 +16,7 @@ export async function POST(req) {
   try { b = await req.json(); } catch { return resposta(400, { erro: 'json' }); }
   const praia = String(b?.praia || '');
   if (!IDS.has(praia)) return resposta(400, { erro: 'praia' });
-  const reg = { praia, quem: quem(req) };
+  const reg = { praia, quem: quemIp(req) };
   for (const [k, ok] of Object.entries(VALORES)) if (b[k] != null) { if (!ok.includes(b[k])) return resposta(400, { erro: k }); reg[k] = b[k]; }
   if (b.aguaviva != null) reg.aguaviva = !!b.aguaviva;
   if (!reg.lotacao && !reg.mar && reg.aguaviva == null) return resposta(400, { erro: 'vazio' });

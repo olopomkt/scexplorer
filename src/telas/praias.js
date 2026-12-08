@@ -43,7 +43,7 @@ function blocoRelato(e, p) {
     <div class="rel-g"><small>${t('Gente')}</small>${bt('lotacao', 'baixa', 'Vacía')}${bt('lotacao', 'media', 'Normal')}${bt('lotacao', 'alta', 'Llena')}</div>
     <div class="rel-g"><small>${t('Mar')}</small>${bt('mar', 'calmo', 'Calmo')}${bt('mar', 'mexido', 'Movido')}${bt('mar', 'agitado', 'Agitado')}</div>
     <div class="rel-g"><small>&nbsp;</small><button type="button" data-rel-aguaviva="1">${t('Hay aguavivas')}</button></div>
-    <button type="button" class="btn-sec rel-env" data-rel-enviar disabled>${t('Enviar')}</button><p class="det-pico" data-rel-msg>${t('Anónimo. Ayuda a quien está por ir.')}</p></div>`;
+    <button type="button" class="btn-sec rel-env" data-rel-enviar disabled>${t('Enviar')}</button><p class="det-pico" data-rel-msg role="status">${t('Anónimo. Ayuda a quien está por ir.')}</p></div>`;
 }
 function ligarRelato(raiz) {
   const box = raiz.querySelector('[data-relato]'); if (!box) return;
@@ -63,6 +63,7 @@ function ligarRelato(raiz) {
       const r = await fetch('/api/relatar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ praia: box.dataset.relato, ...escolha, aguaviva: escolha.aguaviva || undefined }) });
       msg.textContent = r.ok ? t('¡Gracias! Tu aviso ya ayuda a otros.') : r.status === 429 ? t('Ya contaste hace poco. Probá de nuevo en un rato.') : t('No pudimos enviar ahora. Probá más tarde.');
       if (r.ok) box.querySelectorAll('.rel-g button').forEach((x) => { x.disabled = true; });
+      else if (r.status !== 429) env.disabled = false; // erro HTTP: deixa tentar de novo (P2-10)
     } catch { msg.textContent = t('No pudimos enviar ahora. Probá más tarde.'); env.disabled = false; }
   });
 }

@@ -1,7 +1,7 @@
 // Coletor do SC Explorer: lê as fontes, monta o "estado" (um retrato do momento) e grava no Supabase.
 // Roda na Vercel Function api/coletar.mjs (chamada a cada 12 min pelo pg_cron do Supabase) e no script local (npm run coletar).
 // Fontes: WeatherAPI (clima, zonas, ar), Open-Meteo Marine (ondas, água, maré), TomTom (trânsito, incidentes, rotas),
-// INMET (avisos), AwesomeAPI (câmbio). Também resume os relatos das praias e dispara os avisos no celular.
+// INMET (avisos), AwesomeAPI com ExchangeRate-API de reserva (câmbio). Também resume os relatos das praias e dispara os avisos no celular.
 import { resumirRelatos } from './base.mjs';
 import { enviarAvisos } from './push.mjs';
 // Nenhuma IA. Se uma fonte falhar, a seção dela fica com o último valor bom (marcada em `falhas`).
@@ -194,11 +194,30 @@ async function lerZonas(E, agora) {
   return { zonas };
 }
 
-// Câmbio (AwesomeAPI, grátis, sem chave): reais por 1 unidade de cada moeda. Atualiza de hora em hora.
-async function lerCambio() {
+// Câmbio: reais por 1 unidade de cada moeda, de hora em hora (planoDaRodada; a falha também espera 1 h).
+// 1) AwesomeAPI (grátis, sem chave). Na Vercel ela devolve 429 com frequência (IP compartilhado; medido em 07/12/2026).
+// 2) Plano B: ExchangeRate-API "open access" (grátis, sem chave, 1 atualização por dia). Os termos pedem atribuição:
+//    `fonte` vai no objeto para o app citar ("Rates By Exchange Rate API").
+const p5 = (n) => (Number.isFinite(n) && n > 0 ? +n.toPrecision(5) : null);
+export async function lerCambioAwesome() {
   const j = await json('https://economia.awesomeapi.com.br/json/last/USD-BRL,ARS-BRL,CLP-BRL,UYU-BRL,EUR-BRL', 8000);
-  const m = (k) => (j[k] ? +(+j[k].bid).toPrecision(5) : null);
-  return { usd: m('USDBRL'), ars: m('ARSBRL'), clp: m('CLPBRL'), uyu: m('UYUBRL'), eur: m('EURBRL'), cotado_em: j.USDBRL?.create_date || null, fonte: 'AwesomeAPI' };
+  const m = (k) => (j[k] ? p5(+j[k].bid) : null);
+  const v = { usd: m('USDBRL'), ars: m('ARSBRL'), clp: m('CLPBRL'), uyu: m('UYUBRL'), eur: m('EURBRL'), cotado_em: j.USDBRL?.create_date || null, fonte: 'AwesomeAPI' };
+  if (!v.usd) throw new Error('economia.awesomeapi.com.br sem USD');
+  return v;
+}
+export async function lerCambioErApi() {
+  const j = await json('https://open.er-api.com/v6/latest/BRL', 8000);
+  if (j?.result !== 'success' || !j.rates) throw new Error('open.er-api.com sem cotação');
+  const m = (k) => (j.rates[k] ? p5(1 / j.rates[k]) : null); // base BRL: rates.X = X por 1 real → reais por 1 X = 1/rates.X
+  const v = { usd: m('USD'), ars: m('ARS'), clp: m('CLP'), uyu: m('UYU'), eur: m('EUR'), cotado_em: j.time_last_update_unix ? new Date(j.time_last_update_unix * 1000).toISOString() : null, fonte: 'ExchangeRate-API' };
+  if (!v.usd) throw new Error('open.er-api.com sem USD');
+  return v;
+}
+async function lerCambio() {
+  try { return await lerCambioAwesome(); } catch (e1) {
+    try { return await lerCambioErApi(); } catch (e2) { throw new Error(`${e1.message} · ${e2.message}`); }
+  }
 }
 
 // Mar: Open-Meteo Marine (grátis, sem chave, licença CC BY 4.0 → o app cita a fonte).
@@ -311,12 +330,16 @@ async function lerIncidentes(E) {
 }
 
 // Rotas a partir do Centro: de manhã a ida (Centro → praia), depois das 15 h a volta (praia → Centro).
-async function lerRotas(E, hora) {
+// prazo = hora (ms) em que a rodada para de pedir rotas novas (orçamento de tempo da função, ver montarEstado).
+async function lerRotas(E, hora, { prazo = Infinity, anteriores = [] } = {}) {
   const volta = hora >= 15;
   const fmt = (p) => `${p[0]},${p[1]}`;
   // Em série: a cota grátis do Routing limita requisições por segundo (7 em paralelo dava 429 em 2).
   const res = [];
-  for (const r of ROTAS) res.push(await (async () => {
+  let parcial = false;
+  for (const r of ROTAS) {
+    if (Date.now() > prazo) { parcial = true; break; }
+    res.push(await (async () => {
     try {
       const [a, b] = volta ? [r.ponto, ORIGEM_ROTAS] : [ORIGEM_ROTAS, r.ponto];
       const j = await json(`https://api.tomtom.com/routing/1/calculateRoute/${fmt(a)}:${fmt(b)}/json?key=${E.TOMTOM_KEY}&traffic=true&computeTravelTimeFor=all&routeType=fastest`, 9000);
@@ -328,10 +351,15 @@ async function lerRotas(E, hora) {
         atraso_min: Math.round((s.trafficDelayInSeconds || 0) / 60),
       };
     } catch (e) { return { id: r.id, erro: String(e.message || e) }; }
-  })());
+    })());
+  }
   const ok = res.filter((x) => !x.erro);
-  if (!ok.length) throw new Error('TomTom Routing sem resposta');
-  return { sentido: volta ? 'volta' : 'ida', origem: 'Centro', rotas: ok };
+  if (!ok.length) throw new Error(parcial ? 'TomTom Routing: prazo da rodada esgotado' : 'TomTom Routing sem resposta');
+  // rodada cortada pelo prazo: as rotas que faltaram ficam com a leitura anterior (mesmo sentido)
+  const novas = new Map(ok.map((v) => [v.id, v]));
+  const velhas = new Map(anteriores.map((v) => [v.id, v]));
+  const rotas = parcial ? ROTAS.map((r) => novas.get(r.id) || velhas.get(r.id)).filter(Boolean) : ok;
+  return { sentido: volta ? 'volta' : 'ida', origem: 'Centro', rotas, ...(parcial ? { parcial: true } : {}) };
 }
 
 // Corredores: uma rota por via; os trechos lentos (sectionType=traffic) viram linhas próprias no mapa.
@@ -340,15 +368,18 @@ const amostrar = (pts, max) => pts.filter((_, i) => i % Math.max(1, Math.ceil(pt
 const CAT_LENTO = { JAM: 'congestionamento', ROAD_WORK: 'obras', ROAD_CLOSURE: 'fechada', OTHER: 'outro' };
 // Com ~40 vias, cada rodada lê só METADE (pares ou ímpares, alternando) e guarda a outra metade da rodada anterior:
 // cabe na cota de Routing e no tempo da função. Cada via leva o próprio `lido_em`.
-async function lerCorredores(E, hora, { metade = 0, anteriores = [], agora = new Date() } = {}) {
+async function lerCorredores(E, hora, { metade = 0, anteriores = [], agora = new Date(), prazo = Infinity } = {}) {
   const volta = hora >= 15;
   const fmt = (p) => `${p[0]},${p[1]}`;
   const res = [];
+  let parcial = false;
   // A cota grátis limita chamadas por segundo: 8 de 20 deram 429 sem pausa (06/12/2026). Pausa curta + 1 nova tentativa.
   const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
-  const pedir = async (u) => { try { return await json(u, 8000); } catch (e) { if (!/ 429$/.test(e.message)) throw e; await pausa(1100); return json(u, 8000); } };
+  const pedir = async (u) => { try { return await json(u, 8000); } catch (e) { if (!/ 429$/.test(e.message) || Date.now() > prazo) throw e; await pausa(1100); return json(u, 8000); } };
   const daVez = CORREDORES.filter((_, i) => i % 2 === metade);
-  for (const c of daVez) res.push(await (async () => {
+  for (const c of daVez) {
+    if (Date.now() > prazo) { parcial = true; break; } // orçamento de tempo da rodada: grava o que já leu
+    res.push(await (async () => {
     try {
       if (res.length) await pausa(260);
       const inverte = c.idaVolta && volta;
@@ -372,14 +403,15 @@ async function lerCorredores(E, hora, { metade = 0, anteriores = [], agora = new
         linha: amostrar(P, 40), lentos, lido_em: agora.toISOString(),
       };
     } catch (e) { return { id: c.id, erro: String(e.message || e) }; }
-  })());
+    })());
+  }
   const ok = res.filter((x) => !x.erro);
-  if (!ok.length) throw new Error('TomTom Routing (corredores) sem resposta');
+  if (!ok.length) throw new Error(parcial ? 'TomTom Routing (corredores): prazo da rodada esgotado' : 'TomTom Routing (corredores) sem resposta');
   // junta com o que veio da rodada anterior (só vias que ainda existem e não foram lidas agora), na ordem de CORREDORES
   const novas = new Map(ok.map((v) => [v.id, v]));
   const velhas = new Map(anteriores.map((v) => [v.id, v]));
   const vias = CORREDORES.map((c) => novas.get(c.id) || velhas.get(c.id)).filter(Boolean);
-  return { vias, metade, falharam: res.filter((x) => x.erro).map((x) => x.id) };
+  return { vias, metade, falharam: res.filter((x) => x.erro).map((x) => x.id), ...(parcial ? { parcial: true } : {}) };
 }
 
 const COR_INMET = { 'Perigo Potencial': 'amarelo', 'Perigo': 'laranja', 'Grande Perigo': 'vermelho' };
@@ -422,6 +454,10 @@ function sb(E) {
 // Cada `npm run coletar` local também gasta (até 29 chamadas de Routing). Câmbio de hora em hora.
 // A função roda a cada 12 min: o limiar decide quem lê de novo.
 const idade = (sec, agora) => (sec?.lido_em ? (agora - new Date(sec.lido_em)) / 6e4 : Infinity);
+const desde = (iso, agora) => (iso ? (agora - new Date(iso)) / 6e4 : Infinity);
+// Orçamento de tempo da rodada: a função tem 60 s (vercel.json); depois de 40 s as leituras em série (rotas e
+// corredores) param e a rodada grava o que tem (falhas.<seção> = 'parcial').
+export const PRAZO_RODADA_MS = 40e3;
 export function planoDaRodada(anterior, agora) {
   const local = new Date(agora.getTime() - 3 * 36e5); const h = local.getUTCHours();
   const madrugada = h >= 23 || h < 6, pico = h >= 9 && h < 19;
@@ -432,19 +468,22 @@ export function planoDaRodada(anterior, agora) {
     rotas,
     // nunca na mesma rodada das rotas: 20 chamadas em série já ocupam boa parte do tempo da função (60 s, vercel.json)
     corredores: !rotas && h >= 7 && h < 22 && idade(anterior?.corredores, agora) >= (pico ? 34 : 46),
-    cambio: idade(anterior?.cambio, agora) >= 55,
+    // de hora em hora; a FALHA também espera 1 h (antes, o 429 da AwesomeAPI era repetido a cada 12 min)
+    cambio: idade(anterior?.cambio, agora) >= 55 && desde(anterior?.cambio_tentado_em, agora) >= 55,
   };
 }
 
-export async function montarEstado(E, { anterior = null, agora = new Date() } = {}) {
+export async function montarEstado(E, { anterior = null, agora = new Date(), prazo = Date.now() + PRAZO_RODADA_MS } = {}) {
   const t0 = Date.now();
   const plano = planoDaRodada(anterior, agora);
   const pular = Promise.resolve(null);
   // rotas e corredores usam a mesma API (Routing): em série entre si, para não estourar o limite por segundo
   const routing = (async () => {
-    const ro = plano.rotas ? await lerRotas(E, plano.hora).then((v) => ({ v }), (e) => ({ e })) : { v: null };
+    const sentido = plano.hora >= 15 ? 'volta' : 'ida';
+    const rotasAnt = anterior?.rotas?.sentido === sentido ? anterior.rotas.rotas || [] : [];
+    const ro = plano.rotas ? await lerRotas(E, plano.hora, { prazo, anteriores: rotasAnt }).then((v) => ({ v }), (e) => ({ e })) : { v: null };
     const metade = ((anterior?.corredores?.metade ?? 1) + 1) % 2;
-    const co = plano.corredores ? await lerCorredores(E, plano.hora, { metade, anteriores: anterior?.corredores?.vias || [], agora }).then((v) => ({ v }), (e) => ({ e })) : { v: null };
+    const co = plano.corredores ? await lerCorredores(E, plano.hora, { metade, anteriores: anterior?.corredores?.vias || [], agora, prazo }).then((v) => ({ v }), (e) => ({ e })) : { v: null };
     return { ro, co };
   })();
   const [clima, mar, transito, inmet, zonas, cambio, rt] = await Promise.allSettled([
@@ -470,9 +509,14 @@ export async function montarEstado(E, { anterior = null, agora = new Date() } = 
     cambio: pegar('cambio', cambio),
     avisos_inmet: inmet.status === 'fulfilled' ? inmet.value : (falhas.avisos_inmet = String(inmet.reason?.message || inmet.reason), anterior?.avisos_inmet || []),
     balneabilidade: anterior?.balneabilidade || null,
+    cambio_tentado_em: plano.cambio ? agora.toISOString() : anterior?.cambio_tentado_em || null,
     falhas,
   };
-  return { estado, ms: Date.now() - t0 };
+  // leitura cortada pelo prazo: a seção foi gravada com o que deu para ler, mas fica registrada
+  for (const k of ['rotas', 'corredores']) if (estado[k]?.parcial && estado[k].lido_em === estado.atualizado && !falhas[k]) falhas[k] = 'parcial';
+  // o que esta rodada leu de fato (as outras seções seguem com a leitura anterior, de propósito)
+  const leu = ['clima', 'mar', 'inmet', 'zonas', ...['transito', 'rotas', 'corredores', 'cambio'].filter((k) => plano[k])];
+  return { estado, ms: Date.now() - t0, plano, leu };
 }
 
 // Rodada completa: lê o anterior, monta, grava estado + leituras + registro da coleta.
@@ -481,34 +525,41 @@ export async function coletar(E, { log = console.log, anterior: anteriorLocal = 
   let anterior = null;
   if (db) anterior = (await db('estado?id=eq.1&select=dados').catch(() => null))?.[0]?.dados || null;
   if (!anterior && anteriorLocal?.fonte === 'real') anterior = anteriorLocal;
-  const { estado, ms } = await montarEstado(E, { anterior });
-  const gravacao = { estado: false, leituras: 0 };
+  const { estado, ms, leu } = await montarEstado(E, { anterior });
+  // `leu` explica a tabela coletas: rodada sem 'transito' grava leituras: 0 de propósito (o trânsito relê a cada
+  // 22 min no pico, 34 fora dele e 175 de madrugada; o coletor roda a cada 12 min).
+  const gravacao = { estado: false, leituras: 0, leu };
   estado.push_enviados = anterior?.push_enviados || {};
+  const gravarEstado = () => db('estado', { method: 'POST', body: { id: 1, dados: estado, atualizado_em: estado.atualizado }, prefer: 'resolution=merge-duplicates,return=minimal' });
   if (db) {
     // relatos "¿Cómo está ahí?" das últimas 3 h, resumidos por praia (o app lê junto com o estado)
     try {
       const tres = new Date(Date.now() - 3 * 36e5).toISOString();
       estado.relatos = { praias: resumirRelatos(await db(`relatos?select=praia,lotacao,mar,aguaviva,em&em=gte.${tres}&limit=3000`) || []), lido_em: estado.atualizado };
     } catch (e) { estado.relatos = anterior?.relatos || null; estado.falhas.relatos = String(e.message || e).slice(0, 160); }
-    // avisos no celular (regras + sem repetição + nada de madrugada)
     try {
-      const { enviados, res } = await enviarAvisos(E, db, estado, anterior);
-      estado.push_enviados = enviados; gravacao.push = res;
-    } catch (e) { gravacao.push = { erro: String(e.message || e).slice(0, 160) }; }
-  }
-  if (db) {
-    try {
-      await db('estado', { method: 'POST', body: { id: 1, dados: estado, atualizado_em: estado.atualizado }, prefer: 'resolution=merge-duplicates,return=minimal' });
+      // 1º o estado (clima, mar e trânsito nunca ficam presos atrás do push), depois as leituras
+      await gravarEstado();
       gravacao.estado = true;
       const novas = (estado.transito?.trechos || []).filter((t) => estado.transito.lido_em === estado.atualizado)
         .map((t) => ({ trecho: t.id, lido_em: estado.atualizado, vel_kmh: t.vel, vel_livre_kmh: t.vel_livre, tempo_s: t.tempo_s, tempo_livre_s: t.tempo_livre_s, atraso_s: t.tempo_s - t.tempo_livre_s, confianca: t.confianca, fechado: t.fechado }));
       if (novas.length) { await db('leituras_transito', { method: 'POST', body: novas, prefer: 'return=minimal' }); gravacao.leituras = novas.length; }
+    } catch (e) { gravacao.erro = String(e.message || e); }
+    // avisos no celular (regras + sem repetição + nada de madrugada), DEPOIS do estado gravado
+    try {
+      const antes = JSON.stringify(estado.push_enviados);
+      const { enviados, res } = await enviarAvisos(E, db, estado, anterior);
+      estado.push_enviados = enviados; gravacao.push = res;
+      if (gravacao.estado && JSON.stringify(enviados) !== antes) await gravarEstado(); // guarda as chaves enviadas (sem repetição)
+    } catch (e) { gravacao.push = { erro: String(e.message || e).slice(0, 160) }; }
+    try {
       await db('coletas', { method: 'POST', body: { ok: !Object.keys(estado.falhas).length, duracao_ms: ms, erro: Object.keys(estado.falhas).length ? JSON.stringify(estado.falhas).slice(0, 500) : null, detalhes: gravacao }, prefer: 'return=minimal' });
       if (new Date().getUTCHours() === 7 && new Date().getUTCMinutes() < 12) {
         await db(`coletas?em=lt.${new Date(Date.now() - 30 * 864e5).toISOString()}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
         await db(`relatos?em=lt.${new Date(Date.now() - 2 * 864e5).toISOString()}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
+        await db(`leituras_transito?lido_em=lt.${new Date(Date.now() - 90 * 864e5).toISOString()}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
       }
-    } catch (e) { gravacao.erro = String(e.message || e); }
+    } catch (e) { gravacao.erro = gravacao.erro || String(e.message || e); }
   } else gravacao.erro = 'Supabase não configurado (SUPABASE_URL/SUPABASE_SECRET_KEY)';
   log({ ms, falhas: estado.falhas, gravacao });
   return { estado, gravacao };

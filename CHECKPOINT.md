@@ -1,4 +1,26 @@
-# CHECKPOINT — SC Explorer (07/12/2026)
+# CHECKPOINT — SC Explorer (08/12/2026)
+
+## 🟢 Onda 2 PRONTA NO LOCAL (08/12): falta o OK do dono para publicar
+O que entrou: login obrigatório (trava LIGADA por padrão; só `VITE_EXIGIR_PASSE=0` desliga), papel admin
+(`app_metadata.role='admin'`: sem passe, sem limite de celulares; no app basta digitar `admin`), tutorial de 7 passos,
+loja "Guías premium" (`/guias-premium`, leitor em `/guias-premium/<id>/leer` via `api/produto.mjs` + bucket privado
+`produtos`), Instagram `@app.sc.explorer`, suporte `soporte@scexplorer.online`, auditoria (CSP, HSTS, robots, câmbio
+com cache de 1 h e plano B, SW com precache do mapa, push só com sessão…), trava `[deploy]` (`scripts/vercel-ignore.sh`).
+
+**Publicar (nesta ordem, só com o OK do dono):**
+1. `node --env-file=.env scripts/publicar-onda2.mjs` — ensaia em ROLLBACK, aplica 003 → 005 → 006 → 007, sobe os
+   24 HTML dos guias para o bucket `produtos` e cria/garante `admin@scexplorer.online` (já existe em produção: só
+   confirma o papel, a senha não é mexida). Antes, para ver sem gravar: `... publicar-onda2.mjs --seco`.
+2. Na Vercel do APP: `VITE_META_PIXEL_ID` (o mesmo da landing) e `QUEM_SALT` (texto aleatório). `RESEND_API_KEY` já listada acima.
+3. `git commit --allow-empty -m "Publicar Onda 2 do app [deploy]"` e `git push` (sem `[deploy]` no título a Vercel NÃO publica).
+4. Conferir: `curl -sI https://app.scexplorer.online/` = 200; abrir `/` sem sessão → cai em `/entrar`;
+   `npm run agendar -- --testar` = 200.
+
+**Decisões:** 007 única = `007_compras_extras.sql` (o webhook grava lá; `meus_produtos()` lê os extras por
+`meus_extras()` e soma admin, passe antigo e pack). A venda de guias fica fechada até a landing ligar `CHECKOUT_ABERTO=1`:
+o app mostra "Muy pronto". Purchase do pixel só na volta do pagamento, com `eventID` = id da sessão do Stripe.
+**Para outros squads:** o painel libera guia avulsa gravando em `compras_extras` (`origem`/`canal` = 'admin');
+a landing lê `estado` direto (`envivo.js`): fechar o RLS do `estado` só depois de trocar por uma view pública.
 
 ## 🚀 Hospedagem: saiu da Netlify, vai para a VERCEL (07/12)
 - **Endereço final do app:** `https://app.scexplorer.online`. A landing é outro projeto (`www.scexplorer.online`, repo `scexplorer-site`).
@@ -9,7 +31,7 @@
   1. Dono cria o projeto na Vercel importando `olopomkt/scexplorer` (preset Vite já vem do `vercel.json`) e importa o `.env.vercel` em Environment Variables **antes** do 1º deploy (as chaves do Supabase entram no build).
   2. Com a URL `*.vercel.app` no ar: `npm run agendar -- --url https://<projeto>.vercel.app` e `npm run agendar -- --testar` (espera 200).
   3. Domínio `app.scexplorer.online` na Vercel (CNAME) → `npm run agendar -- --url https://app.scexplorer.online`.
-  4. ⚠️ A Vercel publica todo push na main (não há trava de `[deploy]` neste projeto). Se o dono quiser a trava de aprovação, instalar `ignoreCommand` lendo só o TÍTULO do commit (padrão FALK Core).
+  4. Trava `[deploy]` INSTALADA em 08/12 (`ignoreCommand` → `scripts/vercel-ignore.sh`, lê só o título do commit).
 
 ## Onde paramos
 - Último commit: `bd0f2c9` (main, no GitHub, **sem deploy**): trânsito em 20 vias (TomTom Routing, `CORREDORES` em `api/_lib/coletor.mjs`, antes `netlify/lib/`), perfil de viagem na 1ª entrada (`src/motor/perfil.js`, tela `/mi-perfil`), aba Hablar ES/EN→PT (`src/telas/hablar.js`, `src/conteudo/frases.js`), guia Colectivo (`src/telas/colectivo.js`, `src/conteudo/transporte.js`, conferido:false), UX de seleção (`src/estilo/ux.css`).
@@ -41,7 +63,8 @@
   e-mails: `/#entrar`, `/#soporte`.
 - **Migrations 003 e 005 NÃO aplicadas.** Ensaio: `node --env-file=.env scripts/ensaiar-contas.mjs` (29 checagens, ROLLBACK).
   Sem a 005 o app funciona: passe e celulares aparecem como "todavía no disponible" e nada trava.
-- **Trava do passe desligada** (`VITE_EXIGIR_PASSE` vazio). Ligar só no lançamento, com 003+005 aplicadas.
+- **Trava do passe LIGADA por padrão desde a Onda 2** (só `VITE_EXIGIR_PASSE=0` desliga). Por isso as migrations
+  entram ANTES do deploy (`publicar-onda2.mjs`).
 - Modelos de e-mail e configuração do painel do Supabase: `supabase/templates/LEIA-ME.md`.
 - `npm run dev` / `npm run preview` agora respondem `/api/*` no computador (`scripts/vite-api-local.mjs`).
 - Imagens do app instalável (telas de abertura do iPhone, selo das notificações, capturas do manifest):
@@ -49,7 +72,7 @@
 - Ainda não feito (PLANO §3.3–3.5): botão "Ya llegué", remarcação e cancelamento pelo app.
 
 ## Pendências do dono
-- Aplicar as migrations 003 e 005 ("pode aplicar") → `npm run migrar`.
+- OK para publicar a Onda 2 (migrations 003/005/006/007 + guias + admin) → seção "Onda 2" no topo.
 - Resend: verificar o domínio, criar `RESEND_API_KEY` (app e landing) e `SUPORTE_EMAIL_DESTINO` (caixa que recebe).
 - Painel do Supabase: Site URL, Redirect URLs, modelos, signup desligado e SMTP do Resend (`supabase/templates/LEIA-ME.md`).
 - Termos §5 dizem que o 5º celular derruba o mais antigo sozinho; o app mostra a lista com o mais antigo marcado e a pessoa escolhe. Ajustar o texto dos termos ou o app.

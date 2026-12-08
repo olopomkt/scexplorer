@@ -1,9 +1,11 @@
 // Dicionário da interface: chave = texto em espanhol (idioma padrão) · valor = [português, inglês].
 // Conferência: node scripts/conferir-traducoes.mjs (lista o que faltar).
 import { DC } from './textos-conta.js';
+import { DO } from './textos-onda2.js';
 
 export const D = {
   ...DC, // conta, central de ayuda, instalação e avisos (as chaves abaixo valem mais, se repetirem)
+  ...DO, // loja, tutorial, trava do app e avisos de dado velho (Onda 2)
   // navegação e telas
   'Inicio': ['Início', 'Home'], 'Bienvenida': ['Boas-vindas', 'Welcome'], 'Panel principal': ['Painel principal', 'Dashboard'],
   'Playas': ['Praias', 'Beaches'], 'Playa': ['Praia', 'Beach'], 'Mapa': ['Mapa', 'Map'], 'Explorar': ['Explorar', 'Explore'],

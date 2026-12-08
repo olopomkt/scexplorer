@@ -8,12 +8,13 @@ import { campo, botao, alerta, caixaCheck, ligarForm, irPara, EMAIL_OK, CADEADO 
 import { forcaSenha } from '../dados/senha.js';
 import {
   conta, entrar as fazerLogin, sair, lembrar, pedirNovaSenha, definirSenha, verificarLink, desconectarAparelho,
-  listarAparelhos, trocarSenha, trocarEmail, excluirConta, urlCompra, urlEliminarDatos, urlTermos, contaDisponivel, EXIGIR_PASSE,
+  listarAparelhos, trocarSenha, trocarEmail, excluirConta, urlCompra, urlEliminarDatos, urlTermos, contaDisponivel, EXIGIR_PASSE, ehAdmin,
 } from '../dados/conta.js';
+import { INSTAGRAM } from '../conteudo/suporte.js';
 
 const memoria = { email: '' }; // e-mail digitado (passa de uma tela para outra sem ir para a URL)
 const marca = () => `<svg viewBox="0 0 128 72" aria-hidden="true"><use href="#marca"/></svg><span class="wm"><b>SC</b> Explorer</span>`;
-const PLANO = { 'pase-7': 'Pase 7 días', 'pase-14': 'Pase 14 días', 'pase-temporada': 'Pase Temporada' };
+const PLANO = { 'pase-7': 'Pase 7 días', 'pase-14': 'Pase 14 días', 'pase-temporada': 'Pase Temporada', vitalicio: 'Pase sin vencimiento' };
 export const nomePlano = (p) => t(PLANO[p] || 'Pase');
 export function dataLonga(iso) {
   return new Intl.DateTimeFormat(LANG[prefs.idioma], { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Sao_Paulo' }).format(new Date(iso)).replace(/\./g, '');
@@ -60,7 +61,7 @@ export const entrar = {
     return `${heroi({ titulo: t('Entrá a tu SC Explorer'), sub: t('Playas, tránsito, clima y mar en vivo, en la palma de la mano.') })}
       ${folha(`<form class="ct-form" novalidate data-form-entrar>
         ${aviso}${alerta()}
-        ${campo({ id: 'email', rot: t('E-mail de la compra'), tipo: 'email', ac: 'email', im: 'email', valor: memoria.email, icone: 'email', extra: 'required enterkeyhint="next"' })}
+        ${campo({ id: 'email', rot: t('E-mail de la compra'), tipo: 'text', ac: 'username', im: 'email', valor: memoria.email, icone: 'email', extra: 'required enterkeyhint="next" autocapitalize="none" spellcheck="false"' })}
         ${campo({ id: 'senha', rot: t('Contraseña'), tipo: 'password', ac: 'current-password', icone: 'senha', senha: true, extra: 'required enterkeyhint="go"' })}
         <div class="ct-linha">${caixaCheck('lembrar', t('Permanecer conectado'), lembrar())}<a href="/olvide-clave" data-link class="ct-link">${t('¿Olvidaste tu contraseña?')}</a></div>
         ${botao(t('Entrar'))}
@@ -81,7 +82,7 @@ export const entrar = {
       e.preventDefault();
       const email = f.valor('email').trim(), senha = f.valor('senha');
       let ruim = false;
-      if (!EMAIL_OK(email)) { f.erroCampo('email', t(email ? 'Ese e-mail no parece válido. Revisalo.' : 'Escribí tu e-mail.')); ruim = true; }
+      if (!EMAIL_OK(email) && email.toLowerCase() !== 'admin') { f.erroCampo('email', t(email ? 'Ese e-mail no parece válido. Revisalo.' : 'Escribí tu e-mail.')); ruim = true; }
       if (!senha) { f.erroCampo('senha', t('Escribí tu contraseña.')); ruim = ruim || 'senha'; }
       if (ruim) { f.focar(ruim === 'senha' ? 'senha' : 'email'); return; }
       f.alerta(''); f.ocupado(true);
@@ -298,6 +299,10 @@ export const passe = {
 // ───────────────────────── MI CUENTA ─────────────────────────
 export function cartaoPasse() {
   const p = conta.passe;
+  if (ehAdmin()) return `<div class="ct-passe ativo"><div class="ct-passe-t"><span class="pilula ok">${ic('check')}${t('Administrador')}</span><b>${t('Acceso total')}</b></div><small>${t('Todo el contenido, sin pase y sin límite de celulares.')}</small></div>`;
+  if (p.estado === 'ativo' && p.plano === 'vitalicio') {
+    return `<div class="ct-passe ativo"><div class="ct-passe-t"><span class="pilula ok">${ic('check')}${t('Activo')}</span><b>${nomePlano(p.plano)}</b></div><small>${t('Acceso concedido por el equipo de SC Explorer, sin fecha de vencimiento.')}</small></div>`;
+  }
   if (p.estado === 'ativo') {
     const total = Math.max(1, Math.round((new Date(p.acesso_ate) - new Date(p.acesso_de)) / 864e5));
     const pct = Math.min(100, Math.max(4, Math.round(((total - p.dias) / total) * 100)));
@@ -323,6 +328,11 @@ export const minhaConta = {
       <div class="pf ct-cuenta">
         <div class="ct-eu vidro"><span class="ct-avatar" aria-hidden="true">${esc((u.email || '?')[0].toUpperCase())}</span><span><small>${t('Entraste como')}</small><b>${esc(u.email)}</b></span></div>
         ${cartaoPasse()}
+        <div class="pf-g"><h2>${t('Más de SC Explorer')}</h2>
+          ${link('/guias-premium', `${ic('sacola')}<span><b>${t('Guías premium')}</b><small>${t('Guías extra para el viaje, en tu idioma')}</small></span>${ic('seta', 'seta')}`, 'ct-atalho vidro')}
+          ${link('/?tutorial=1', `${ic('info')}<span><b>${t('Ver tutorial')}</b><small>${t('Un recorrido rápido por la app')}</small></span>${ic('seta', 'seta')}`, 'ct-atalho vidro')}
+          <a class="ct-atalho vidro" href="${INSTAGRAM}" target="_blank" rel="noopener">${ic('camera')}<span><b>@app.sc.explorer</b><small>${t('Seguinos en Instagram')}</small></span>${ic('externo', 'seta')}</a>
+        </div>
         <div class="pf-g"><h2>${t('Seguridad')}</h2>
         ${sec('senha', CADEADO,t('Cambiar contraseña'), t('Pide la actual'), `<form class="ct-form" novalidate data-f="senha">${alerta()}
           <input type="email" name="usuario" autocomplete="username" value="${esc(u.email)}" hidden>

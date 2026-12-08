@@ -1,0 +1,5 @@
+# SC Explorer (app): tudo depende de login. Só a entrada pode aparecer em busca; a vitrine é www.scexplorer.online.
+User-agent: *
+Allow: /$
+Allow: /entrar
+Disallow: /

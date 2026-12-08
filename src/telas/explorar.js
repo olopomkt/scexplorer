@@ -79,7 +79,8 @@ export function pedirPerto(raiz, ctx) {
   raiz.querySelector('[data-perto]')?.addEventListener('click', (ev) => {
     const b = ev.currentTarget;
     if (ctx.ui.pos) { ctx.ui.pos = null; b.dispatchEvent(new CustomEvent('sce-render', { bubbles: true })); return; }
-    if (!navigator.geolocation) return;
+    b.setAttribute('aria-live', 'polite');
+    if (!navigator.geolocation) { b.textContent = t('No pudimos ver tu ubicación. Revisá el permiso del navegador.'); return; }
     b.disabled = true;
     navigator.geolocation.getCurrentPosition((p) => { ctx.ui.pos = { lat: p.coords.latitude, lon: p.coords.longitude }; b.dispatchEvent(new CustomEvent('sce-render', { bubbles: true })); },
       () => { b.disabled = false; b.textContent = t('No pudimos ver tu ubicación. Revisá el permiso del navegador.'); }, { timeout: 8000, maximumAge: 300000 });
