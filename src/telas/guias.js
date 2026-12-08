@@ -48,6 +48,9 @@ export const sos = {
 const MOEDAS = { ars: ['ARS', 'Peso argentino'], clp: ['CLP', 'Peso chileno'], usd: ['USD', 'Dólar'], uyu: ['UYU', 'Peso uruguayo'], eur: ['EUR', 'Euro'] };
 const fmt = (v, cod) => new Intl.NumberFormat(prefs.idioma === 'en' ? 'en' : prefs.idioma === 'pt' ? 'pt-BR' : 'es-AR', { style: 'currency', currency: cod, maximumFractionDigits: ['ARS', 'CLP'].includes(cod) ? 0 : 2 }).format(v);
 
+// Aviso junto dos preços de referência (média de base, não oficial nem atual). A cotação ao vivo NÃO leva este aviso.
+export const avisoPrecos = () => `<p class="aviso-precos" role="note">${ic('info')}<span>${t('Valores de referencia: un promedio para que tengas una base. No son precios oficiales ni actualizados; cambian según el lugar y la fecha.')}</span></p>`;
+
 export const dinheiro = {
   render(ctx) {
     const cb = ctx.estado?.cambio;
@@ -58,7 +61,7 @@ export const dinheiro = {
     return `${cab(t('Dinero y cambio'))}
       ${chips('moeda', Object.entries(MOEDAS).map(([k, [c]]) => [k, c]), moeda)}
       ${taxa ? `<div class="conv vidro" data-taxa="${taxa}" data-cod="${cod}">
-        <div class="det-cab"><b>${t('Conversor')}</b><small>${cb.fonte === 'demo' ? t('Datos de ejemplo') : `${t('Cotización')} ${horaData(cb.cotado_em ? (/T/.test(cb.cotado_em) ? cb.cotado_em : cb.cotado_em.replace(' ', 'T') + '-03:00') : cb.lido_em)}${cb.fonte && cb.fonte !== 'AwesomeAPI' ? ` · ${esc(cb.fonte)}` : ''}`}</small></div>
+        <div class="det-cab"><b>${t('Conversor')}${cb.fonte === 'demo' ? '' : ` <span class="tag ok">${t('En vivo')}</span>`}</b><small>${cb.fonte === 'demo' ? t('Datos de ejemplo') : `${t('Cotización')} ${horaData(cb.cotado_em ? (/T/.test(cb.cotado_em) ? cb.cotado_em : cb.cotado_em.replace(' ', 'T') + '-03:00') : cb.lido_em)}${cb.fonte && cb.fonte !== 'AwesomeAPI' ? ` · ${esc(cb.fonte)}` : ''}`}</small></div>
         <label class="conv-l"><span>R$</span><input type="number" inputmode="decimal" min="0" step="any" value="100" data-conv="brl" aria-label="${t('Reales')}"></label>
         <div class="conv-seta">${ic('atualizar')}</div>
         <label class="conv-l"><span>${cod}</span><input type="number" inputmode="decimal" min="0" step="any" value="${Math.round(100 / taxa)}" data-conv="x" aria-label="${esc(t(MOEDAS[moeda][1]))}"></label>
@@ -68,7 +71,8 @@ export const dinheiro = {
       : `<p class="vazio">${t('Sin cotización por ahora.')}</p>`}
       <h2 class="sub-t">${t('Cómo pagar')}</h2>
       <div class="card-lista vidro">${DINHEIRO.map(item).join('')}</div>
-      <h2 class="sub-t">${t('Precios de referencia')}</h2>
+      <h2 class="sub-t">${t('Precios de referencia')} <span class="tag media-tag">${t('Promedio')}</span></h2>
+      ${avisoPrecos()}
       <div class="card-lista vidro">${PRECOS.map((p) => `<div class="trecho"><span class="q">${ic('carteira')}</span><div><b>${esc(tx(p.item))}</b><small>${p.ano || ''} ${fonte(p.fonte)}</small></div><span class="preco">${esc(p.faixa)}</span></div>`).join('')}</div>
       <p class="rodape-m">${t('Cotización: AwesomeAPI (comercial), actualizada cada hora.')}</p>${aviso()}${seloDado(ctx.estado, 'baixo')}`;
   },

@@ -18,6 +18,20 @@ export const D3 = {
   'Olas máx. (este de la Isla)': ['Ondas máx. (leste da Ilha)', 'Max waves (east of the Island)'],
   'Pronóstico a partir del 4.º día: Open-Meteo.': ['Previsão a partir do 4º dia: Open-Meteo.', 'Forecast from day 4: Open-Meteo.'],
 
+  // itinerarios: passo a passo e filtros em lista
+  'Elegí quién viaja y el estilo del paseo.': ['Escolha quem viaja e o estilo do passeio.', 'Pick who’s traveling and the style of the outing.'],
+  'Decí cuántos días tenés y si vas con auto.': ['Diga quantos dias você tem e se vai de carro.', 'Say how many days you have and whether you have a car.'],
+  'Compará las opciones A, B y C y guardá la que más te guste en Mi día.': ['Compare as opções A, B e C e salve a que mais gostar em Meu dia.', 'Compare options A, B and C and save your favorite to My day.'],
+  'Quién viaja': ['Quem viaja', 'Who’s traveling'],
+  'Estilo': ['Estilo', 'Style'],
+  'Días': ['Dias', 'Days'],
+  'Transporte': ['Transporte', 'Transport'],
+
+  // preços de referência × cotação ao vivo
+  'Valores de referencia: un promedio para que tengas una base. No son precios oficiales ni actualizados; cambian según el lugar y la fecha.': ['Valores de referência: uma média para você ter uma base. Não são preços oficiais nem atualizados; variam por lugar e data.', 'Reference values: an average to give you a baseline. They are not official or current prices; they vary by place and date.'],
+  'Promedio': ['Média', 'Average'],
+  'En vivo': ['Ao vivo', 'Live'],
+
   // telas unificadas (menu com abas)
   'Tránsito y colectivos': ['Trânsito e ônibus', 'Traffic & buses'],
   'Colectivos': ['Ônibus', 'Buses'],

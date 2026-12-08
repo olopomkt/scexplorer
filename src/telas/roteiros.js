@@ -1,7 +1,7 @@
 // Roteiros por perfil (família, casal, sozinho, amigos), estilo, dias e carro, com várias opções; e o plano de chuva.
 import { t, tx, hora, diaSemana, partesSP } from '../i18n.js';
-import { prefs } from '../prefs.js';
-import { ic, img, link, esc, cab, chips, seg, comoChegar } from '../ui.js';
+import { prefs, salvarEscolha } from '../prefs.js';
+import { ic, img, link, esc, cab, chips, comoChegar } from '../ui.js';
 import { montarRoteiro, montarViagem, ESTILOS } from '../motor/roteiro.js';
 import { REGIOES } from '../conteudo/lugares.js';
 import { CATALOGO, CAT } from '../conteudo/catalogo.js';
@@ -18,9 +18,21 @@ function linhaTempo(r) {
     : `<li><time>${hora(p.hora)}</time><i></i><span>${link(destino(p.lugar), `<b>${esc(p.lugar.nome)}</b>`)}<small>${t(MOMENTO[p.momento])} · ${esc(tx(CAT[p.lugar.cat]) || '')}${p.lugar.bairro ? ` · ${esc(p.lugar.bairro)}` : ''} · ${esc(tx(p.lugar.txt))}${p.km ? ` · ${p.km} km` : ''}</small></span><a href="${comoChegar(p.lugar.nome)}" target="_blank" rel="noopener" aria-label="${t('Cómo llegar')}">${ic('navegar')}</a></li>`).join('')}</ol>`;
 }
 const idsDe = (r) => r.paradas.filter((p) => !p.vazio).map((p) => p.lugar.id).join(',');
-const acoes = (r, titulo) => `<div class="r-acoes"><button type="button" class="btn-sec" data-meu-dia-varios="${idsDe(r)}">${ic('mais')}${t('Guardar en mi día')}</button><button type="button" class="btn-sec" data-compartilhar="/itinerarios" data-titulo="${esc(titulo)}" data-texto="${esc(r.paradas.filter((p) => !p.vazio).map((p) => `${hora(p.hora)} ${p.lugar.nome}`).join(' · '))}">${ic('externo')}${t('Compartir')}</button></div>`;
+const acoes = (r, titulo) => `<div class="r-acoes"><button type="button" class="btn-sec" data-meu-dia-varios="${idsDe(r)}">${ic('mais')}${t('Guardar en mi día')}</button><button type="button" class="btn-sec" data-compartilhar="/explorar?aba=itinerarios" data-titulo="${esc(titulo)}" data-texto="${esc(r.paradas.filter((p) => !p.vazio).map((p) => `${hora(p.hora)} ${p.lugar.nome}`).join(' · '))}">${ic('externo')}${t('Compartir')}</button></div>`;
+
+// Filtro em lista suspensa (select nativo: teclado, leitor de tela e roda do celular de graça), com rótulo visível.
+const filtro = (nome, rotulo, opcoes, atual) => `<label class="r-filtro"><span>${rotulo}</span><span class="r-sel">
+  <select data-filtro="${nome}">${opcoes.map(([v, r]) => `<option value="${esc(v)}"${v === atual ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>${ic('seta')}</span></label>`;
 
 export const roteiros = {
+  // Troca no filtro: guarda na tela (e no perfil, quando é perfil/carro) e redesenha como os chips já faziam.
+  depois(raiz, ctx) {
+    raiz.querySelectorAll('select[data-filtro]').forEach((s) => s.addEventListener('change', () => {
+      ctx.ui[s.dataset.filtro] = s.value;
+      salvarEscolha(s.dataset.filtro, s.value);
+      s.dispatchEvent(new CustomEvent('sce-render', { bubbles: true }));
+    }));
+  },
   render(ctx) {
     const c = ctx.estado?.clima || {};
     const dias = (c.dias || []).slice(0, 3);
@@ -32,9 +44,18 @@ export const roteiros = {
     const pf = perfil === 'todos' ? null : perfil;
     const { ritmo, gostos, horario, base, pequenos } = optsPerfil();
     const extra = { ritmo, gostos, horario, base, pequenos };
-    const topo = `${chips('perfil', PERFIS.map(([v, r]) => [v, t(r)]), perfil)}
-      ${chips('estilo', Object.entries(ESTILOS).map(([k, v]) => [k, tx(v)]), estilo)}
-      <div class="r-linha">${seg('ndias', [['1', t('1 día')], ['2', t('{n} días', { n: 2 })], ['3', t('{n} días', { n: 3 })], ['5', t('{n} días', { n: 5 })]], String(nDias))}${seg('carro', [['sim', t('Con auto')], ['nao', t('Sin auto')]], carro ? 'sim' : 'nao')}</div>
+    // Passo a passo curto + filtros em lista suspensa. As opções A, B e C (chips 'opc') seguem como sempre foram.
+    const topo = `<ol class="r-passos">
+        <li>${t('Elegí quién viaja y el estilo del paseo.')}</li>
+        <li>${t('Decí cuántos días tenés y si vas con auto.')}</li>
+        <li>${t('Compará las opciones A, B y C y guardá la que más te guste en Mi día.')}</li>
+      </ol>
+      <div class="r-filtros">
+        ${filtro('perfil', t('Quién viaja'), PERFIS.map(([v, r]) => [v, t(r)]), perfil)}
+        ${filtro('estilo', t('Estilo'), Object.entries(ESTILOS).map(([k, v]) => [k, tx(v)]), estilo)}
+        ${filtro('ndias', t('Días'), [['1', t('1 día')], ['2', t('{n} días', { n: 2 })], ['3', t('{n} días', { n: 3 })], ['5', t('{n} días', { n: 5 })]], String(nDias))}
+        ${filtro('carro', t('Transporte'), [['sim', t('Con auto')], ['nao', t('Sin auto')]], carro ? 'sim' : 'nao')}
+      </div>
       ${chips('opc', [['0', t('Opción {x}', { x: 'A' })], ['1', t('Opción {x}', { x: 'B' })], ['2', t('Opción {x}', { x: 'C' })]], String(opc))}`;
     let corpo;
     if (nDias === 1) {

@@ -18,6 +18,41 @@
 /* dentro do hub, o "voltar" e o título da foto da tela antiga sobram (o hub já tem os dois, uma vez só) */
 .hub-aba [data-voltar], .hub-lluvia .chuva-topo h1 { display: none; }
 
+/* Itinerarios: passo a passo curto + filtros em lista suspensa (2 colunas no celular). */
+.r-passos { list-style: none; counter-reset: passo; margin: 4px 16px 0; padding: 12px 14px; display: grid; gap: 7px; border-radius: 16px; background: var(--a-suave); font-size: 13px; line-height: 1.35; color: var(--a-texto-2); }
+.r-passos li { counter-increment: passo; display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
+.r-passos li::before { content: counter(passo); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--a-pri); color: var(--a-sobre-pri); font: 700 12px/1 var(--f-titulo); }
+.r-filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px 16px 4px; }
+.r-filtros > * { min-width: 0; }
+.r-filtro { display: grid; gap: 5px; font: 600 12px var(--f-texto); color: var(--a-texto-2); }
+.r-sel { position: relative; display: block; }
+.r-sel select { appearance: none; -webkit-appearance: none; width: 100%; min-height: 46px; padding: 0 34px 0 12px; border-radius: 13px; border: 1px solid var(--a-borda); background: var(--a-cartao, var(--a-suave)); color: var(--a-forte); font: 600 14px var(--f-texto); text-overflow: ellipsis; cursor: pointer; }
+.r-sel select:focus-visible { outline: 2px solid var(--a-pri); outline-offset: 2px; }
+.r-sel .ic { position: absolute; right: 12px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%) rotate(90deg); color: var(--a-pri); pointer-events: none; }
+@media (min-width: 1024px) { .r-filtros { grid-template-columns: repeat(4, minmax(0, 1fr)); } .r-passos { margin-inline: 0; } .r-filtros { padding-inline: 0; } }
+
+/* Preços de referência: aviso visível junto da lista (média de base, não oficial). A cotação ao vivo leva o selo "En vivo". */
+.aviso-precos { display: flex; gap: 9px; align-items: flex-start; margin: 2px 16px 10px; padding: 11px 13px; border-radius: 14px; border: 1px solid var(--a-borda); border-left: 4px solid var(--a-media); background: var(--a-suave); font-size: 13px; line-height: 1.4; color: var(--a-forte); }
+.aviso-precos .ic { width: 17px; height: 17px; flex: none; margin-top: 1px; color: var(--a-media); }
+.sub-t .media-tag { margin-left: 6px; vertical-align: middle; font-size: 11px; }
+@media (min-width: 1024px) { .aviso-precos { margin-inline: 0; } }
+
+/* Guias premium: superfície própria (degradê sutil do verde-água ao azul do app) para se destacar do resto.
+   Contraste medido (WCAG AA) por script nos 2 temas. No claro, a cor de ação vira um verde-água escuro (o --a-pri
+   do tema claro dá menos de 4,5:1 sobre o fundo claro). */
+.app { --prem-a: #0E3A44; --prem-b: #112F57; --prem-borda: rgba(31, 224, 190, .42); --prem-acao: var(--a-pri); --prem-brilho: 0 10px 28px rgba(31, 224, 190, .12); }
+.app.claro { --prem-a: #DDF4EE; --prem-b: #DDEAFA; --prem-borda: rgba(10, 154, 132, .38); --prem-acao: #05665A; --prem-brilho: 0 8px 22px rgba(10, 154, 132, .14); }
+.app .loja-c.vidro, .app .ficha-c, .app #tela a[href="/guias-premium"], .app .lat .menu a[href="/guias-premium"]:not(.on) {
+  background: linear-gradient(135deg, var(--prem-a), var(--prem-b)); border: 1px solid var(--prem-borda); box-shadow: var(--prem-brilho); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.app .loja-c.vidro.pack { border: 2px solid transparent; background: linear-gradient(135deg, var(--prem-a), var(--prem-b)) padding-box, linear-gradient(90deg, var(--a-pri), var(--a-sec)) border-box; }
+.app .loja-c .loja-ic, .app .ficha-c .loja-ic { background: rgba(255, 255, 255, .08); color: var(--prem-acao); }
+.app.claro .loja-c .loja-ic, .app.claro .ficha-c .loja-ic { background: rgba(255, 255, 255, .7); }
+.app .loja-c .loja-preco s, .app .ficha-c .loja-preco s { color: var(--a-texto-2); } /* o --a-texto-3 dava 3,9:1 no degradê */
+.app .loja-c .btn-sec, .app .ficha-c .btn-sec { color: var(--prem-acao); border-color: var(--prem-borda); }
+.app #tela a[href="/guias-premium"] .ic, .app .lat .menu a[href="/guias-premium"] .ic { color: var(--prem-acao); }
+.app .lat .menu a[href="/guias-premium"]:not(.on) { color: var(--a-forte); }
+
 /* Clima: até 5 dias. Botões dos dias menores para caber 5 em 360 px; "Próximos días" com uma coluna por dia. */
 .seg-dias .seg button { font-size: 12.5px; padding-inline: 2px; }
 .prev, .app .prev { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 4px; }
