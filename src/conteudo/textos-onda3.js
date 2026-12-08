@@ -17,4 +17,14 @@ export const D3 = {
   'ráfagas': ['rajadas', 'gusts'],
   'Olas máx. (este de la Isla)': ['Ondas máx. (leste da Ilha)', 'Max waves (east of the Island)'],
   'Pronóstico a partir del 4.º día: Open-Meteo.': ['Previsão a partir do 4º dia: Open-Meteo.', 'Forecast from day 4: Open-Meteo.'],
+
+  // telas unificadas (menu com abas)
+  'Tránsito y colectivos': ['Trânsito e ônibus', 'Traffic & buses'],
+  'Colectivos': ['Ônibus', 'Buses'],
+  'Lugares': ['Lugares', 'Places'],
+  'Explorar e itinerarios': ['Explorar e roteiros', 'Explore & itineraries'],
+  'Mi plan': ['Meu plano', 'My plan'],
+  'Mi día y lluvia': ['Meu dia e chuva', 'My day & rain'],
+  'Consejos y guía': ['Dicas e guia', 'Tips & guide'],
+  'Rutas y caminos a las playas con el tiempo de ahora. En la pestaña Colectivos: qué línea tomar y cómo pagar.': ['Rodovias e acessos às praias com o tempo de agora. Na aba Ônibus: qual linha pegar e como pagar.', 'Roads to the beaches with live travel times. In the Buses tab: which line to take and how to pay.'],
 };

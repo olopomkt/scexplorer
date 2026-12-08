@@ -34,6 +34,7 @@ import { abrirTutorial, tutorialPendente } from './telas/tutorial.js';
 import { ligarInstalar } from './telas/instalar.js';
 import { registrarSW } from './dados/atualizacao.js';
 import { iniciarCidade, nomeLugar } from './dados/cidade.js';
+import { hub } from './telas/hub.js';
 import './estilo/conta.css';
 import './estilo/onda2.css';
 import './estilo/onda3.css';
@@ -56,13 +57,22 @@ document.body.insertAdjacentHTML('afterbegin', sprite);
   }
 }
 
+// Telas unificadas (um item de menu, abas dentro; src/telas/hub.js). A 1ª aba é a tela que já morava na rota.
+const T_TRANSITO = hub('/transito', 'Tránsito y colectivos', [['vias', 'Tránsito', transito], ['colectivos', 'Colectivos', colectivo]]);
+const T_EXPLORAR = hub('/explorar', 'Explorar', [['lugares', 'Lugares', explorar], ['itinerarios', 'Itinerarios', roteiros]], { voltar: false });
+const T_MI_DIA = hub('/mi-dia', 'Mi día', [['plan', 'Mi plan', meuDia], ['lluvia', 'Día de lluvia', chuva]]);
+const T_CONSEJOS = hub('/consejos', 'Consejos y guía', [['consejos', 'Consejos', dicas], ['guia', 'Guía práctica', guia]]);
+// Rotas antigas → tela nova já na aba certa (tutorial, avisos no celular, landing e favoritos seguem funcionando).
+// Os parâmetros da URL antiga vão junto (ex.: /guia?sec=frases → /consejos?aba=guia&sec=frases).
+const REDIRECIONA = { '/colectivo': '/transito?aba=colectivos', '/itinerarios': '/explorar?aba=itinerarios', '/lluvia': '/mi-dia?aba=lluvia', '/guia': '/consejos?aba=guia' };
+
 const ROTAS = [
   ['/', inicio, 'Inicio'], ['/bienvenida', boasVindas, 'Bienvenida'], ['/playas', praias, 'Playas'], ['/playa/:id', praiaDetalhe, 'Playa'],
-  ['/mapa', mapaOc, 'Mapa de ocupación'], ['/transito', transito, 'Tránsito'], ['/clima', clima, 'Clima y mar'], ['/mar', clima, 'Clima y mar'],
-  ['/itinerarios', roteiros, 'Itinerarios'], ['/lluvia', chuva, 'Día de lluvia'], ['/consejos', dicas, 'Consejos'],
-  ['/avisos', avisos, 'Avisos'], ['/explorar', explorar, 'Explorar'], ['/perfil', perfil, 'Perfil'],
-  ['/ahora', agora, '¿Adónde voy ahora?'], ['/lugar/:id', lugarDetalhe, 'Explorar'], ['/mi-dia', meuDia, 'Mi día'], ['/sos', sos, 'SOS y seguridad'], ['/dinero', dinheiro, 'Dinero y cambio'], ['/guia', guia, 'Guía práctica'],
-  ['/mi-perfil', configPerfil, 'Tu perfil de viaje'], ['/hablar', hablar, 'Hablá en portugués'], ['/colectivo', colectivo, 'Colectivo'],
+  ['/mapa', mapaOc, 'Mapa de ocupación'], ['/transito', T_TRANSITO, 'Tránsito y colectivos'], ['/clima', clima, 'Clima y mar'], ['/mar', clima, 'Clima y mar'],
+  ['/consejos', T_CONSEJOS, 'Consejos y guía'],
+  ['/avisos', avisos, 'Avisos'], ['/explorar', T_EXPLORAR, 'Explorar'], ['/perfil', perfil, 'Perfil'],
+  ['/ahora', agora, '¿Adónde voy ahora?'], ['/lugar/:id', lugarDetalhe, 'Explorar'], ['/mi-dia', T_MI_DIA, 'Mi día'], ['/sos', sos, 'SOS y seguridad'], ['/dinero', dinheiro, 'Dinero y cambio'],
+  ['/mi-perfil', configPerfil, 'Tu perfil de viaje'], ['/hablar', hablar, 'Hablá en portugués'],
   ['/entrar', entrar, 'Entrar'], ['/olvide-clave', olvide, 'Recuperá tu contraseña'], ['/nueva-clave', novaClave, 'Contraseña nueva'],
   ['/crear-clave', criarClave, 'Creá tu contraseña'], ['/verificar', verificar, 'Confirmando…'], ['/dispositivos', dispositivos, 'Tus celulares'],
   ['/pase', passe, 'Tu pase'], ['/cuenta', minhaConta, 'Mi cuenta'], ['/soporte', suporte, 'Central de ayuda'],
@@ -75,9 +85,9 @@ const SO_CONTA = new Set(['/pase', '/cuenta', '/dispositivos']);
 const SENHA = new Set(['/crear-clave', '/nueva-clave']);
 // "Hablar" no meio da barra (destaque); Avisos segue no sino do painel e no menu
 const ABAS = [['/', 'casa', 'Inicio'], ['/mapa', 'mapa', 'Mapa'], ['/hablar', 'fala', 'Hablar'], ['/explorar', 'bussola', 'Explorar'], ['/perfil', 'pessoa', 'Perfil']];
-const MENU = [['/', 'casa', 'Panel principal'], ['/ahora', 'alvo', '¿Adónde voy ahora?'], ['/hablar', 'fala', 'Hablá en portugués'], ['/playas', 'guarda', 'Playas'], ['/clima', 'sol', 'Clima y mar'], ['/transito', 'carro', 'Tránsito'], ['/colectivo', 'onibus', 'Colectivo'], ['/mapa', 'chama', 'Mapa de ocupación'],
-  ['/itinerarios', 'rota', 'Itinerarios'], ['/mi-dia', 'calendario', 'Mi día'], ['/lluvia', 'chuva', 'Día de lluvia'], ['/explorar', 'bussola', 'Explorar'], ['/consejos', 'lampada', 'Consejos'],
-  ['/guia', 'info', 'Guía práctica'], ['/dinero', 'carteira', 'Dinero y cambio'], ['/sos', 'saude', 'SOS y seguridad'], ['/guias-premium', 'sacola', 'Guías premium'], ['/avisos', 'sino', 'Avisos'], ['/perfil', 'pessoa', 'Perfil'], ['/?tutorial=1', 'info', 'Ver tutorial']];
+const MENU = [['/', 'casa', 'Panel principal'], ['/ahora', 'alvo', '¿Adónde voy ahora?'], ['/hablar', 'fala', 'Hablá en portugués'], ['/playas', 'guarda', 'Playas'], ['/clima', 'sol', 'Clima y mar'], ['/transito', 'carro', 'Tránsito y colectivos'], ['/mapa', 'chama', 'Mapa de ocupación'],
+  ['/explorar', 'bussola', 'Explorar e itinerarios'], ['/mi-dia', 'calendario', 'Mi día y lluvia'], ['/consejos', 'lampada', 'Consejos y guía'],
+  ['/dinero', 'carteira', 'Dinero y cambio'], ['/sos', 'saude', 'SOS y seguridad'], ['/guias-premium', 'sacola', 'Guías premium'], ['/avisos', 'sino', 'Avisos'], ['/perfil', 'pessoa', 'Perfil'], ['/?tutorial=1', 'info', 'Ver tutorial']];
 
 const app = document.getElementById('app');
 const mqDesk = matchMedia('(min-width: 1024px)');
@@ -142,9 +152,22 @@ function assinaturaFoco() {
   return a.tagName.toLowerCase() + ds.map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}="${CSS.escape(v)}"]`).join('');
 }
 
+// Estado de tela (filtros, abas internas) por rota; nas telas unificadas, por rota + aba (cada aba guarda o seu).
+function chaveUi() {
+  const c = location.pathname.replace(/\/+$/, '') || '/';
+  const aba = new URLSearchParams(location.search).get('aba');
+  return aba && achar(c)?.tela.hub ? `${c}?aba=${aba}` : c;
+}
+
 let telaAtual = null, desenhouEspera = false;
 function render({ manterScroll = false } = {}) {
   let caminho = location.pathname.replace(/\/+$/, '') || '/';
+  if (REDIRECIONA[caminho]) { // rota antiga → tela unificada na aba certa, com os parâmetros que a URL já tinha
+    const u = new URL(REDIRECIONA[caminho], location.origin);
+    for (const [k, v] of new URLSearchParams(location.search)) if (!u.searchParams.has(k)) u.searchParams.set(k, v);
+    history.replaceState(history.state, '', u.pathname + u.search + location.hash);
+    caminho = u.pathname;
+  }
   if (!achar(caminho)) { history.replaceState(null, '', '/'); caminho = '/'; }
   if (!prefs.jaEscolheu && caminho === '/' && (!EXIGIR_PASSE || temAcesso())) { history.replaceState(null, '', '/bienvenida'); caminho = '/bienvenida'; }
   const d = desvio(caminho);
@@ -152,11 +175,13 @@ function render({ manterScroll = false } = {}) {
   const { tela, nome, params } = achar(caminho);
   const foco = manterScroll ? assinaturaFoco() : null;
   telaAtual = tela;
-  if (!uiPorRota.has(caminho)) uiPorRota.set(caminho, {});
-  const ctx = { estado, params, query: new URLSearchParams(location.search), ui: uiPorRota.get(caminho), desktop: mqDesk.matches };
+  const chave = chaveUi();
+  if (!uiPorRota.has(chave)) uiPorRota.set(chave, {});
+  const ctx = { estado, params, query: new URLSearchParams(location.search), ui: uiPorRota.get(chave), desktop: mqDesk.matches };
   const y = window.scrollY;
   aplicarTema();
-  app.className = `app${app.classList.contains('claro') ? ' claro' : ''} ${tela.classe || ''} ${ctx.desktop ? 'desk' : 'cel'}`.trim();
+  const classe = tela.hub ? tela.classeDe(ctx.query) : tela.classe || '';
+  app.className = `app${app.classList.contains('claro') ? ' claro' : ''} ${classe} ${ctx.desktop ? 'desk' : 'cel'}`.trim();
   app.innerHTML = casca(caminho);
   const main = app.querySelector('#tela');
   const pode = (estado || tela.semEstado) && d !== 'espera';
@@ -180,7 +205,10 @@ function render({ manterScroll = false } = {}) {
 function ir(url, { substituir = false } = {}) {
   const u = new URL(url, location.origin);
   if (u.origin !== location.origin) { location.href = url; return; }
-  if (u.pathname !== location.pathname) uiPorRota.delete(u.pathname.replace(/\/+$/, '') || '/');
+  if (u.pathname !== location.pathname) { // estado novo para a rota de destino (e para todas as abas dela)
+    const p = u.pathname.replace(/\/+$/, '') || '/';
+    for (const k of [...uiPorRota.keys()]) if (k === p || k.startsWith(`${p}?aba=`)) uiPorRota.delete(k);
+  }
   history[substituir ? 'replaceState' : 'pushState']({ app: true }, '', u.pathname + u.search + u.hash);
   render();
   app.querySelector('#tela')?.focus({ preventScroll: true });
@@ -191,14 +219,14 @@ app.addEventListener('click', (ev) => {
   if (a && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && ev.button === 0) { ev.preventDefault(); ir(a.getAttribute('href')); return; }
   const b = ev.target.closest('button');
   if (!b) return;
-  const ui = uiPorRota.get(location.pathname.replace(/\/+$/, '') || '/') || {};
+  const ui = uiPorRota.get(chaveUi()) || {};
   if (b.dataset.voltar !== undefined) { history.state?.app ? history.back() : ir('/', { substituir: true }); }
   else if (b.dataset.seg) { ui[b.dataset.seg] = b.dataset.v; salvarEscolha(b.dataset.seg, b.dataset.v); render({ manterScroll: true }); }
   else if (b.dataset.chip) { ui[b.dataset.chip] = b.dataset.v; salvarEscolha(b.dataset.chip, b.dataset.v); render({ manterScroll: true }); }
   else if (b.dataset.compartilhar) { compartilhar(b.dataset.titulo || 'SC Explorer', new URL(b.dataset.compartilhar, location.origin).href, b.dataset.texto); }
   else if (b.dataset.favLugar) { alternarLugarFav(b.dataset.favLugar); render({ manterScroll: true }); }
   else if (b.dataset.meuDia) { alternarMeuDia(b.dataset.meuDia); render({ manterScroll: true }); }
-  else if (b.dataset.meuDiaVarios) { adicionarMeuDia(b.dataset.meuDiaVarios.split(',')); ir('/mi-dia'); }
+  else if (b.dataset.meuDiaVarios) { adicionarMeuDia(b.dataset.meuDiaVarios.split(',')); ir('/mi-dia'); } // aba "Mi plan"
   else if (b.dataset.mover) { moverMeuDia(b.dataset.mover, +b.dataset.passo); render({ manterScroll: true }); }
   else if (b.dataset.setIdioma) { salvarIdioma(b.dataset.setIdioma); sincronizarPush(); sincronizarIdiomaConta(); render({ manterScroll: true }); }
   else if (b.dataset.setTema) { salvarTema(b.dataset.setTema); render({ manterScroll: true }); }
@@ -221,7 +249,7 @@ async function compartilhar(titulo, url, texto = '') {
 let espera;
 app.addEventListener('input', (ev) => {
   if (!ev.target.matches('[data-busca]')) return;
-  const ui = uiPorRota.get(location.pathname) || {};
+  const ui = uiPorRota.get(chaveUi()) || {};
   ui.busca = ev.target.value;
   clearTimeout(espera);
   espera = setTimeout(() => render({ manterScroll: true }), 180);

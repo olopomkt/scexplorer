@@ -9,6 +9,15 @@
 .capa .cidades-l { font-size: 14px; margin-top: -8px; }
 @media (min-width: 1024px) { .capa { height: auto; min-height: 300px; } } /* a linha das cidades não empurra os atalhos para fora */
 
+/* Telas unificadas (src/telas/hub.js): abas do item de menu, no mesmo desenho do .seg, como links (a aba vai na URL). */
+.seg-hub { margin-bottom: 10px; }
+.seg-hub a { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 4px 6px; border-radius: 10px; font: 600 13px/1.2 var(--f-texto); color: var(--a-texto-2); text-align: center; text-decoration: none; }
+.seg-hub a.on { background: var(--a-pri); color: var(--a-sobre-pri); }
+.seg-hub a:focus-visible { outline: 2px solid var(--a-pri); outline-offset: 2px; }
+.hub-lluvia .chuva-topo { margin-top: 4px; }
+/* dentro do hub, o "voltar" e o título da foto da tela antiga sobram (o hub já tem os dois, uma vez só) */
+.hub-aba [data-voltar], .hub-lluvia .chuva-topo h1 { display: none; }
+
 /* Clima: até 5 dias. Botões dos dias menores para caber 5 em 360 px; "Próximos días" com uma coluna por dia. */
 .seg-dias .seg button { font-size: 12.5px; padding-inline: 2px; }
 .prev, .app .prev { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 4px; }

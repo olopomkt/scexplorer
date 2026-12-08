@@ -23,6 +23,6 @@ export const meuDia = {
         <div class="r-acoes solto"><button type="button" class="btn-sec" data-compartilhar="/mi-dia" data-titulo="${t('Mi día en Floripa')}" data-texto="${esc(itens.map((x, i) => `${i + 1}. ${x.nome}`).join(' · '))}">${ic('externo')}${t('Compartir')}</button>
         <a class="btn-sec" href="https://www.google.com/maps/dir/${itens.map((x) => encodeURIComponent(`${x.lat},${x.lon}`)).join('/')}" target="_blank" rel="noopener">${ic('navegar')}${t('Ver recorrido en el mapa')}</a></div>`
       : vazio(t('Tu día está vacío. Mirá {a} o {b} y tocá "Mi día".', { a: t('Explorar'), b: t('Itinerarios') }))}
-      <div class="g-links">${link('/explorar', `${ic('bussola')}${t('Explorar')}`, 'btn-sec')}${link('/itinerarios', `${ic('rota')}${t('Itinerarios')}`, 'btn-sec')}</div>`;
+      <div class="g-links">${link('/explorar', `${ic('bussola')}${t('Explorar')}`, 'btn-sec')}${link('/explorar?aba=itinerarios', `${ic('rota')}${t('Itinerarios')}`, 'btn-sec')}</div>`;
   },
 };

@@ -18,7 +18,7 @@ export function blocoOnibus(p) {
   const tr = o.troca ? terminal(o.troca) : null;
   return `<section class="bus-praia vidro"><h2>${ic('onibus')}${t('Cómo llegar en colectivo')}</h2>
     <div class="bus-linhas">${linhas(o.linhas)}${tr ? `<span class="bus-troca">${ic('rota')}${t('cambiás en')} <b>${esc(tr.nome)}</b></span>` : ''}</div>
-    <p>${esc(tx(o.texto))}</p><div class="bus-pe">${fonte(o.fonte)}${link('/colectivo', `${t('Todo sobre el colectivo')}${ic('seta')}`)}</div></section>`;
+    <p>${esc(tx(o.texto))}</p><div class="bus-pe">${fonte(o.fonte)}${link('/transito?aba=colectivos', `${t('Todo sobre el colectivo')}${ic('seta')}`)}</div></section>`;
 }
 
 const pagar = () => {

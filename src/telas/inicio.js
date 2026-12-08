@@ -61,10 +61,10 @@ function celular(estado) {
     <div class="tiles">
       ${link('/playas', `${ic('guarda', 'grad')}${t('Playas y ocupación')}`, 'tile vidro')}
       ${link('/transito', `${ic('carro', 'grad')}${t('Tránsito y tramos')}`, 'tile vidro')}
-      ${link('/itinerarios', `${ic('rota', 'grad')}${t('Itinerarios del día')}`, 'tile vidro')}
-      ${link('/lluvia', `${ic('chuva', 'grad')}${t('Día de lluvia')}`, 'tile vidro')}
+      ${link('/explorar?aba=itinerarios', `${ic('rota', 'grad')}${t('Itinerarios del día')}`, 'tile vidro')}
+      ${link('/mi-dia?aba=lluvia', `${ic('chuva', 'grad')}${t('Día de lluvia')}`, 'tile vidro')}
     </div>
-    <div class="atalhos-g">${link('/sos', `${ic('saude')}SOS`, 'sos vidro')}${link('/colectivo', `${ic('onibus')}${t('Colectivo')}`, 'vidro')}${link('/dinero', `${ic('carteira')}${t('Cambio')}`, 'vidro')}${link('/guia', `${ic('info')}${t('Guía')}`, 'vidro')}</div>
+    <div class="atalhos-g">${link('/sos', `${ic('saude')}SOS`, 'sos vidro')}${link('/transito?aba=colectivos', `${ic('onibus')}${t('Colectivo')}`, 'vidro')}${link('/dinero', `${ic('carteira')}${t('Cambio')}`, 'vidro')}${link('/consejos?aba=guia', `${ic('info')}${t('Guía')}`, 'vidro')}</div>
     ${link('/mapa', `${img('praiaMov')}<div class="txt"><span class="pilula agora">${t('Ahora')}</span><b>${t('Ocupación de las playas')}</b><small>${t('Mirá cuáles están más llenas en este momento (estimación).')}</small></div>${ic('seta', 'seta')}`, 'banner foto')}
     ${dica.length ? `<div class="sec-c"><h2>${t('Consejo del momento')}</h2>${link('/consejos', `${t('Ver más')}${ic('seta')}`)}</div>
     <div class="dicas-l">${dica.map((d) => link(`/consejos#${d.id}`, `<span class="dq">${ic(CAT_ICONE[d.cat] || 'lampada')}</span><span><b>${esc(d.titulo)}</b><small>${esc(d.texto)}</small></span>${ic('seta', 'seta')}`, 'vidro')).join('')}</div>` : ''}
@@ -91,7 +91,7 @@ function computador(estado) {
     ${link('/explorar?buscar=1', `${ic('busca')}${t('¿Qué querés hacer hoy? (playa, mirador, itinerario, restaurante…)')}`, 'busca vidro')}
     ${ctaDecisor(estado)}
     <div class="atalhos">
-      ${link('/playas', `${ic('guarda', 'grad')}${t('Playas')}`, 'vidro')}${link('/itinerarios', `${ic('rota', 'grad')}${t('Itinerarios')}`, 'vidro')}
+      ${link('/playas', `${ic('guarda', 'grad')}${t('Playas')}`, 'vidro')}${link('/explorar?aba=itinerarios', `${ic('rota', 'grad')}${t('Itinerarios')}`, 'vidro')}
       ${link('/explorar?tipo=gastronomia', `${ic('talher', 'grad')}${t('Gastronomía')}`, 'vidro')}${link('/explorar?tipo=passeio', `${ic('camera', 'grad')}${t('Paseos')}`, 'vidro')}
       ${link('/mar', `${ic('ondas', 'grad')}${t('Mar y marea')}`, 'vidro')}
     </div>
@@ -110,9 +110,9 @@ function computador(estado) {
       ${link('/mapa', `<div class="mapa-caixa">${mapaVivo({ modo: 'mini', vista: 'ilha', interativo: false, extra: legendaOcup() })}</div>`, 'mapa-link', ` aria-label="${t('Abrir el mapa de ocupación')}"`)}</section>
     <section class="card vidro c4"><h2>${ic('rota')}${t('Tramos')}<span class="tag ok" style="margin-left:auto">TomTom</span></h2><div class="trechos">${trechos.map(linhaTrecho).join('')}</div></section>
     <section class="card vidro c3"><h2>${ic('calendario')}${t('Itinerario del día')}</h2>
-      ${link('/itinerarios', `<span class="ft foto">${img('trilha')}</span><div><b>${rot.chuva ? t('Día con lluvia: plan bajo techo') : t('Un día completo en la Isla')}</b><p>${rot.paradas.filter((p) => p.lugar).map((p) => esc(p.lugar.nome)).slice(0, 3).join(' · ')}</p></div>`, 'roteiro-d')}</section>
+      ${link('/explorar?aba=itinerarios', `<span class="ft foto">${img('trilha')}</span><div><b>${rot.chuva ? t('Día con lluvia: plan bajo techo') : t('Un día completo en la Isla')}</b><p>${rot.paradas.filter((p) => p.lugar).map((p) => esc(p.lugar.nome)).slice(0, 3).join(' · ')}</p></div>`, 'roteiro-d')}</section>
     <section class="card vidro c3"><h2>${ic('chuva')}${t('Itinerario de lluvia')}</h2>
-      ${link('/lluvia', `<span class="ft foto">${img('beiraNoite')}</span><div><b>${t('Floripa con lluvia: ¿qué hacer?')}</b><p>${t('Mercado Público, museos y cafés bajo techo.')}</p></div>`, 'roteiro-d')}</section>
+      ${link('/mi-dia?aba=lluvia', `<span class="ft foto">${img('beiraNoite')}</span><div><b>${t('Floripa con lluvia: ¿qué hacer?')}</b><p>${t('Mercado Público, museos y cafés bajo techo.')}</p></div>`, 'roteiro-d')}</section>
     <section class="card vidro c3"><h2>${ic('lampada')}${t('Consejos')}</h2>
       <div class="lista-links">${dicas.map((d) => link(`/consejos#${d.id}`, `${ic(CAT_ICONE[d.cat] || 'lampada')}<span>${esc(d.titulo)}</span>${ic('seta', 'seta')}`)).join('')}</div></section>
     <section class="card vidro c3"><h2>${ic('info')}${t('Info local')}</h2>

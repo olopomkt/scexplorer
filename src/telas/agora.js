@@ -40,7 +40,7 @@ export const agora = {
     if (d.noite) {
       corpo = `<div class="dec-aviso vidro">${ic('lua')}<div><b>${t('Las playas ya están vacías')}</b><p>${t('Para esta hora, mirá dónde comer y salir. Mañana temprano volvé acá para elegir la playa.')}</p>${link('/explorar?cat=noite', `${t('Comer y salir')}${ic('seta')}`, 'btn-pri pequeno')}</div></div>`;
     } else {
-      corpo = `${d.chuvaGeral ? `<div class="dec-aviso vidro">${ic('chuva')}<div><b>${t('Lluvia en todas las zonas')}</b><p>${t('Hoy rinde más un plan bajo techo.')}</p>${link('/lluvia', `${t('Día de lluvia')}${ic('seta')}`, 'btn-pri pequeno')}</div></div>` : ''}
+      corpo = `${d.chuvaGeral ? `<div class="dec-aviso vidro">${ic('chuva')}<div><b>${t('Lluvia en todas las zonas')}</b><p>${t('Hoy rinde más un plan bajo techo.')}</p>${link('/mi-dia?aba=lluvia', `${t('Día de lluvia')}${ic('seta')}`, 'btn-pri pequeno')}</div></div>` : ''}
         ${d.top.map((r, i) => cardPraia(e, r, i, perfil)).join('')}
         <h2 class="sub-t">${t('Otras opciones')}</h2>
         <div class="card-lista vidro">${d.lista.slice(3, 8).map((r) => link(`/playa/${r.praia.id}`, `<span class="q">${ic('guarda')}</span><div><b>${esc(r.praia.nome)}</b><small>${esc(tx(REGIOES[r.praia.regiao]))}${r.motivos[0] ? ` · ${esc(frase(r.motivos[0]))}` : ''}</small></div>${lot(r.nivel, false)}`, 'trecho')).join('')}</div>`;

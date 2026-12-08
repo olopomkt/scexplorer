@@ -14,7 +14,7 @@ const ssDel = (k) => { try { sessionStorage.removeItem(k); } catch { /* */ } };
 
 const PASSOS = [
   { i: 'alvo', titulo: '¿Adónde voy ahora?', txt: 'Tocá y la app cruza clima, mar, tránsito y gente para recomendarte la mejor playa para este momento.', rota: '/ahora' },
-  { i: 'carro', titulo: 'Tránsito en vivo', txt: 'Rutas, avenidas y caminos a las playas con el tiempo de ahora. Mirá antes de salir y evitá la fila.', rota: '/transito' },
+  { i: 'carro', titulo: 'Tránsito y colectivos', txt: 'Rutas y caminos a las playas con el tiempo de ahora. En la pestaña Colectivos: qué línea tomar y cómo pagar.', rota: '/transito' },
   { i: 'guarda', titulo: 'Playas', txt: 'Cuánta gente hay, cómo está el mar y qué te conviene en cada playa. Contá cómo está y ayudás a otros.', rota: '/playas' },
   { i: 'sol', titulo: 'Clima y mar', txt: 'Lluvia por hora, UV, viento, olas y mareas, en el horario de Florianópolis.', rota: '/clima' },
   { i: 'fala', titulo: 'Hablá en portugués', txt: 'Frases listas para el restaurante, la playa y una emergencia, con el audio en portugués.', rota: '/hablar' },

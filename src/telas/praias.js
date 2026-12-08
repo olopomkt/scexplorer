@@ -27,7 +27,7 @@ function blocoPlanoB(e, p) {
   return `<div class="det-card vidro"><div class="det-cab"><b>${t('Plan B si está llena')}</b><small>${t('estimación')}</small></div>
     ${dicas.length ? `<ul class="dec-mot">${dicas.map((x) => `<li>${ic('relogio')}${x}</li>`).join('')}</ul>` : ''}
     ${b.alternativas.length ? `<div class="pb-lista">${b.alternativas.map((a) => link(`/playa/${a.praia.id}`, `<span class="mini foto">${img(a.praia.foto)}</span><div><b>${esc(a.praia.nome)}</b><small>${num(a.d, 0)} km · ${esc(tx(a.praia.txt))}</small></div>${lot(a.nivel, true)}`, 'pb-lin')).join('')}</div>` : ''}
-    ${link('/guia?sec=multidao', `${t('Más tips para escapar de la multitud')}${ic('seta')}`, 'pb-mais')}
+    ${link('/consejos?aba=guia&sec=multidao', `${t('Más tips para escapar de la multitud')}${ic('seta')}`, 'pb-mais')}
   </div>`;
 }
 // "¿Cómo está ahí?": quem está na praia conta (opções fechadas); o resumo das últimas 3 h vem no estado.

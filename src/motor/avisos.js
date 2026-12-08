@@ -32,7 +32,7 @@ export function avisos(estado) {
   }
   const c = estado.clima || {}, m = estado.mar || {};
   const prox = (c.horas || []).slice(0, 6).find((x) => x.prob >= 60);
-  if (prox) lista.push({ id: 'chuva', cat: 'chuva', cor: 'var(--a-sec)', icone: 'chuva', titulo: t('Lluvia desde las {h}', { h: hh(+prox.t.slice(11, 13)) }), texto: t('Probabilidad del {p}%. Mirá el itinerario de lluvia.', { p: prox.prob }), rota: '/lluvia', desde: c.lido_em });
+  if (prox) lista.push({ id: 'chuva', cat: 'chuva', cor: 'var(--a-sec)', icone: 'chuva', titulo: t('Lluvia desde las {h}', { h: hh(+prox.t.slice(11, 13)) }), texto: t('Probabilidad del {p}%. Mirá el itinerario de lluvia.', { p: prox.prob }), rota: '/mi-dia?aba=lluvia', desde: c.lido_em });
   if ((c.uv_max_hoje ?? 0) >= 11 && c.pico_uv && partesSP().h < c.pico_uv[1]) lista.push({ id: 'uv', cat: 'uv', cor: 'var(--a-alta)', icone: 'sol', titulo: t('UV extremo de {a} a {b}', { a: hh(c.pico_uv[0]), b: hh(c.pico_uv[1]) }), texto: t('Índice {n}. Buscá sombra y renová el protector cada 2 horas.', { n: c.uv_max_hoje }), desde: c.lido_em });
   if ((m.onda_m ?? 0) >= 1.5) lista.push({ id: 'mar', cat: 'mar', cor: 'var(--a-coral)', icone: 'ondas', titulo: t('Mar agitado'), texto: t('Olas de {m} m. Bañate frente al guardavidas.', { m: num(m.onda_m) }), rota: '/mar', desde: m.lido_em });
   for (const tr of (estado.transito?.trechos || []).filter((x) => ['pesado', 'parado', 'fechado'].includes(x.estado))) {
