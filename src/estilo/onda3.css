@@ -1,0 +1,24 @@
+/* Onda 3 (08/12/2026): cidade atual, previsão de 5 dias, filtros em lista, telas unificadas e aviso de preços. */
+
+/* Home: saudação pequena + título "Explorá la Gran Florianópolis" + linha das 5 cidades (quebra só ENTRE cidades). */
+.ola-oi { display: block; font: 600 13px var(--f-texto); letter-spacing: .04em; color: rgba(255,255,255,.86); margin-bottom: 5px; }
+.cidades-l { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 7px; margin-top: 7px; font: 500 12.5px/1.4 var(--f-texto); letter-spacing: .01em; color: rgba(255,255,255,.8); }
+.cidades-l span { white-space: nowrap; }
+.cidades-l span.on { color: #fff; font-weight: 700; }
+.cidades-l i { font-style: normal; opacity: .55; }
+.capa .cidades-l { font-size: 14px; margin-top: -8px; }
+@media (min-width: 1024px) { .capa { height: auto; min-height: 300px; } } /* a linha das cidades não empurra os atalhos para fora */
+
+/* Clima: até 5 dias. Botões dos dias menores para caber 5 em 360 px; "Próximos días" com uma coluna por dia. */
+.seg-dias .seg button { font-size: 12.5px; padding-inline: 2px; }
+.prev, .app .prev { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 4px; }
+.prev span { white-space: nowrap; font-size: 12.5px; }
+.dia-res .dr-top { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.dia-res .dr-top .ico-tempo { width: 52px; height: 52px; }
+.dia-res .dr-top b { display: block; font: 700 28px/1 var(--f-titulo); letter-spacing: -.03em; color: var(--a-forte); font-variant-numeric: tabular-nums; }
+.dia-res .dr-top em { font-style: normal; font-size: 20px; color: var(--a-texto-3); }
+.dia-res .dr-top span { display: block; font-size: 13px; color: var(--a-texto-2); margin-top: 4px; }
+.dia-res .dr-l { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; font-size: 13px; color: var(--a-texto-2); }
+.dia-res .dr-l li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dia-res .dr-l .ic { width: 16px; height: 16px; color: var(--a-pri); flex: none; }
+.dia-res .dr-l b { color: var(--a-forte); font-weight: 600; margin-left: auto; }

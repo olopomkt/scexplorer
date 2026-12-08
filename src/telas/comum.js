@@ -3,6 +3,7 @@ import { t, tn, num, hh, hora, horaData, rumo, diaSemana, haTempo } from '../i18
 import { ic, icTempo, link, esc, COND, nivelUV, TAG_TRANSITO, COR_TRANSITO } from '../ui.js';
 import { idadeMin } from '../dados/estado.js';
 import { vias, ordenarVias, ruim } from '../motor/vias.js';
+import { climaEmFloripa } from '../dados/cidade.js';
 
 // Selo da origem do dado: exemplo, sem sinal ou atrasado. Real e em dia = nada.
 export function seloDado(estado, cls = '') {
@@ -48,7 +49,7 @@ export function cardClima(estado, { compacto = false } = {}) {
   const uv = c.dia ? c.uv : c.uv_max_hoje;
   const uvRot = c.dia ? 'UV' : t('UV máx.');
   return link('/clima', `
-    <div><div class="ag">${t('Ahora en Florianópolis')}</div>
+    <div><div class="ag">${climaEmFloripa() ? t('Ahora en Florianópolis') : t('Ahora en la Gran Florianópolis')}</div>
       <div class="tt"><div class="t">${c.temp}°</div>${icTempo(c.icone)}</div>
       <div class="d">${t(COND[c.cond] || 'Nublado')}${compacto ? '' : ` · ${t('máx.')} ${c.max}° ${t('mín.')} ${c.min}°`}</div></div>
     <ul>
@@ -61,7 +62,7 @@ export function cardClima(estado, { compacto = false } = {}) {
 
 export function previsaoDias(estado) {
   const dias = estado?.clima?.dias || [];
-  return `<div class="prev">${dias.map((d, i) => `<div><b>${i === 0 ? t('Hoy') : esc(diaSemana(d.data))}</b>${icTempo(d.icone)}<span>${d.max}° <em>${d.min}°</em></span><small>${d.prob >= 30 ? `${ic('gota')}${d.prob}%` : '&nbsp;'}</small></div>`).join('')}</div>`;
+  return `<div class="prev" style="--n:${Math.max(1, dias.length)}">${dias.map((d, i) => `<div><b>${i === 0 ? t('Hoy') : esc(diaSemana(d.data))}</b>${icTempo(d.icone)}<span>${d.max}° <em>${d.min}°</em></span><small>${d.prob >= 30 ? `${ic('gota')}${d.prob}%` : '&nbsp;'}</small></div>`).join('')}</div>`;
 }
 
 export const vazio = (texto) => `<p class="vazio">${texto}</p>`;

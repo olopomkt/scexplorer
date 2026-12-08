@@ -6,6 +6,7 @@ import { ic, cab, chips, esc, link } from '../ui.js';
 import { EMERGENCIA, MAR_SEGURO, MOTORISTA, DINHEIRO, PRECOS, TRANSPORTE, FRASES, MULTIDAO, CONFERIDO } from '../conteudo/guias.js';
 import { distKm } from '../conteudo/lugares.js';
 import { seloDado } from './comum.js';
+import { informarPosicao } from '../dados/cidade.js';
 import { ctaHablar } from './hablar.js';
 
 const fonte = (u) => (u ? `<a class="fonte" href="${esc(u)}" target="_blank" rel="noopener">${t('Fuente')} ${ic('externo')}</a>` : '');
@@ -37,7 +38,7 @@ export const sos = {
       b.setAttribute('aria-live', 'polite');
       if (!navigator.geolocation) { b.textContent = t('No pudimos ver tu ubicación. Revisá el permiso del navegador.'); return; }
       b.disabled = true;
-      navigator.geolocation.getCurrentPosition((p) => { ctx.ui.pos = { lat: p.coords.latitude, lon: p.coords.longitude }; b.dispatchEvent(new CustomEvent('sce-render', { bubbles: true })); },
+      navigator.geolocation.getCurrentPosition((p) => { ctx.ui.pos = { lat: p.coords.latitude, lon: p.coords.longitude }; informarPosicao(ctx.ui.pos, { silencioso: true }); b.dispatchEvent(new CustomEvent('sce-render', { bubbles: true })); },
         () => { b.disabled = false; b.textContent = t('No pudimos ver tu ubicación. Revisá el permiso del navegador.'); }, { timeout: 8000, maximumAge: 300000 });
     });
   },

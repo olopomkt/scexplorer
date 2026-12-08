@@ -1,6 +1,6 @@
 // Clima e mar: previsão hora a hora e dos próximos dias, maré, sol, lua e ondas.
 import { t, num, hh, hora, diaSemana, partesSP, rumo } from '../i18n.js';
-import { ic, icTempo, cab, seg, esc, nivelUV, link } from '../ui.js';
+import { ic, icTempo, cab, seg, esc, nivelUV, link, COND } from '../ui.js';
 import { abrigadas } from '../motor/decisor.js';
 import { REGIOES } from '../conteudo/lugares.js';
 import { tx } from '../i18n.js';
@@ -67,28 +67,61 @@ function cardZonas(e) {
   </div>`;
 }
 
+// "Jue 11" (botão do dia) ou "jueves 11" (título da maré).
+const rotuloDia = (data, curto = true) => { const s = `${diaSemana(data, curto)} ${+data.slice(8, 10)}`; return curto ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
+
+// Resumo de um dia que não é hoje: só o que veio da fonte (campo ausente = linha fora).
+function cardResumoDia(d, ondaMax) {
+  if (!d) return '';
+  const li = [
+    `<li>${ic('gota')}${t('Lluvia')} <b>${d.prob != null ? `${d.prob}% · ` : ''}${num(d.mm)} mm</b></li>`,
+    d.uv != null ? `<li>${ic('sol')}${t('UV máx.')} <b class="${d.uv >= 6 ? 'alto' : ''}">${num(d.uv, 0)} · ${t(nivelUV(d.uv))}</b></li>` : '',
+    d.vento_max != null ? `<li>${ic('vento')}${t('Viento máx.')} <b>${d.vento_max} km/h${d.rajada_max ? ` · ${t('ráfagas')} ${d.rajada_max}` : ''}</b></li>` : '',
+    ondaMax != null ? `<li>${ic('ondas')}${t('Olas máx. (este de la Isla)')} <b>${num(ondaMax)} m</b></li>` : '',
+  ].join('');
+  return `<div class="mar-card vidro dia-res"><div class="det-cab"><b>${t('Resumen del día')}</b><small>${esc(d.fonte || 'WeatherAPI')}</small></div>
+    <div class="dr-top">${icTempo(d.icone)}<div><b>${d.max}° <em>${d.min}°</em></b><span>${t(COND[d.cond] || 'Nublado')}</span></div></div>
+    <ul class="dr-l">${li}</ul></div>`;
+}
+
+// Dias sem "hora por hora": pontos de 3 em 3 horas (temperatura, céu e chance de chuva).
+function cardCada3h(d) {
+  if (!d?.h3?.length) return '';
+  return `<div class="mar-card vidro"><div class="det-cab"><b>${t('Cada 3 horas')}</b><small>${esc(d.fonte || 'WeatherAPI')}</small></div>
+    <div class="horas-prev">${d.h3.map((x) => `<div><small>${hh(x.h)}</small>${icTempo(x.icone)}<b>${x.temp}°</b><em class="${x.prob >= 50 ? 'chove' : ''}">${x.prob ? `${x.prob}%` : '&nbsp;'}</em></div>`).join('')}</div></div>`;
+}
+
 export const clima = {
   render(ctx) {
     const e = ctx.estado, c = e?.clima || {}, m = e?.mar || {};
-    const dia = ctx.ui.dia || 'hoy';
     const { data } = partesSP();
-    const datas = (c.dias || []).map((d) => d.data);
-    const alvo = dia === 'hoy' ? data : datas[1] || data;
+    // Hoje, amanhã e os dias seguintes que o coletor trouxer (até 5): 'hoy', 'manana', 'd2', 'd3', 'd4'.
+    const dias = (c.dias || []).filter((d) => d.data >= data);
+    const opcoes = dias.map((d, i) => [i === 0 ? 'hoy' : i === 1 ? 'manana' : `d${i}`, i === 0 ? t('Hoy') : i === 1 ? t('Mañana') : rotuloDia(d.data)]);
+    if (!opcoes.length) opcoes.push(['hoy', t('Hoy')]);
+    const dia = opcoes.some(([v]) => v === ctx.ui.dia) ? ctx.ui.dia : 'hoy';
+    const idx = opcoes.findIndex(([v]) => v === dia);
+    const d = dias[idx] || null;
+    const alvo = idx === 0 ? data : d?.data || data;
     const eventos = (m.mare?.eventos || []).filter((x) => x.t.slice(0, 10) === alvo);
-    const horas = (c.horas || []).filter((x) => dia === 'hoy' ? true : x.t.slice(0, 10) === alvo).slice(0, 12);
+    const horas = idx >= 2 ? [] : (c.horas || []).filter((x) => idx === 0 ? true : x.t.slice(0, 10) === alvo).slice(0, 12);
     const ond = Object.entries(m.regioes || {});
     const cor = (o) => (o >= 1.5 ? ['alta', 'bad', 'Agitado'] : o >= 1 ? ['media', 'mid', 'Moderado'] : ['baixa', 'ok', 'Calmo']);
-    const astro = dia === 'hoy' ? c.astro : { ...c.astro, ...(c.astro?.amanha || {}) };
+    const astro = idx === 0 ? c.astro
+      : idx === 1 ? { ...c.astro, ...(c.astro?.amanha || {}), ...(d?.lua ? { lua: d.lua, lua_ilum: d.lua_ilum } : {}) }
+        : { nascer: d?.nascer, por: d?.por, lua: d?.lua || null, lua_ilum: d?.lua_ilum || 0 };
+    const tituloMare = idx === 0 ? t('Marea de hoy') : idx === 1 ? t('Marea de mañana') : t('Marea del {d}', { d: rotuloDia(alvo, false) });
+    const ondaDia = (m.dias || []).find((x) => x.data === alvo)?.onda_max;
     return `${cab(t('Clima y mar'))}
-      ${seg('dia', [['hoy', t('Hoy')], ['manana', t('Mañana')]], dia)}
-      ${dia === 'hoy' ? cardClima(e) : ''}
-      <div class="mar-card vidro"><div class="det-cab"><b>${t('Hora por hora')}</b><small>WeatherAPI</small></div>
+      <div class="seg-dias">${seg('dia', opcoes, dia)}</div>
+      ${idx === 0 ? cardClima(e) : cardResumoDia(d, ondaDia)}
+      ${idx >= 2 ? cardCada3h(d) : `<div class="mar-card vidro"><div class="det-cab"><b>${t('Hora por hora')}</b><small>WeatherAPI</small></div>
         <div class="horas-prev">${horas.map((x) => `<div><small>${hh(+x.t.slice(11, 13))}</small>${icTempo(x.icone)}<b>${x.temp}°</b><em class="${x.prob >= 50 ? 'chove' : ''}">${x.prob ? `${x.prob}%` : '&nbsp;'}</em>${x.uv >= 6 ? `<i class="uvh">UV ${num(x.uv, 0)}</i>` : '<i>&nbsp;</i>'}${x.vento != null ? `<i class="vh${x.rajada >= 45 ? ' forte' : ''}">${seta(x.grau)}${x.vento}</i>` : ''}</div>`).join('')}</div>
-        ${horas.some((x) => x.vento != null) ? `<p class="det-pico">${t('Última fila: viento en km/h y hacia dónde sopla la flecha.')}</p>` : ''}</div>
-      ${dia === 'hoy' ? cardVentoAr(c, e) + cardZonas(e) : ''}
+        ${horas.some((x) => x.vento != null) ? `<p class="det-pico">${t('Última fila: viento en km/h y hacia dónde sopla la flecha.')}</p>` : ''}</div>`}
+      ${idx === 0 ? cardVentoAr(c, e) + cardZonas(e) : ''}
       <div class="mar-card vidro"><div class="det-cab"><b>${t('Próximos días')}</b></div>${previsaoDias(e)}</div>
       <div class="mar-card vidro">
-        <div class="det-cab"><b>${dia === 'hoy' ? t('Marea de hoy') : t('Marea de mañana')}</b><small>${t('altura en metros')}</small></div>
+        <div class="det-cab"><b>${tituloMare}</b><small>${t('altura en metros')}</small></div>
         ${eventos.length ? curvaMare(m.mare.eventos, alvo) : ''}
         <div class="mare-ev">${eventos.length ? eventos.map((x) => `<div><small>${t(x.tipo === 'alta' ? 'Pleamar' : 'Bajamar')}</small><b>${hora(x.t)} · ${num(x.m)} m</b></div>`).join('') : `<div><small>${t('Sin tabla de mareas por ahora.')}</small></div>`}</div>
       </div>
@@ -103,7 +136,7 @@ export const clima = {
           ? (() => { const [n, tg, r] = cor(m.onda_m ?? 0); return `<div class="onda"><span>${t('Isla')}</span><div class="barra"><i style="width:${Math.min(100, (m.onda_m ?? 0) * 45)}%;background:var(--a-${n})"></i></div><b>${num(m.onda_m)} m</b><span class="tag ${tg}">${t(r)}</span></div><p class="det-pico">${t('El pronóstico no distingue las zonas hoy. Las playas de bahía suelen estar más calmas.')}</p>`; })()
           : ond.map(([k, v]) => { const [n, tg, r] = cor(v.onda_m); return `<div class="onda"><span>${esc(tx(REGIOES[k]))}</span><div class="barra"><i style="width:${Math.min(100, v.onda_m * 45)}%;background:var(--a-${n})"></i></div><b>${num(v.onda_m)} m</b><span class="tag ${tg}">${t(r)}</span></div>`; }).join('')}
       </div>
-      <p class="rodape-m">${m.fonte === 'Open-Meteo' ? t('Clima: WeatherAPI. Mar y mareas: Open-Meteo (modelo). Las mareas son de previsión: pueden variar unos minutos.') : t('Clima, mar y mareas: WeatherAPI. Las mareas son de previsión: pueden variar unos minutos.')}</p>${seloDado(e, 'baixo')}`;
+      <p class="rodape-m">${m.fonte === 'Open-Meteo' ? t('Clima: WeatherAPI. Mar y mareas: Open-Meteo (modelo). Las mareas son de previsión: pueden variar unos minutos.') : t('Clima, mar y mareas: WeatherAPI. Las mareas son de previsión: pueden variar unos minutos.')}${dias.some((x) => x.fonte === 'Open-Meteo') ? ` ${t('Pronóstico a partir del 4.º día: Open-Meteo.')}` : ''}</p>${seloDado(e, 'baixo')}`;
   },
 };
 export { nivelUV, diaSemana };

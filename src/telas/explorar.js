@@ -7,6 +7,7 @@ import { REGIOES, distKm } from '../conteudo/lugares.js';
 import { CATALOGO, CAT, CATS_COMER, CATS_NOITE, lugar } from '../conteudo/catalogo.js';
 import { lotacaoAgora } from '../motor/lotacao.js';
 import { vazio } from './comum.js';
+import { informarPosicao } from '../dados/cidade.js';
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 export const GRUPOS = [['todo', 'Todo', 'bussola'], ['praia', 'Playas', 'guarda'], ['comer', 'Comer', 'talher'], ['noite', 'De noche', 'lua'], ['secreto', 'Secretos', 'alvo'],
@@ -82,7 +83,7 @@ export function pedirPerto(raiz, ctx) {
     b.setAttribute('aria-live', 'polite');
     if (!navigator.geolocation) { b.textContent = t('No pudimos ver tu ubicación. Revisá el permiso del navegador.'); return; }
     b.disabled = true;
-    navigator.geolocation.getCurrentPosition((p) => { ctx.ui.pos = { lat: p.coords.latitude, lon: p.coords.longitude }; b.dispatchEvent(new CustomEvent('sce-render', { bubbles: true })); },
+    navigator.geolocation.getCurrentPosition((p) => { ctx.ui.pos = { lat: p.coords.latitude, lon: p.coords.longitude }; informarPosicao(ctx.ui.pos, { silencioso: true }); b.dispatchEvent(new CustomEvent('sce-render', { bubbles: true })); },
       () => { b.disabled = false; b.textContent = t('No pudimos ver tu ubicación. Revisá el permiso del navegador.'); }, { timeout: 8000, maximumAge: 300000 });
   });
 }

@@ -33,8 +33,10 @@ import { loja, produtoTela, leitor } from './telas/loja.js';
 import { abrirTutorial, tutorialPendente } from './telas/tutorial.js';
 import { ligarInstalar } from './telas/instalar.js';
 import { registrarSW } from './dados/atualizacao.js';
+import { iniciarCidade, nomeLugar } from './dados/cidade.js';
 import './estilo/conta.css';
 import './estilo/onda2.css';
+import './estilo/onda3.css';
 
 document.body.insertAdjacentHTML('afterbegin', sprite);
 
@@ -97,7 +99,7 @@ function casca(caminho) {
   const nAvisos = estado ? gerarAvisos(estado).length : 0;
   return `
   <aside class="lat" aria-label="${t('Menú')}">
-    <a href="/" data-link class="lock"><svg class="so-e" viewBox="0 0 128 72" aria-hidden="true"><use href="#marca"/></svg><svg class="so-c" viewBox="0 0 128 72" aria-hidden="true"><use href="#marca-c"/></svg><span class="wm"><b>SC</b> Explorer</span><span class="sub">Florianópolis · ${t('Litoral SC')}</span></a>
+    <a href="/" data-link class="lock"><svg class="so-e" viewBox="0 0 128 72" aria-hidden="true"><use href="#marca"/></svg><svg class="so-c" viewBox="0 0 128 72" aria-hidden="true"><use href="#marca-c"/></svg><span class="wm"><b>SC</b> Explorer</span><span class="sub">${esc(nomeLugar())} · ${t('Litoral SC')}</span></a>
     <nav class="menu">${MENU.map(([r, i, n]) => `<a href="${r}" data-link class="${ativo(r, caminho) ? 'on' : ''}"${ativo(r, caminho) ? ' aria-current="page"' : ''}>${ic(i)}${t(n)}${r === '/avisos' && nAvisos ? `<span class="cont">${nAvisos}</span>` : ''}</a>`).join('')}</nav>
     <div class="leve vidro">${ic('celular', 'grad', 'width:28px;height:28px')}<b>${t('Llevalo en tu celular')}</b><p>${t('Abrí el enlace en el celular y tocá "Agregar a inicio". Funciona como una app, incluso sin señal.')}</p><code>${location.host}</code></div>
     <a href="${conta.usuario ? '/cuenta' : '/entrar'}" data-link class="lat-conta${caminho === '/cuenta' || caminho === '/entrar' ? ' on' : ''}">${ic('pessoa')}<span>${conta.usuario ? esc(conta.usuario.email) : t('Entrar')}</span></a>
@@ -162,7 +164,7 @@ function render({ manterScroll = false } = {}) {
   main.innerHTML = pode ? tela.render(ctx)
     : estadoFalhou && d !== 'espera' ? `<div class="sem-dados" role="status">${ic('alerta')}<h2>${t('Sin datos en vivo ahora')}</h2><p>${t('No pudimos traer clima, mar y tránsito. Las guías, Hablar y tu cuenta siguen funcionando.')}</p><button type="button" class="btn-pri" data-recarregar>${ic('atualizar')}${t('Probar de nuevo')}</button></div>`
       : `<div class="carregando" role="status">${ic('atualizar')}<span>${t('Cargando…')}</span></div>`;
-  document.title = caminho === '/' ? 'SC Explorer · Florianópolis' : `${t(nome)} · SC Explorer`;
+  document.title = caminho === '/' ? `SC Explorer · ${nomeLugar()}` : `${t(nome)} · SC Explorer`;
   if (pode) { tela.depois?.(main, ctx); if (estado) montarMapa(main, ctx); }
   if (location.hash === '#instalar') main.querySelector('#instalar')?.scrollIntoView({ block: 'start' });
   else window.scrollTo(0, manterScroll ? y : 0);
@@ -226,7 +228,8 @@ app.addEventListener('input', (ev) => {
 });
 
 addEventListener('popstate', () => render());
-app.addEventListener('sce-render', () => render({ manterScroll: true })); // telas pedem novo desenho (ex.: localização chegou)
+// Telas pedem novo desenho (ex.: localização chegou). A troca de cidade (dados/cidade.js) nunca apaga formulário em digitação.
+app.addEventListener('sce-render', (e) => { if (e.detail?.cidade && telaAtual?.formulario) return; render({ manterScroll: true }); });
 mqDesk.addEventListener?.('change', () => render({ manterScroll: true }));
 aoMudarTemaDoAparelho(() => render({ manterScroll: true }));
 
@@ -255,6 +258,7 @@ async function atualizar() {
 addEventListener('sce-saiu', () => { estado = null; uiPorRota.clear(); });
 render();
 iniciarConta();
+iniciarCidade(); // cidade atual só com a localização JÁ permitida: nunca abre o pedido de permissão
 setInterval(() => { if (document.visibilityState === 'visible') atualizar(); }, 6 * 60e3);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;

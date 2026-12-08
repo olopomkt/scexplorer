@@ -124,6 +124,44 @@ export function condicao(code, dia = 1) {
   if ([1063, 1150, 1153, 1180, 1183, 1240, 1072, 1168, 1171, 1198, 1201].includes(c)) return { cond: 'chuvisco', icone: 'chuva' };
   return { cond: 'nublado', icone: 'nuvem' };
 }
+// Código WMO do Open-Meteo → mesma condição própria. Tabela "WMO Weather interpretation codes" em https://open-meteo.com/en/docs
+export function condicaoWMO(code, dia = 1) {
+  const c = +code;
+  if (c === 0) return { cond: 'despejado', icone: dia ? 'sol' : 'lua' };
+  if (c === 1 || c === 2) return { cond: 'parcial', icone: dia ? 'sol-nuvem' : 'lua-nuvem' };
+  if (c === 45 || c === 48) return { cond: 'neblina', icone: 'nuvem' };
+  if (c >= 95) return { cond: 'tormenta', icone: 'tormenta' };
+  if ([63, 65, 66, 67, 81, 82].includes(c)) return { cond: 'chuva', icone: 'chuva' };
+  if ([51, 53, 55, 56, 57, 61, 80].includes(c)) return { cond: 'chuvisco', icone: 'chuva' };
+  return { cond: 'nublado', icone: 'nuvem' }; // 3 e o resto (neve não acontece aqui)
+}
+const DIAS_PREVISAO = 5; // hoje, amanhã e mais 3
+// Pontos de 3 em 3 horas de um dia (para os dias sem "hora por hora").
+const H3 = [0, 3, 6, 9, 12, 15, 18, 21];
+
+// A WeatherAPI do plano grátis para em 3 dias (testado em 08/12/2026: days=5 devolve 3). Os dias que faltam vêm do
+// Open-Meteo Forecast (grátis, sem chave), no MESMO ponto do clima. Falhou: ficam só os dias da WeatherAPI.
+async function lerDiasOpenMeteo(ja) {
+  const [la, lo] = CIDADE.split(',');
+  const j = await json(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset&hourly=temperature_2m,precipitation_probability,weather_code,is_day&timezone=America%2FSao_Paulo&forecast_days=${DIAS_PREVISAO}`, 8000);
+  const d = j.daily, h = j.hourly;
+  if (!d?.time?.length) return [];
+  return d.time.map((data, i) => {
+    if (ja.has(data) || d.temperature_2m_max[i] == null) return null;
+    const h3 = H3.map((hr) => {
+      const x = h.time.indexOf(`${data}T${String(hr).padStart(2, '0')}:00`);
+      return x < 0 || h.temperature_2m[x] == null ? null : { h: hr, temp: Math.round(h.temperature_2m[x]), prob: h.precipitation_probability[x] ?? null, ...condicaoWMO(h.weather_code[x], h.is_day[x]) };
+    }).filter(Boolean);
+    return {
+      data, max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), prob: d.precipitation_probability_max[i] ?? null,
+      mm: r1(d.precipitation_sum[i] ?? 0), uv: d.uv_index_max[i] == null ? null : Math.round(d.uv_index_max[i]),
+      vento_max: d.wind_speed_10m_max[i] == null ? null : Math.round(d.wind_speed_10m_max[i]), rajada_max: d.wind_gusts_10m_max[i] == null ? null : Math.round(d.wind_gusts_10m_max[i]),
+      nascer: d.sunrise[i]?.slice(11, 16) || null, por: d.sunset[i]?.slice(11, 16) || null,
+      ...condicaoWMO(d.weather_code[i], 1), h3, fonte: 'Open-Meteo',
+    };
+  }).filter(Boolean);
+}
+
 const LUA = {
   'new moon': 'nova', 'waxing crescent': 'crescente', 'first quarter': 'quarto_crescente', 'waxing gibbous': 'gibosa_crescente',
   'full moon': 'cheia', 'waning gibbous': 'gibosa_minguante', 'last quarter': 'quarto_minguante', 'third quarter': 'quarto_minguante', 'waning crescent': 'minguante',
@@ -137,6 +175,7 @@ async function lerClima(E, agora) {
     json(`${base}/history.json?key=${E.WEATHERAPI_KEY}&q=${CIDADE}&dt=${ontem}`).catch(() => null),
   ]);
   const c = f.current, dias = f.forecast.forecastday;
+  const extras = dias.length < DIAS_PREVISAO ? await lerDiasOpenMeteo(new Set(dias.map((d) => d.date))).catch(() => []) : [];
   const agoraEpoch = Math.floor(agora.getTime() / 1000);
   const todasHoras = dias.flatMap((d) => d.hour);
   const prox = todasHoras.filter((x) => x.time_epoch >= agoraEpoch - 3600).slice(0, 25);
@@ -165,7 +204,13 @@ async function lerClima(E, agora) {
     chuva_prox_6h_mm: r1(prox6.reduce((s, x) => s + x.precip_mm, 0)),
     chuva_24h_passadas_mm: r1(passadas.reduce((s, x) => s + x.precip_mm, 0)),
     horas: prox.map((x) => ({ t: iso(x.time), temp: Math.round(x.temp_c), prob: x.chance_of_rain, mm: r1(x.precip_mm), uv: r1(x.uv), vento: Math.round(x.wind_kph), rajada: Math.round(x.gust_kph || 0), grau: x.wind_degree, dir: x.wind_dir, ...condicao(x.condition.code, x.is_day) })),
-    dias: dias.map((d) => ({ data: d.date, max: Math.round(d.day.maxtemp_c), min: Math.round(d.day.mintemp_c), prob: d.day.daily_chance_of_rain, mm: r1(d.day.totalprecip_mm), uv: Math.round(d.day.uv), ...condicao(d.day.condition.code, 1) })),
+    dias: [...dias.map((d) => ({
+      data: d.date, max: Math.round(d.day.maxtemp_c), min: Math.round(d.day.mintemp_c), prob: d.day.daily_chance_of_rain, mm: r1(d.day.totalprecip_mm), uv: Math.round(d.day.uv),
+      vento_max: Math.round(d.day.maxwind_kph), rajada_max: Math.round(Math.max(0, ...d.hour.map((x) => x.gust_kph || 0))),
+      nascer: hm12(d.astro?.sunrise), por: hm12(d.astro?.sunset), lua: LUA[(d.astro?.moon_phase || '').toLowerCase()] || null, lua_ilum: +d.astro?.moon_illumination || 0,
+      h3: H3.map((hr) => d.hour[hr]).filter(Boolean).map((x) => ({ h: +x.time.slice(11, 13), temp: Math.round(x.temp_c), prob: x.chance_of_rain, ...condicao(x.condition.code, x.is_day) })),
+      ...condicao(d.day.condition.code, 1), fonte: 'WeatherAPI',
+    })), ...extras],
     astro: {
       nascer: hm12(dias[0].astro.sunrise), por: hm12(dias[0].astro.sunset),
       lua: LUA[(dias[0].astro.moon_phase || '').toLowerCase()] || null, lua_ilum: +dias[0].astro.moon_illumination || 0,
@@ -244,7 +289,7 @@ async function lerMar(E, agora) {
   const ids = Object.keys(PONTOS_MAR);
   const la = ids.map((k) => PONTOS_MAR[k].split(',')[0]).join(','), lo = ids.map((k) => PONTOS_MAR[k].split(',')[1]).join(',');
   const campos = 'wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,sea_surface_temperature,sea_level_height_msl';
-  const j = await json(`https://marine-api.open-meteo.com/v1/marine?latitude=${la}&longitude=${lo}&hourly=${campos}&timezone=America%2FSao_Paulo&forecast_days=3&past_days=1`, 10000); // ontem fecha a curva da maré de madrugada
+  const j = await json(`https://marine-api.open-meteo.com/v1/marine?latitude=${la}&longitude=${lo}&hourly=${campos}&timezone=America%2FSao_Paulo&forecast_days=${DIAS_PREVISAO}&past_days=1`, 10000); // ontem fecha a curva da maré de madrugada
   const lista = Array.isArray(j) ? j : [j];
   const local = new Date(agora.getTime() - 3 * 36e5).toISOString(); const hojeData = local.slice(0, 10);
   const reg = {}; let leste = null;
@@ -264,7 +309,11 @@ async function lerMar(E, agora) {
   if (!reg.norte || !reg.leste || !reg.sul) throw new Error('Open-Meteo Marine sem dados da Ilha');
   const vals = ['norte', 'leste', 'sul'].map((k) => reg[k].onda_m); // número geral = só a Ilha (como antes)
   const datas = [...new Set(leste.time.map((t) => t.slice(0, 10)))].filter((d) => d >= hojeData);
-  const dias = datas.map((d) => ({ data: d, onda_max: r1(Math.max(...leste.time.map((t, x) => (t.startsWith(d) ? leste.wave_height[x] ?? 0 : 0)))) }));
+  // Onda máxima de cada dia no ponto leste da Ilha; dia sem nenhum valor do modelo = null (o app não mostra).
+  const dias = datas.map((d) => {
+    const v = leste.time.map((t, x) => (t.startsWith(d) ? leste.wave_height[x] : null)).filter((x) => x != null);
+    return { data: d, onda_max: v.length ? r1(Math.max(...v)) : null };
+  });
   return {
     onda_m: Math.max(...vals), regioes: reg, regioes_iguais: new Set(vals).size === 1,
     agua_c: reg.leste.agua_c, mare: { eventos: eventosMare(leste.time, leste.sea_level_height_msl), fonte: 'Open-Meteo', modelo: true }, dias,

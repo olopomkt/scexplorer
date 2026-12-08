@@ -2,10 +2,12 @@
 // Conferência: node scripts/conferir-traducoes.mjs (lista o que faltar).
 import { DC } from './textos-conta.js';
 import { DO } from './textos-onda2.js';
+import { D3 } from './textos-onda3.js';
 
 export const D = {
   ...DC, // conta, central de ayuda, instalação e avisos (as chaves abaixo valem mais, se repetirem)
   ...DO, // loja, tutorial, trava do app e avisos de dado velho (Onda 2)
+  ...D3, // cidade atual, previsão de 5 dias, telas unificadas e avisos de preço (Onda 3)
   // navegação e telas
   'Inicio': ['Início', 'Home'], 'Bienvenida': ['Boas-vindas', 'Welcome'], 'Panel principal': ['Painel principal', 'Dashboard'],
   'Playas': ['Praias', 'Beaches'], 'Playa': ['Praia', 'Beach'], 'Mapa': ['Mapa', 'Map'], 'Explorar': ['Explorar', 'Explore'],
@@ -298,6 +300,7 @@ export const D = {
   'Lo básico': ['O básico', 'The basics'], 'Playa y vendedores': ['Praia e ambulantes', 'Beach and vendors'], 'Restaurante': ['Restaurante', 'Restaurant'], 'Bar': ['Bar', 'Bar'],
   'Compras y mercado': ['Compras e mercado', 'Shopping and groceries'], 'Taxi, Uber y colectivo': ['Táxi, Uber e ônibus', 'Taxi, Uber and bus'], 'Alojamiento': ['Hospedagem', 'Accommodation'],
   'Farmacia y salud': ['Farmácia e saúde', 'Pharmacy and health'], 'Direcciones': ['Direções', 'Directions'], 'Lo que vas a escuchar': ['O que você vai ouvir', "What you'll hear"],
+  'Emergencia y policía': ['Emergência e polícia', 'Emergency and police'], 'Dinero, Pix y cambio': ['Dinheiro, Pix e câmbio', 'Money, Pix and exchange'],
 
   // colectivo (transporte público)
   'Colectivo: cómo llegar a cada playa': ['Ônibus: como chegar a cada praia', 'Bus: how to reach each beach'], 'Cómo llegar en colectivo': ['Como chegar de ônibus', 'Getting there by bus'],

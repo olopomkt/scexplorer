@@ -12,7 +12,7 @@
     "coletar": "node --env-file=.env scripts/coletar-local.mjs",
     "migrar": "node --env-file=.env scripts/aplicar-migration.mjs",
     "agendar": "node --env-file=.env scripts/agendar-coletor.mjs",
-    "test": "node --test scripts/testar-api.mjs scripts/testar-onda2.mjs && node scripts/conferir-traducoes.mjs",
+    "test": "node --test scripts/testar-api.mjs scripts/testar-onda2.mjs scripts/testar-municipio.mjs && node scripts/conferir-traducoes.mjs",
     "ensaiar": "node --env-file=.env scripts/ensaiar-onda2.mjs",
     "produtos": "node scripts/sincronizar-produtos.mjs"
   },

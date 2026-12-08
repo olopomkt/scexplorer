@@ -8,6 +8,7 @@ import { suportaPush, inscricaoAtual, ativarPush, desativarPush } from '../dados
 import { cartaoInstalar, preTelaAvisos, botaoInstalar } from './instalar.js';
 import { plataforma, estaInstalado } from '../dados/plataforma.js';
 import { conta, contaDisponivel } from '../dados/conta.js';
+import { nomeLugar } from '../dados/cidade.js';
 import { cartaoPasse } from './conta.js';
 
 // Conta no topo do Perfil: logado = e-mail + passe + "Mi cuenta"; fora = entrar / comprar.
@@ -133,7 +134,7 @@ export const configPerfil = {
 export const boasVindas = {
   classe: 'sem-topo sem-abas',
   render() {
-    return `<div class="bv-foto foto escuro-fixo">${img('trilha', 1200)}<div class="bv-marca">${marca()}<small>Florianópolis · ${t('Litoral SC')}</small></div>${botaoInstalar('flutua')}</div>
+    return `<div class="bv-foto foto escuro-fixo">${img('trilha', 1200)}<div class="bv-marca">${marca()}<small>${esc(nomeLugar())} · ${t('Litoral SC')}</small></div>${botaoInstalar('flutua')}</div>
       <div class="bv-folha">
         <h1 class="bv-tit">${t('Elegí tu idioma')}</h1>
         ${IDIOMAS.map(([k, r]) => `<button type="button" class="op vidro" data-set-idioma="${k}" aria-pressed="${prefs.idioma === k}"><span class="cod">${k.toUpperCase()}</span>${r}${ic('check')}</button>`).join('')}
