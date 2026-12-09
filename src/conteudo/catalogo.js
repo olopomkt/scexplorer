@@ -1,8 +1,15 @@
 // Catálogo único do Explorar: praias, lugares da base, gastronomia e noite, escondidos, família e bate-volta.
 // Tudo com fonte; o que veio da pesquisa de 05/12/2026 está com conferido:false até o dono revisar.
-import { PRAIAS, LUGARES } from './lugares.js';
+import { PRAIAS, LUGARES, REGIOES } from './lugares.js';
 import { COMER } from './comer.js';
 import { ESCONDIDOS, FAMILIA, BATE_VOLTA } from './passeios.js';
+import { NOVOS } from './lugares-2026-12.js';
+import { cidadeDe } from '../motor/geo.js';
+
+// Zonas do Explorar e dos roteiros: as regiões das praias + o continente (São José, Biguaçu e o Estreito/Coqueiros).
+// O mapa e a tela de praias seguem com REGIOES (o continente não tem praia na base).
+export const ZONAS = { ...REGIOES, continente: { es: 'Continente', pt: 'Continente', en: 'Mainland' } };
+export const CIDADES = ['Florianópolis', 'São José', 'Palhoça', 'Biguaçu', 'Gov. Celso Ramos'];
 
 export const CAT = {
   // comer
@@ -32,6 +39,7 @@ export const CAT = {
   passeio: { es: 'Paseo', pt: 'Passeio', en: 'Outing', ic: 'camera' },
   gastronomia: { es: 'Gastronomía', pt: 'Gastronomia', en: 'Food', ic: 'talher' },
   aventura: { es: 'Aventura', pt: 'Aventura', en: 'Adventure', ic: 'bandeira' },
+  diversao: { es: 'Diversión bajo techo', pt: 'Diversão coberta', en: 'Indoor fun', ic: 'lampada' },
   compras: { es: 'Compras', pt: 'Compras', en: 'Shopping', ic: 'sacola' },
   praia: { es: 'Playa', pt: 'Praia', en: 'Beach', ic: 'guarda' },
 };
@@ -51,11 +59,14 @@ export const CATALOGO = [
   ...ESCONDIDOS.map((x) => norm(x, { cat: x.tipo, grupos: [x.segredo ? 'secreto' : 'passeio', ...(x.top ? ['passeio'] : []), ...(x.criancas ? ['familia'] : [])] })),
   ...FAMILIA.map((x) => norm(x, { cat: x.tipo, grupos: ['familia', 'passeio'] })),
   ...BATE_VOLTA.map((x) => norm(x, { cat: x.tipo, grupos: ['escapada'] })),
+  // pesquisa de 12/2026 (docs/PESQUISA-LUGARES-2026-12.md): cidades fracas e dia de chuva
+  ...NOVOS.map((x) => norm(x, { grupos: x.grupos || [x.tipo === 'gastronomia' ? 'comer' : 'passeio', ...(CATS_NOITE.includes(x.cat) || x.noite ? ['noite'] : []), ...(x.criancas ? ['familia'] : [])] })),
 ];
 // ids únicos (o primeiro vence) e grupos sem repetição
 {
   const vistos = new Set();
   const unicos = CATALOGO.filter((x) => (vistos.has(x.id) ? false : vistos.add(x.id)));
-  CATALOGO.length = 0; CATALOGO.push(...unicos.map((x) => ({ ...x, grupos: [...new Set(x.grupos)] })));
+  // cidade pelo contorno do IBGE (offline); as escapadas ficam sem cidade
+  CATALOGO.length = 0; CATALOGO.push(...unicos.map((x) => ({ ...x, grupos: [...new Set(x.grupos)], cidade: x.regiao === 'fora' ? null : cidadeDe(x) })));
 }
 export const lugar = (id) => CATALOGO.find((x) => x.id === id);

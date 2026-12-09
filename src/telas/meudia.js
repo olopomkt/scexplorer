@@ -2,8 +2,8 @@
 import { t, tx } from '../i18n.js';
 import { prefs } from '../prefs.js';
 import { ic, link, esc, cab, img } from '../ui.js';
-import { lugar, CAT } from '../conteudo/catalogo.js';
-import { REGIOES, distKm } from '../conteudo/lugares.js';
+import { lugar, CAT, ZONAS as REGIOES } from '../conteudo/catalogo.js';
+import { distKm } from '../conteudo/lugares.js';
 import { vazio } from './comum.js';
 
 export const meuDia = {

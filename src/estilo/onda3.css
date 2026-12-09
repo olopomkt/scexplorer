@@ -66,3 +66,28 @@
 .dia-res .dr-l li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dia-res .dr-l .ic { width: 16px; height: 16px; color: var(--a-pri); flex: none; }
 .dia-res .dr-l b { color: var(--a-forte); font-weight: 600; margin-left: auto; }
+
+/* ---- pesquisa de lugares 12/2026: Explorar, roteiros e Día de lluvia ---- */
+/* Explorar: cidade/zona/ordem em listas suspensas; cartão com "por qué ir" (2 linhas) e cuidado (1 linha) */
+.ex-filtros { padding-top: 8px; }
+.ex-filtros:empty { display: none; }
+.mlin > div { min-width: 0; }
+.mlin .ml-pq { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 3px; color: var(--a-texto-2); line-height: 1.35; }
+.mlin .ml-ojo { display: flex; align-items: center; gap: 5px; margin-top: 3px; color: var(--a-texto-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mlin .ml-ojo .ic { width: 13px; height: 13px; flex: none; color: var(--a-media, #F5B83D); }
+/* roteiros: nota do tempo, alertas e plano B coberto de cada parada */
+.rt-nota { display: flex; gap: 8px; align-items: flex-start; margin: 10px 14px 0; padding: 10px 12px; border-radius: 12px; background: var(--a-suave); font-size: 12.5px; line-height: 1.4; color: var(--a-texto-2); }
+.rt-nota .ic { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--a-pri); }
+.linha-t small.rt-alerta, .linha-t small.rt-b { display: flex; align-items: flex-start; gap: 5px; margin-top: 4px; color: var(--a-texto-2); }
+.linha-t small.rt-alerta .ic { width: 13px; height: 13px; flex: none; margin-top: 1px; color: var(--a-media, #F5B83D); }
+.linha-t small.rt-b .ic { width: 13px; height: 13px; flex: none; margin-top: 1px; color: var(--a-pri); }
+.linha-t li > span > small.rt-b > a { display: inline; width: auto; height: auto; background: none; border-radius: 0; color: var(--a-pri); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+/* Día de lluvia */
+.ll-tit { font: 800 13px var(--f-titulo); letter-spacing: .06em; text-transform: uppercase; color: var(--a-texto-2); margin: 22px 16px 8px; padding-top: 14px; border-top: 1px solid var(--a-borda); }
+.hub-lluvia .rcard { margin-top: 0; }
+.ll-lista { padding-top: 6px; }
+.ll-lista small.ll-pq { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 3px; color: var(--a-texto-2); line-height: 1.35; }
+.ll-ojo { list-style: none; margin: 14px 16px 0; padding: 12px 14px; border-radius: 16px; display: grid; gap: 10px; font-size: 12.5px; line-height: 1.4; color: var(--a-texto-2); }
+.ll-ojo li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start; }
+.ll-ojo .ic { width: 16px; height: 16px; color: var(--a-pri); margin-top: 1px; }
+@media (max-width: 599px) { .ll-tit { text-align: center; } }
