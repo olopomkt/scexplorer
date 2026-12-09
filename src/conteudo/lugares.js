@@ -17,7 +17,7 @@ export const REGIOES = {
 
 import { PRAIAS_NOVAS } from './praias-novas.js';
 
-// Praias da base de 23/11 (a orientação `face` de todas vem de praias-face.json, gerado pelo scripts/praias-geo.mjs).
+// Praias da base de 23/11 (a orientação `face` de todas vem de praias-face.js, gerado pelo scripts/praias-geo.mjs).
 const PRAIAS_BASE = [
   { id: 'jurere', nome: 'Jurerê Internacional', regiao: 'norte', lat: -27.4400, lon: -48.4990, mar: 'baia', pop: 1, foto: 'praiaMov', tags: ['familia', 'agitado'],
     txt: { es: 'Playa de bahía, agua calma y mucho movimiento.', pt: 'Praia de baía, mar calmo e muito movimento.', en: 'Bay beach with calm water and lots going on.' } },

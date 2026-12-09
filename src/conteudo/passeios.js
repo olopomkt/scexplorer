@@ -64,21 +64,21 @@ export const ESCONDIDOS = [
     cuidado: { es: 'Con mar agitado no es para meterse: andá solo con mar calmo.', pt: 'Com mar agitado não é para entrar: vá só com mar calmo.', en: 'Don’t get in when the sea is rough: go only on calm days.' },
     fonte: 'https://www.nsctotal.com.br/?p=7070083', conferido: false },
 
-  { id: 'ilhacampeche', nome: 'Ilha do Campeche', tipo: 'ilha', regiao: 'sul',
+  { id: 'ilhacampeche', nome: 'Ilha do Campeche', tipo: 'ilha', regiao: 'sul', acesso: 'barco',
     lat: -27.69786, lon: -48.46564, segredo: false, top: true, dificuldade: null, duracao: null,
     perfis: ['casal', 'familia', 'amigos', 'sozinho'], criancas: true, chuva: false, momentos: ['manha', 'tarde'],
     txt: { es: 'Isla de agua turquesa con grabados rupestres; se llega solo en barco autorizado.', pt: 'Ilha de água turquesa com gravuras rupestres; só se chega em barco autorizado.', en: 'Turquoise-water island with rock carvings; reachable only by licensed boat.' },
     cuidado: { es: 'Autorización individual obligatoria en el sitio de la Prefeitura; cupo de 800/día; cierra con mal tiempo.', pt: 'Autorização individual obrigatória no site da Prefeitura; limite de 800/dia; fecha com mau tempo.', en: 'Mandatory individual permit on the city website; 800 people/day; closes in bad weather.' },
     fonte: 'https://www.nsctotal.com.br/?p=7740996', conferido: false },
 
-  { id: 'mergulhoarvoredo', nome: 'Mergulho na Ilha do Arvoredo', tipo: 'ilha', regiao: 'norte',
+  { id: 'mergulhoarvoredo', nome: 'Mergulho na Ilha do Arvoredo', tipo: 'ilha', regiao: 'norte', acesso: 'barco',
     lat: -27.28481, lon: -48.36507, segredo: true, top: false, dificuldade: null, duracao: 'meio dia',
     perfis: ['casal', 'amigos', 'sozinho'], criancas: false, chuva: false, momentos: ['manha'],
     txt: { es: 'Buceo con tortugas en la cara sur de la isla; hay salidas desde Ponta das Canas.', pt: 'Mergulho com tartarugas na face sul da ilha; há saídas de Ponta das Canas.', en: 'Dive with turtles on the island’s south side; trips leave from Ponta das Canas.' },
     cuidado: { es: 'Solo con operadora autorizada: es reserva biológica. Buceo normal pide certificación; bautismo desde 12 años.', pt: 'Só com operadora autorizada: é reserva biológica. Mergulho comum exige certificação; batismo a partir de 12 anos.', en: 'Only with licensed operators: it’s a biological reserve. Regular dives need certification; intro dives from age 12.' },
     fonte: 'https://www.nsctotal.com.br/noticias/quanto-custa-mergulhar-com-tartarugas-em-paraiso-da-mata-atlantica-em-sc', conferido: false },
 
-  { id: 'fortalezaanhatomirim', nome: 'Fortaleza de Santa Cruz de Anhatomirim', tipo: 'cultura', regiao: 'gcr',
+  { id: 'fortalezaanhatomirim', nome: 'Fortaleza de Santa Cruz de Anhatomirim', tipo: 'cultura', regiao: 'gcr', acesso: 'barco',
     lat: -27.42722, lon: -48.56454, segredo: false, top: true, dificuldade: null, duracao: null,
     perfis: ['casal', 'familia', 'amigos', 'sozinho'], criancas: true, chuva: false, momentos: ['manha', 'tarde'],
     txt: { es: 'Fortaleza histórica en una isla de Gov. Celso Ramos, cuidada por la UFSC; se llega en barco.', pt: 'Fortaleza histórica numa ilha de Gov. Celso Ramos, sob tutela da UFSC; acesso de barco.', en: 'Historic fortress on an island off Gov. Celso Ramos, run by UFSC; reached by boat.' },
@@ -171,7 +171,7 @@ export const FAMILIA = [
     cuidado: { es: 'Es área de preservación permanente: respetá la flora y la fauna.', pt: 'É área de preservação permanente: respeite a flora e a fauna.', en: 'Permanent preservation area: respect plants and wildlife.' },
     fonte: 'https://www.nsctotal.com.br/?p=7085755', conferido: false },
 
-  { id: 'parquecoqueiros', nome: 'Parque de Coqueiros', tipo: 'parque', regiao: 'centro',
+  { id: 'parquecoqueiros', nome: 'Parque de Coqueiros', tipo: 'parque', regiao: 'continente',
     lat: -27.60175, lon: -48.57450, segredo: false, top: false, dificuldade: null, duracao: null,
     perfis: ['familia', 'casal', 'amigos', 'sozinho'], criancas: true, chuva: false, momentos: ['tarde'],
     txt: { es: 'Frente al mar en el continente: pista de 850 m, plaza infantil, canchas y área pet.', pt: 'À beira-mar no continente: pista de 850 m, parquinho, quadras e espaço pet.', en: 'Seafront park on the mainland: 850 m track, playground, courts and a pet area.' },

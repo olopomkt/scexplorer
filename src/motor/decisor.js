@@ -2,7 +2,7 @@
 // Pesa lotação estimada, vento × orientação da praia, ondas da região, chuva da zona, perfil, carro e trânsito.
 // Também monta o Plano B (praia parecida e mais vazia por perto) e a lista de praias abrigadas do vento.
 import { PRAIAS, distKm } from '../conteudo/lugares.js';
-import FACES from '../conteudo/praias-face.json';
+import FACES from '../conteudo/praias-face.js';
 import { estimar, curvaDoDia, nivel } from './lotacao.js';
 import { partesSP } from '../i18n.js';
 import { CENTRO_ZONA } from './perfil.js';

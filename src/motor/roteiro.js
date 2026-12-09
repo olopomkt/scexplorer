@@ -1,9 +1,17 @@
-// Roteiro por regras (sem IA). O dia tem 5 momentos; o tempo decide o modo; cada momento pontua os lugares do
-// catálogo pelo horário, estilo, PERFIL (família, casal, sozinho, amigos), carro, zona e distância da parada anterior.
-// "variante" gera opções diferentes de forma estável (mesmos dados → mesmo roteiro). Vários dias: sem repetir lugar.
-import { distKm } from '../conteudo/lugares.js';
+// Roteiro por regras (sem IA). O dia tem 5 momentos (6 com chuva); o tempo decide o modo; cada momento pontua os
+// lugares do catálogo pelo horário, estilo, PERFIL, carro, zona e pelo DESVIO que causa no caminho do dia.
+// Regras da pesquisa de 12/2026 (docs/PESQUISA-LUGARES-2026-12.md):
+//  · horário rioplatense: almoço 13h30 e jantar 21h (família com crianças pequenas: 13h e 20h);
+//  · o pôr do sol é escolhido PRIMEIRO, num lugar que vê o sol se pôr sobre a água, e vira a âncora do dia: as
+//    paradas da manhã e da tarde são as que menos desviam do caminho até lá (acaba a ida e volta);
+//  · cruzar a ponte na hora do pico pesa contra; vento de frente e mar grande tiram a praia de mar aberto;
+//  · chuva por janela de horas quando há previsão hora a hora (manhã seca, tarde coberta), e plano B coberto
+//    por parada quando a chance de chuva é média;
+//  · variedade (sem duas paradas da mesma categoria nem dois lugares no mesmo ponto) e trilha só cedo.
+// "variante" gera opções diferentes de forma estável (mesmos dados → mesmo roteiro). Vários dias: sem repetir lugar
+// nem ponto, e cada dia vai para a zona que combina com o tempo daquele dia.
 import { CATALOGO, CATS_NOITE } from '../conteudo/catalogo.js';
-import { CENTRO_ZONA } from './perfil.js';
+import { CENTRO_ZONA, distKm, distRota, naJanelaPraia, ladoDe, naPonteNoPico, faceDe, vePorDoSol, ventoDoDia, relacaoVentoDia, ondaDoDia, chuvaNaJanela, estiaAs } from './geo.js';
 
 export const ESTILOS = {
   clasico: { es: 'Clásico', pt: 'Clássico', en: 'Classic', tags: ['familia', 'agitado', 'gastronomico', 'romantico'] },
@@ -11,109 +19,265 @@ export const ESTILOS = {
   aventura: { es: 'Aventura', pt: 'Aventura', en: 'Adventure', tags: ['aventura', 'surf'] },
   sabores: { es: 'Sabores', pt: 'Sabores', en: 'Flavors', tags: ['gastronomico', 'romantico'] },
 };
-export const ZONAS_DIA = ['norte', 'leste', 'sul', 'centro', 'palhoca', 'gcr'];
+export const ZONAS_DIA = ['norte', 'leste', 'sul', 'centro', 'palhoca', 'gcr', 'continente'];
 
 // papel do lugar no dia
 const papel = (l) => (l.tipo === 'praia' ? 'praia' : l.grupos?.includes('noite') && CATS_NOITE.includes(l.cat) ? 'noite' : l.grupos?.includes('comer') || l.tipo === 'gastronomia' ? 'comer' : 'passeio');
 const SO_LANCHE = ['cafe', 'sorvete-acai'];
-const comoLugar = (l) => ({ ...l, papel: papel(l), momentos: l.momentos || (l.tipo === 'praia' ? ['manha', 'tarde'] : ['manha', 'tarde']), chuva: !!l.chuva, tags: l.tags || [], perfis: l.perfis || [] });
-const TODOS = CATALOGO.filter((l) => !l.grupos.includes('escapada')).map(comoLugar);
+const AO_AR_LIVRE = new Set(['praia', 'trilha', 'mirante', 'parque', 'natureza', 'cachoeira', 'ilha', 'aventura', 'barco']);
+const coberto = (l) => !!l.chuva && l.cobertura !== 'ar-livre' && !AO_AR_LIVRE.has(l.cat) && l.tipo !== 'praia';
+const comoLugar = (l) => ({ ...l, papel: papel(l), momentos: l.momentos || ['manha', 'tarde'], chuva: !!l.chuva, tags: l.tags || [], perfis: l.perfis || [], lado: ladoDe(l) });
+const TODOS = CATALOGO.filter((l) => !l.grupos.includes('escapada') && Number.isFinite(l.lat)).map(comoLugar);
+// zona do roteiro: as regiões do catálogo; São José e Biguaçu viram "continente"
+const zonaDe = (l) => l.regiao;
 
 // número estável por (variante, id) para variar as opções sem sorteio
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
+const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const trilhaLonga = (l) => l.cat === 'trilha' && l.dificuldade !== 'facil';
+const mesmoPonto = (a, b) => distKm(a, b) < 0.2;
+const FICA = { fica: true }; // marca da busca: o jantar é no mesmo lugar do pôr do sol
 
 function aceita(l, mom, chuva, perfil) {
-  if (chuva && !l.chuva) return false;
+  if (chuva && !coberto(l)) return false;
   if ((l.tags || []).includes('naturista')) return false;
   if (l.acesso === 'barco') return false;
-  if (perfil === 'familia' && (['balada', 'beach-club'].includes(l.cat) || (l.dificuldade === 'dificil'))) return false;
+  if (perfil === 'familia' && (['balada', 'beach-club'].includes(l.cat) || l.dificuldade === 'dificil')) return false;
   if (mom === 'manha') return (l.papel === 'praia' && !chuva) || (l.papel === 'passeio' && l.momentos.includes('manha')) || (l.cat === 'cafe');
   if (mom === 'almoco') return l.papel === 'comer' && !SO_LANCHE.includes(l.cat) && (l.momentos.includes('almoco') || !l.momentos.length);
-  if (mom === 'tarde') return (l.papel === 'praia' && !chuva) || (l.papel === 'passeio' && l.momentos.includes('tarde')) || (l.cat === 'sorvete-acai');
-  if (mom === 'por') return !!l.oeste || ['mirante', 'passeio'].includes(l.cat) || (l.momentos.includes('por') && l.papel !== 'noite');
+  if (mom === 'tarde' || mom === 'fimtarde') {
+    if (trilhaLonga(l) || (l.cat === 'trilha' && mom === 'fimtarde')) return false; // trilha puxada só de manhã
+    // sorveteria é sobremesa, não programa da tarde: fica no Explorar
+    return (l.papel === 'praia' && !chuva) || (l.papel === 'passeio' && l.momentos.includes('tarde')) || (chuva && ['cafe', 'bar'].includes(l.cat) && mom === 'fimtarde');
+  }
+  // pôr do sol: só onde o sol se põe sobre a água, e nunca onde a volta é por trilha ou barco no escuro
+  if (mom === 'por') return vePorDoSol(l) && l.papel !== 'noite' && l.cat !== 'trilha' && !['trilha', 'barco'].includes(l.acesso);
   if (mom === 'noite') return (l.papel === 'comer' && l.momentos.includes('noite') && !SO_LANCHE.includes(l.cat)) || l.papel === 'noite' || (l.papel === 'passeio' && l.momentos.includes('noite'));
   return false;
 }
 
-// dia = { data, prob, mm, uv, max } · por = "18:49" · zona = região de foco (opcional) · evitar = ids já usados
-export function montarRoteiro({ dia, estilo = 'clasico', por = '18:50', chuvaForcada = false, perfil = null, carro = true, zona = null, variante = 0, evitar = null,
-  ritmo = null, gostos = null, horario = null, base = null, pequenos = false } = {}) {
+// Horários do dia (minutos). Pesquisa: o argentino almoça entre 13h e 15h e janta a partir das 21h.
+function agenda({ horario, pequenos, porMin, chuvaSlot }) {
+  const ini = horario === 'cedo' ? 8 * 60 + 30 : horario === 'tarde' ? 10 * 60 + 30 : 9 * 60 + 30;
+  const almoco = pequenos ? 13 * 60 : horario === 'cedo' ? 13 * 60 : horario === 'tarde' ? 14 * 60 : 13 * 60 + 30;
+  const tarde = horario === 'tarde' ? 16 * 60 : 15 * 60 + 30;
+  const jantar = pequenos ? 20 * 60 : 20 * 60 + 30; // tarde para o argentino, antes de a cozinha fechar (~22h)
+  const por = porMin - 40; // chegar 40 min antes para a hora dourada
+  const m = [['manha', chuvaSlot('manha') ? Math.max(ini, 10 * 60) : ini], ['almoco', almoco], ['tarde', tarde]];
+  if (chuvaSlot('por')) m.push(['fimtarde', 18 * 60]); else m.push(['por', por]);
+  m.push(['noite', jantar]);
+  return m;
+}
+
+// dia = { data, prob, mm, uv, max, vento_max, por } · por = "18:49" · zona = região de foco (opcional) · evitar = ids já usados
+// estado = o estado do app (opcional): horas da previsão (vento e chuva por hora) e mar por dia.
+export function montarRoteiro({ dia, estilo = 'clasico', por = null, chuvaForcada = false, perfil = null, carro = true, zona = null, variante = 0, evitar = null,
+  evitarPontos = null, ritmo = null, gostos = null, horario = null, base = null, pequenos = false, estado = null } = {}) {
   const G = gostos || new Set();
-  const inicioManha = horario === 'cedo' ? 8 * 60 : horario === 'tarde' ? 10 * 60 + 30 : 9 * 60;
-  const chuva = chuvaForcada || (dia && (dia.prob >= 50 || dia.mm >= 5));
+  const chuvaDia = chuvaForcada || !!(dia && (dia.prob >= 50 || dia.mm >= 5));
+  // chuva por janela: com horas da previsão, a manhã ou a noite podem estar secas num dia de chuva (e o contrário)
+  const JANELAS = { manha: [8, 12], almoco: [12, 15], tarde: [15, 18], por: [17, 20], fimtarde: [17, 20], noite: [20, 23] };
+  const porJanela = {};
+  for (const [m, [a, b]] of Object.entries(JANELAS)) { const c = chuvaForcada ? true : chuvaNaJanela(estado, dia, a, b); porJanela[m] = c == null ? chuvaDia : c; }
+  const chuvaSlot = (m) => porJanela[m];
+  const chuva = Object.values(porJanela).some(Boolean) && (chuvaDia || ['manha', 'almoco', 'tarde'].filter(chuvaSlot).length >= 2);
+  const talvezChuva = !chuva && !!dia && dia.prob >= 30; // chance média: cada parada ao ar livre leva um plano B coberto
   const uvAlto = dia && dia.uv >= 8;
   const tags = ESTILOS[estilo]?.tags || ESTILOS.clasico.tags;
   const usados = new Set(evitar || []);
-  const [ph, pm] = (por || '18:50').split(':').map(Number);
+  const pontos = [...(evitarPontos || [])];
+  const [ph, pm] = (por || dia?.por || '18:50').split(':').map(Number);
   const porMin = ph * 60 + pm;
-  const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-  const momentos = chuva
-    ? [['manha', Math.max(9 * 60 + 30, inicioManha)], ['almoco', 12 * 60 + 30], ['tarde', 15 * 60], ['noite', 19 * 60 + 30]]
-    : [['manha', inicioManha], ['almoco', horario === 'tarde' ? 13 * 60 : 12 * 60 + 30], ['tarde', 15 * 60 + 30], ['por', porMin - 40], ['noite', 20 * 60 + 30]];
-  const paradas = [];
-  let anterior = null;
-  for (const [mom, min] of momentos) {
-    let melhor = null, melhorP = -Infinity;
-    for (const l of TODOS) {
-      if (usados.has(l.id) || usados.has(l.nome)) continue;
-      if (!carro && (l.regiao === 'palhoca' || l.regiao === 'gcr')) continue;
-      if (!aceita(l, mom, chuva, perfil)) continue;
-      let p = 10;
-      p += tags.filter((x) => l.tags.includes(x)).length * 6;
-      if (l.papel === 'praia') p += (l.pop || 0.5) * 8 * (estilo === 'tranquilo' ? -0.5 : 1);
-      if (l.top) p += 5;
-      if (mom === 'tarde' && uvAlto && l.papel === 'praia') p -= 6; // sol forte à tarde: menos praia, mais sombra
-      if (mom === 'por' && l.oeste) p += 12;
-      if (estilo === 'aventura' && (['trilha', 'cachoeira', 'aventura', 'natureza'].includes(l.cat) || l.segredo)) p += 10;
-      if (estilo === 'sabores' && l.papel === 'comer') p += 10;
-      if (estilo === 'tranquilo' && l.papel === 'noite') p -= 8;
-      if (chuva && mom === 'tarde') p += l.papel === 'passeio' ? 10 : l.cat === 'sorvete-acai' ? -8 : 0; // chuva: tarde em museu/mercado, não sorveteria
-      // perfil
-      if (perfil && l.perfis.includes(perfil)) p += 8;
-      if (perfil === 'familia') { if (l.criancas || l.tags.includes('familia') || l.grupos.includes('familia')) p += 9; if (l.papel === 'noite') p -= 15; if (l.acesso === 'trilha') p -= 8; }
-      if (perfil === 'casal') { if (l.tags.includes('romantico') || l.oeste) p += 6; if (l.cat === 'balada') p -= 4; }
-      if (perfil === 'amigos') { if (l.papel === 'noite' || l.tags.includes('agitado')) p += 6; }
-      if (perfil === 'sozinho') { if (l.segredo || ['trilha', 'mirante', 'cultura'].includes(l.cat) || l.cat === 'cafe') p += 5; }
-      // perfil de viagem: gostos, ritmo, crianças pequenas e onde a pessoa se hospeda (1ª parada perto da base)
-      if (G.has('praia') && l.papel === 'praia') p += 4;
-      if (G.has('natureza') && ['trilha', 'cachoeira', 'natureza', 'mirante', 'parque'].includes(l.cat)) p += 6;
-      if (G.has('gastronomia') && l.papel === 'comer') p += 5;
-      if (G.has('noite') && l.papel === 'noite') p += 6;
-      if (G.has('cultura') && l.cat === 'cultura') p += 7;
-      if (G.has('fotos') && (l.cat === 'mirante' || l.oeste)) p += 6;
-      if (G.has('escondidos') && l.segredo) p += 6;
-      if (G.has('surf') && l.tags.includes('surf')) p += 6;
-      if (ritmo === 'calmo' && (l.papel === 'noite' || l.tags.includes('agitado'))) p -= 6;
-      if (ritmo === 'agitado' && (l.papel === 'noite' || l.tags.includes('agitado'))) p += 4;
-      if (pequenos && (l.acesso === 'trilha' || l.dificuldade === 'dificil')) p -= 12;
-      if (base && !anterior && !zona && CENTRO_ZONA[base]) p -= distKm(CENTRO_ZONA[base], l) * (carro ? 0.3 : 0.9);
-      // zona de foco (o dia gira em torno dela) e distância
-      if (zona && l.regiao === zona) p += anterior ? 6 : 14;
-      if (anterior) p -= distKm(anterior, l) * (carro ? 0.9 : 1.8);
-      p += (hash(`${variante}:${l.id}`) - 0.5) * (variante ? 16 : 2);
-      if (p > melhorP) { melhorP = p; melhor = l; }
+  const vento = ventoDoDia(estado, dia);
+  const onda = ondaDoDia(estado, dia);
+  const fds = dia?.data ? [0, 6].includes(new Date(`${dia.data}T12:00:00-03:00`).getUTCDay()) : false;
+  const inicio = base && CENTRO_ZONA[base] ? { ...CENTRO_ZONA[base], lado: ladoDe(CENTRO_ZONA[base]) } : null;
+  const centroZona = zona && CENTRO_ZONA[zona] ? CENTRO_ZONA[zona] : null;
+  const momentos = agenda({ horario, pequenos, porMin, chuvaSlot: (m) => chuvaSlot(m === 'por' ? 'por' : m) });
+  const pesoKm = carro ? 1.1 : 1.8; // km de carro no verão custam caro (pesquisa: acessos às praias travam)
+
+  // nota do lugar NAQUELE momento, sem o caminho (o caminho entra na busca em feixe, abaixo)
+  const nota = (l, mom) => {
+    let p = 10;
+    p += tags.filter((x) => l.tags.includes(x)).length * 6;
+    if (l.papel === 'praia') p += (l.pop || 0.5) * 8 * (estilo === 'tranquilo' ? -0.5 : 1);
+    if (l.top) p += 5;
+    if (mom === 'tarde' && uvAlto && l.papel === 'praia') p -= 6; // sol forte à tarde: menos praia, mais sombra
+    if (mom === 'por') p += l.tipo === 'praia' ? 6 : l.oeste ? 10 : 0;
+    if (mom === 'manha' && l.cat === 'cafe' && !chuvaSlot('manha')) p -= 6; // dia de sol: a manhã é de praia ou passeio
+    if (estilo === 'aventura' && (['trilha', 'cachoeira', 'aventura', 'natureza'].includes(l.cat) || l.segredo)) p += 10;
+    if (estilo === 'sabores' && l.papel === 'comer') p += 10;
+    if (estilo === 'tranquilo' && l.papel === 'noite') p -= 8;
+    if (chuvaSlot(mom) && mom === 'tarde') p += l.papel === 'passeio' ? 10 : l.cat === 'sorvete-acai' ? -8 : 0;
+    if (mom === 'fimtarde' && ['bar', 'cafe', 'compras', 'diversao'].includes(l.cat)) p += 6;
+    if (!chuvaSlot(mom) && ['compras', 'diversao'].includes(l.cat)) p -= 12; // shopping e diversão coberta são plano de chuva
+    if (chuvaSlot(mom) && mom === 'manha' && ['museu', 'cultura'].includes(l.cat)) p += 6; // manhã de chuva: museu abre cedo, shopping só às 10h
+    // perfil
+    if (perfil && l.perfis.includes(perfil)) p += 8;
+    if (perfil === 'familia') { if (l.criancas || l.tags.includes('familia') || l.grupos.includes('familia')) p += 9; if (l.papel === 'noite') p -= 15; if (l.acesso === 'trilha') p -= 8; }
+    if (perfil === 'casal') { if (l.tags.includes('romantico') || l.oeste) p += 6; if (l.cat === 'balada') p -= 4; }
+    if (perfil === 'amigos') { if (l.papel === 'noite' || l.tags.includes('agitado')) p += 6; }
+    if (perfil === 'sozinho') { if (l.segredo || ['trilha', 'mirante', 'cultura'].includes(l.cat) || l.cat === 'cafe') p += 5; }
+    // perfil de viagem: gostos, ritmo e crianças pequenas
+    if (G.has('praia') && l.papel === 'praia') p += 4;
+    if (G.has('natureza') && ['trilha', 'cachoeira', 'natureza', 'mirante', 'parque'].includes(l.cat)) p += 6;
+    if (G.has('gastronomia') && l.papel === 'comer') p += 5;
+    if (G.has('noite') && l.papel === 'noite') p += 6;
+    if (G.has('cultura') && ['cultura', 'museu'].includes(l.cat)) p += 7;
+    if (G.has('fotos') && (l.cat === 'mirante' || l.oeste)) p += 6;
+    if (G.has('escondidos') && l.segredo) p += 6;
+    if (G.has('surf') && l.tags.includes('surf')) p += 6 + (onda != null && onda >= 1 && onda < 2.5 ? 4 : 0);
+    if (ritmo === 'calmo' && (l.papel === 'noite' || l.tags.includes('agitado'))) p -= 6;
+    if (ritmo === 'agitado' && (l.papel === 'noite' || l.tags.includes('agitado'))) p += 4;
+    if (pequenos && (l.acesso === 'trilha' || l.dificuldade === 'dificil')) p -= 12;
+    // vento e mar: praia com vento de frente fica picada e com areia voando; mar grande tira o banho de mar aberto
+    if (l.papel === 'praia') {
+      const rv = relacaoVentoDia(vento, l);
+      if (rv === 'frente') p -= (l.mar === 'aberto' ? 14 : 8) + Math.min(24, vento.kmh * 0.6);
+      if (rv === 'abrigada') p += 6;
+      if (onda != null && l.mar === 'aberto') { if (onda >= 2) p -= perfil === 'familia' || pequenos ? 22 : 10; else if (onda >= 1.5 && (perfil === 'familia' || pequenos)) p -= 12; }
+      // lotação: a praia famosa enche à tarde (mais no fim de semana); cedo ela ainda está vazia
+      if (mom === 'tarde') p -= (l.pop || 0.5) * (fds ? 7 : 4);
+      if (mom === 'manha' && horario === 'cedo') p += (l.pop || 0.5) * 2;
+      // o nordeste (vento dominante no verão) entra no fim da manhã e cresce à tarde: mar aberto ao NE fica para a manhã
+      const f = faceDe(l);
+      if (mom === 'tarde' && l.mar === 'aberto' && f != null && f >= 20 && f <= 110 && (vento.grau == null || vento.grau < 110 || vento.grau > 340)) p -= 4;
     }
-    if (!melhor) { paradas.push({ momento: mom, hora: fmt(min), vazio: true }); continue; }
-    usados.add(melhor.id); usados.add(melhor.nome);
-    paradas.push({ momento: mom, hora: fmt(min), lugar: melhor, km: anterior ? Math.round(distKm(anterior, melhor)) : null });
-    anterior = melhor;
+    // zona de foco (o dia gira em torno dela; o jantar fica perto do pôr do sol, onde quer que ele seja)
+    if (zona && zonaDe(l) === zona) p += mom === 'manha' || mom === 'por' ? 14 : mom === 'noite' ? 0 : 6;
+    else if (centroZona && mom !== 'noite') p -= distRota(centroZona, l) * 0.25;
+    if (l.conferido === false) p -= 0.5;
+    p += (hash(`${variante}:${l.id}`) - 0.5) * (variante ? 16 : 2);
+    return p;
+  };
+
+  const livre = (l) => !usados.has(l.id) && !usados.has(l.nome) && !pontos.some((q) => mesmoPonto(q, l) && (q.papel === l.papel || (q.papel !== 'praia' && l.papel !== 'praia')))
+    && !(!carro && (l.regiao === 'palhoca' || l.regiao === 'gcr' || l.regiao === 'continente'));
+  // Candidatos de cada momento: os melhores pela nota e os melhores perto da zona/base (para o caminho ter opção).
+  const ref = centroZona || inicio;
+  const candidatos = momentos.map(([mom]) => {
+    const ok = TODOS.filter((l) => livre(l) && aceita(l, mom, chuvaSlot(mom), perfil)).map((l) => ({ l, s: nota(l, mom) }));
+    const porNota = [...ok].sort((a, b) => b.s - a.s).slice(0, 10);
+    const perto = ref ? [...ok].sort((a, b) => b.s - distRota(ref, b.l) * pesoKm - (a.s - distRota(ref, a.l) * pesoKm)).slice(0, 6) : [];
+    return [...new Map([...porNota, ...perto].map((c) => [c.l.id, c])).values()];
+  });
+
+  // Custo de ir de `de` até `l` chegando no momento `mom` às `min`: km (×peso do transporte), ponte no pico, almoço
+  // a pé da manhã, duas refeições coladas e variedade em relação ao que o dia já tem.
+  const passo = (de, l, mom, min, cats) => {
+    let c = 0;
+    if (de) {
+      const d = distRota(de, l);
+      c += d * pesoKm * (de === inicio ? 0.6 : 1);
+      if (carro && d > 8 && naJanelaPraia(min)) c += (d - 8) * 0.8; // perna longa quando os acessos às praias travam
+      if (de.lado && de.lado !== l.lado && naPonteNoPico(min)) c += 25;
+      if (mom === 'almoco' && de !== inicio && d <= 1.5) c -= 6;
+      if (de.papel === 'comer' && l.papel === 'comer' && d < 0.5) c += 12; // café e almoço colados = manhã perdida
+    }
+    if (cats.includes(l.cat)) c += l.cat === 'praia' ? (estilo === 'tranquilo' ? 0 : 5) : 10;
+    return c;
+  };
+
+  // Busca em feixe: monta o dia inteiro, momento a momento, guardando os 40 melhores caminhos parciais. O caminho
+  // conta inteiro (não só a parada seguinte): é isso que tira a ida e volta e põe o jantar perto do pôr do sol.
+  let feixe = [{ nota: 0, seq: [], ult: inicio, ids: new Set(), cats: [] }];
+  momentos.forEach(([mom, min], i) => {
+    const prox = [];
+    for (const e of feixe) {
+      prox.push({ ...e, seq: [...e.seq, null], nota: e.nota - 30 }); // momento vazio: só se não houver nada
+      // pôr do sol num restaurante que serve jantar: fica para jantar ali mesmo (sem voltar à cidade no pico da volta)
+      const u = e.ult;
+      if (mom === 'noite' && u && u !== inicio && e.seq[i - 1] === u && u.papel === 'comer' && u.momentos.includes('noite') && !SO_LANCHE.includes(u.cat)) {
+        prox.push({ ...e, seq: [...e.seq, FICA], nota: e.nota + nota(u, 'noite') + 4 });
+      }
+      for (const { l, s } of candidatos[i]) {
+        if (e.ids.has(l.id) || e.ids.has(l.nome) || e.seq.some((q) => q && mesmoPonto(q, l) && (q.papel === l.papel || (q.papel !== 'praia' && l.papel !== 'praia')))) continue;
+        // vai e volta: a parada anterior foi um desvio longe do caminho e esta volta para perto da de antes dela
+        const ant2 = e.seq.filter((q) => q && q !== FICA).at(-2);
+        let zigue = 0;
+        if (ant2 && e.ult && e.ult !== inicio) { const ab = distRota(ant2, e.ult), bc = distRota(e.ult, l), ac = distRota(ant2, l); if (ab >= 6 && bc >= 6 && ab + bc > 2 * ac + 4) zigue = (ab + bc - 2 * ac) * 0.6; }
+        prox.push({ nota: e.nota + s - passo(e.ult, l, mom, min, e.cats) - zigue, seq: [...e.seq, l], ult: l, ids: new Set([...e.ids, l.id, l.nome]), cats: [...e.cats, l.cat] });
+      }
+    }
+    feixe = prox.sort((a, b) => b.nota - a.nota).slice(0, 40);
+  });
+  // a volta para casa conta um pouco
+  if (inicio) for (const e of feixe) if (e.ult && e.ult !== inicio) e.nota -= distRota(e.ult, inicio) * 0.4 * pesoKm;
+  const melhor = feixe.sort((a, b) => b.nota - a.nota)[0];
+  const escolhidos = {};
+  const ficaParaJantar = melhor.seq.includes(FICA);
+  momentos.forEach(([mom], i) => { const l = melhor.seq[i]; if (l && l !== FICA) { escolhidos[mom] = l; usados.add(l.id); usados.add(l.nome); pontos.push(l); } });
+
+  // paradas na ordem do dia, com distância da anterior, alertas e plano B coberto
+  const paradas = [];
+  let ant = inicio;
+  for (const [mom0, min] of momentos) {
+    if (mom0 === 'noite' && ficaParaJantar) continue;
+    const mom = mom0 === 'por' && ficaParaJantar ? 'porjanta' : mom0; // "Atardecer y cena" no mesmo lugar
+    const l = escolhidos[mom0];
+    if (!l) { paradas.push({ momento: mom, hora: fmt(min), vazio: true }); continue; }
+    const alertas = [];
+    if (ant && ant.lado && ant.lado !== l.lado && naPonteNoPico(min)) alertas.push('ponte');
+    if (l.papel === 'praia' && relacaoVentoDia(vento, l) === 'frente') alertas.push('vento');
+    if (l.papel === 'praia' && mom === 'manha' && (l.pop || 0) >= 0.85 && fds) alertas.push('cedo');
+    if (l.cat === 'trilha' || l.acesso === 'trilha') alertas.push('trilha');
+    if (l.acesso === 'rio') alertas.push('rio');
+    let planoB = null;
+    if (talvezChuva && !coberto(l)) {
+      planoB = TODOS.filter((x) => coberto(x) && livre(x) && x.papel !== 'noite' && (mom === 'almoco' || mom === 'noite' ? x.papel === 'comer' : x.papel !== 'comer' || x.cat === 'mercado'))
+        .map((x) => ({ x, d: distRota(l, x) })).filter((o) => o.d <= 12).sort((a, b) => a.d - b.d)[0]?.x || null;
+    }
+    paradas.push({ momento: mom, hora: fmt(min), lugar: l, km: ant && paradas.some((p) => p.lugar) ? Math.round(distRota(ant, l)) : null, alertas, planoB, chuva: chuvaSlot(mom0) });
+    ant = l;
   }
-  return { chuva, estilo, perfil, zona, paradas, usados };
+  const estia = chuva ? estiaAs(estado, dia, 8) : null;
+  return { chuva, talvezChuva, estilo, perfil, zona, paradas, usados, pontos, vento, onda, estia };
 }
 
-// Viagem de vários dias: um dia por zona (variando a ordem pela opção), sem repetir lugar.
-export function montarViagem({ nDias = 3, dias = [], astro = {}, estilo, perfil, carro = true, variante = 0, ...extra } = {}) {
-  const zonas = (carro ? ZONAS_DIA : ['norte', 'leste', 'centro', 'sul']);
+// Nota de uma zona para um dia: chuva → muitos lugares cobertos; vento forte → praias abrigadas dele.
+function notaZona(z, dia, estado, perfil) {
+  const chuva = !!dia && (dia.prob >= 50 || dia.mm >= 5);
+  const daZona = TODOS.filter((l) => l.regiao === z && !(perfil === 'familia' && l.papel === 'noite'));
+  if (chuva) return daZona.filter(coberto).length * 2;
+  const vento = ventoDoDia(estado, dia);
+  const praias = daZona.filter((l) => l.papel === 'praia');
+  let s = Math.min(daZona.length, 40) * 0.3 + praias.length * 0.5;
+  for (const p of praias) { const r = relacaoVentoDia(vento, p); if (r === 'frente') s -= 1.5; else if (r === 'abrigada') s += 1; }
+  if (daZona.some(vePorDoSol)) s += 3;
+  return s;
+}
+
+// Viagem de vários dias: um dia por zona (a zona que combina com o tempo de cada dia), sem repetir lugar nem ponto.
+export function montarViagem({ nDias = 3, dias = [], astro = {}, estilo, perfil, carro = true, variante = 0, estado = null, ...extra } = {}) {
+  const zonas = carro ? ZONAS_DIA.filter((z) => TODOS.filter((l) => l.regiao === z).length >= 8) : ['norte', 'leste', 'centro', 'sul'];
+  // ordem-base (as opções B e C giram a ordem), e na opção A o 1º dia começa pela zona onde a pessoa se hospeda
   let ordem = zonas.map((_, i) => zonas[(i + variante) % zonas.length]);
-  // na opção A, o 1º dia começa pela zona onde a pessoa se hospeda
   if (!variante && extra.base && ordem.includes(extra.base)) ordem = [extra.base, ...ordem.filter((z) => z !== extra.base)];
+  const livres = [...ordem];
   const evitar = new Set();
+  const pontos = [];
   const out = [];
   for (let i = 0; i < nDias; i++) {
-    const zona = ordem[i % ordem.length];
-    const r = montarRoteiro({ ...extra, dia: dias[i], estilo, perfil, carro, zona, variante: variante + i, evitar, por: i === 0 ? astro.por : astro.amanha?.por || astro.por });
+    const dia = dias[i];
+    if (!livres.length) livres.push(...ordem);
+    // a zona do dia: a melhor para o tempo daquele dia entre as que faltam, desempate pela ordem da opção
+    const zona = livres.map((z, k) => ({ z, s: notaZona(z, dia, estado, perfil) - k * 0.8 })).sort((a, b) => b.s - a.s)[0].z;
+    livres.splice(livres.indexOf(zona), 1);
+    const por = dia?.por || (i === 0 ? astro.por : astro.amanha?.por || astro.por);
+    const r = montarRoteiro({ ...extra, estado, dia, estilo, perfil, carro, zona, variante: variante + i, evitar, evitarPontos: pontos, por });
     for (const id of r.usados) evitar.add(id);
-    out.push({ ...r, zona, dia: dias[i] || null });
+    pontos.push(...r.pontos.filter((p) => !pontos.includes(p)));
+    out.push({ ...r, zona, dia: dia || null });
   }
   return out;
 }
+
+// Lugares cobertos perto de um ponto, para o Día de lluvia (por zona e perfil). tipo: museu | compras | comer | criancas | noite
+export function cobertosPerto({ zona = null, perfil = null, limite = 40 } = {}) {
+  const c = zona && CENTRO_ZONA[zona] ? CENTRO_ZONA[zona] : null;
+  return TODOS.filter((l) => coberto(l) && !(perfil === 'familia' && ['balada', 'beach-club'].includes(l.cat)))
+    .map((l) => ({ l, d: c ? distRota(c, l) : null, s: (l.top ? 6 : 0) + (perfil && l.perfis.includes(perfil) ? 4 : 0) + (perfil === 'familia' && l.criancas ? 5 : 0) }))
+    .sort((a, b) => (c ? a.d - a.s * 0.8 - (b.d - b.s * 0.8) : b.s - a.s))
+    .slice(0, limite);
+}
+export { coberto, faceDe };

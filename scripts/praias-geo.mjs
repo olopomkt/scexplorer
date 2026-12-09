@@ -212,7 +212,11 @@ for (const p of PRAIAS) {
   console.log(`${p.id.padEnd(16)} ${origem.padEnd(24)} anel ${String(todos.length).padStart(4)} pts calor ${pts.length} peso ${peso} · mar a ${o.face ?? '?'}° (costa a ${o.perto} m)`);
 }
 // orientação vai para o pacote principal (o decisor e o "abrigado do vento" usam sem baixar o mapa)
-writeFileSync(join(RAIZ, 'src', 'conteudo', 'praias-face.json'), JSON.stringify(faces));
+writeFileSync(join(RAIZ, 'src', 'conteudo', 'praias-face.js'), `// GERADO por scripts/praias-geo.mjs. Não editar à mão.
+// Orientação de cada praia: azimute do mar visto da areia (0 = norte, 90 = leste, 180 = sul, 270 = oeste).
+// Módulo JS (e não .json) para o motor de roteiro e o decisor rodarem também no Node, nos testes.
+export default ${JSON.stringify(faces)};
+`);
 
 const arq = join(RAIZ, 'public', 'geo', 'praias.json');
 mkdirSync(dirname(arq), { recursive: true });

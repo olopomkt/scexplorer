@@ -16,11 +16,8 @@ export const PERGUNTAS = {
 };
 export const PASSOS = [['grupo', 'criancas'], ['ritmo', 'finde'], ['objetivo', 'gostos'], ['transporte', 'base'], ['horario']];
 
-// Centro aproximado de cada zona de hospedagem (para pesar a distância até a praia).
-export const CENTRO_ZONA = {
-  norte: { lat: -27.45, lon: -48.45 }, leste: { lat: -27.60, lon: -48.45 }, sul: { lat: -27.70, lon: -48.50 }, centro: { lat: -27.595, lon: -48.55 },
-  continente: { lat: -27.60, lon: -48.63 }, palhoca: { lat: -27.85, lon: -48.62 }, gcr: { lat: -27.33, lon: -48.56 },
-};
+// Centro aproximado de cada zona de hospedagem (mora em geo.js, sem DOM, para o motor rodar nos testes).
+export { CENTRO_ZONA } from './geo.js';
 
 export const temPerfil = () => !!prefs.viagem?.feito;
 
