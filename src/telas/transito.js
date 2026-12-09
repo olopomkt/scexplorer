@@ -1,10 +1,31 @@
 // Trânsito: rodovias (BR/SC), avenidas das cidades e acessos às praias de Florianópolis, São José, Palhoça, Biguaçu
 // e Gob. Celso Ramos (TomTom), com filtro por cidade, mapa, incidentes e tempo de viagem a partir do Centro.
-import { t, tn, hora, horaData, num } from '../i18n.js';
+import { t, tn, tx, hora, horaData, num } from '../i18n.js';
 import { ic, cab, seg, chips, esc, TAG_TRANSITO } from '../ui.js';
 import { mapaVivo } from '../mapa.js';
 import { seloDado, resumoTransito, linhaTrecho, vazio } from './comum.js';
-import { vias, CIDADES, grupoVia, ordenarVias, ruim, filtrarVias } from '../motor/vias.js';
+import { vias, CIDADES, grupoVia, ordenarVias, ruim, filtrarVias, VELHO_MIN } from '../motor/vias.js';
+import { ALTERNATIVAS_GCR, COMPARA_GCR } from '../conteudo/vias-gcr.js';
+
+// "Vías alternativas" de Gob. Celso Ramos (09/12/2026, pedido do dono): a comparação AO VIVO Contorno × BR-101 urbana
+// (dois corredores com o mesmo início e fim, lidos na mesma rodada) e as alternativas com fonte (src/conteudo/vias-gcr.js).
+function blocoAlternativas(e) {
+  const vs = e?.corredores?.vias || [];
+  const [c, u] = COMPARA_GCR.map((id) => vs.find((v) => v.id === id));
+  const fresco = (v) => v && v.min != null && (!v.lido_em || Date.now() - Date.parse(v.lido_em) <= VELHO_MIN * 6e4);
+  const juntos = c && u && (!c.lido_em || !u.lido_em || Math.abs(Date.parse(c.lido_em) - Date.parse(u.lido_em)) <= 15 * 6e4);
+  let comp = '';
+  if (fresco(c) && fresco(u) && juntos) {
+    const dif = u.min - c.min;
+    const [cls, rot] = dif >= 3 ? ['ok', t('Hoy conviene el Contorno')] : dif <= -3 ? ['ok', t('Hoy conviene la BR-101')] : ['inf', t('Tiempos parecidos')];
+    comp = `<div class="alt-l alt-comp"><span class="q">${ic('relogio')}</span><div><b>${t('Desde Palhoça hasta Gob. Celso Ramos, ahora')}</b>
+      <span class="alt-r">${t('Contorno Viário')}: <strong>${c.min} min</strong> · ${num(c.km)} km</span><span class="alt-r">${t('BR-101 por São José')}: <strong>${u.min} min</strong> · ${num(u.km)} km</span>
+      <span class="tag ${cls}">${rot}</span>${c.lido_em ? `<small>${t('Datos de TomTom')} · ${t('Calculado a las {h}.', { h: hora(c.lido_em) })}</small>` : ''}</div></div>`;
+  }
+  const lista = ALTERNATIVAS_GCR.map((a) => `<div class="alt-l"><span class="q">${ic(a.ic || 'carro')}</span><div><b>${esc(tx(a.titulo))}</b><small>${esc(tx(a.texto))}</small>
+    <span class="alt-f">${a.fontes.map((f, i) => `<a href="${esc(f)}" target="_blank" rel="noopener">${t('Fuente')}${a.fontes.length > 1 ? ` ${i + 1}` : ''} ${ic('externo')}</a>`).join(' ')}</span></div></div>`).join('');
+  return `<h2 class="sec-t">${ic('rota')}${t('Vías alternativas')}</h2><div class="card-lista vidro alt-gcr">${comp}${lista}</div>`;
+}
 
 export const TIPO_INC = {
   acidente: ['Accidente', 'alerta'], congestionamento: ['Embotellamiento', 'carro'], fechada: ['Vía cerrada', 'x'], obras: ['Obras', 'alerta'],
@@ -75,6 +96,7 @@ export const transito = {
       <div class="filtro-cid" role="group" aria-label="${t('Ciudad')}">${chips('cid', FILTROS.map(([k, n]) => [k, t(n)]), cid)}</div>
       ${seg('modo', [['mapa', t('Mapa')], ['vias', t('Vías')], ['incidentes', t('Incidentes')], ['tempos', t('Tiempos')]], modo)}
       ${corpo}
+      ${cid === 'gcr' && modo !== 'incidentes' ? blocoAlternativas(e) : ''}
       <p class="rodape-m">${t('Datos de TomTom')}${lido ? ` · ${horaData(lido)}` : ''}. ${t('El color muestra la velocidad comparada con la vía libre.')}</p>${seloDado(e, 'baixo')}`;
   },
 };

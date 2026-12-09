@@ -22,7 +22,9 @@ export const TRECHOS = [
   { id: 'br101pal', via: 'BR-101', de: 'São José', para: 'Palhoça', regiao: 'palhoca', ponto: [-27.6233, -48.6524] },
   { id: 'br101pinheira', via: 'BR-101', de: 'Palhoça', para: 'Pinheira', regiao: 'palhoca', ponto: [-27.8500, -48.6400] },
   { id: 'contorno', via: 'Contorno Viário', de: 'Palhoça', para: 'Biguaçu', regiao: 'continente', ponto: [-27.6000, -48.6900] },
-  { id: 'sc410gcr', via: 'SC-410', de: 'BR-101', para: 'Gob. Celso Ramos', regiao: 'gcr', ponto: [-27.3700, -48.5950] },
+  // 09/12/2026: "SC-410" saiu do rótulo (o id fica): no OSM a SC-410 é Tijucas–Nova Trento e a via de GCR é a
+  // Rod. Francisco Wollinger, sem número estadual; o guia e a ALESC (2009) dizem SC-410, sem fonte oficial atual.
+  { id: 'sc410gcr', via: 'Rod. Francisco Wollinger', de: 'BR-101', para: 'Gob. Celso Ramos', regiao: 'gcr', ponto: [-27.3700, -48.5950] },
 ];
 
 // Avenidas, rodovias e acessos às praias da Grande Florianópolis, lidos pela TomTom Routing (uma chamada cobre a
@@ -42,7 +44,7 @@ export const CORREDORES = [
   { id: 'pal-pagani', cidade: 'palhoca', via: 'Av. Raulino Pagani', de: 'Pagani', para: 'BR-101', a: [-27.6400, -48.6784], b: [-27.6327, -48.6656] },
   { id: 'pal-pinheira', cidade: 'palhoca', via: 'Acceso a Pinheira', de: 'BR-101', para: 'Pinheira', praia: true, idaVolta: true, a: [-27.8857, -48.6280], b: [-27.8844, -48.5871] },
   { id: 'pal-guarda', cidade: 'palhoca', via: 'Acceso a Guarda do Embaú', de: 'BR-101', para: 'Guarda do Embaú', praia: true, idaVolta: true, a: [-27.9050, -48.6300], b: [-27.9000, -48.5900] },
-  { id: 'gcr-acesso', cidade: 'gcr', via: 'SC-410', de: 'BR-101', para: 'Ganchos', rodovia: true, praia: true, idaVolta: true, a: [-27.3777, -48.6308], b: [-27.3148, -48.5584] },
+  { id: 'gcr-acesso', cidade: 'gcr', via: 'Rod. Francisco Wollinger', de: 'BR-101', para: 'Ganchos', rodovia: true, praia: true, idaVolta: true, a: [-27.3777, -48.6308], b: [-27.3148, -48.5584] },
   { id: 'gcr-palmas', cidade: 'gcr', via: 'GCR-120', de: 'BR-101', para: 'Palmas y Armação', praia: true, idaVolta: true, a: [-27.4070, -48.6001], meio: [-27.4208, -48.5715], b: [-27.3730, -48.5564] },
   { id: 'gcr-ganchos', cidade: 'gcr', via: 'Camino de la costa', de: 'Armação', para: 'Ganchos', praia: true, idaVolta: true, a: [-27.3730, -48.5564], b: [-27.3175, -48.5488] },
   { id: 'fl-jurere', cidade: 'floripa', via: 'SC-402', de: 'SC-401', para: 'Jurerê', rodovia: true, praia: true, idaVolta: true, a: [-27.4826, -48.4926], b: [-27.4398, -48.4865] },
@@ -77,6 +79,15 @@ export const CORREDORES = [
   { id: 'fl-santoantonio', cidade: 'floripa', via: 'Caminho dos Açores', de: 'SC-401', para: 'Sambaqui', bairro: 'Santo Antônio de Lisboa', praia: true, idaVolta: true, a: [-27.52925, -48.5151], meio: [-27.51058, -48.51608], b: [-27.49458, -48.52498] },
   { id: 'pal-atilio', cidade: 'palhoca', via: 'Av. Atílio Pedro Pagani', de: 'BR-101', para: 'Pagani', bairro: 'Pagani', a: [-27.64261, -48.67005], meio: [-27.6415, -48.67637], b: [-27.64032, -48.68257] },
   { id: 'pal-imaruim', cidade: 'palhoca', via: 'Ponte do Imaruim', de: 'São José', para: 'Centro de Palhoça', bairro: 'Ponte do Imaruim', a: [-27.62446, -48.63339], meio: [-27.63513, -48.64632], b: [-27.64176, -48.66244] },
+  // 09/12/2026 — vias alternativas para Gov. Celso Ramos (pedido do dono). Mesmo início (BR-101 sentido norte, Palhoça,
+  // antes da saída do Contorno) e mesmo fim (Rod. Francisco Wollinger, acesso a Ganchos), um pelo Contorno Viário e
+  // outro pela BR-101 urbana (São José/Biguaçu): o bloco "Vías alternativas" compara os dois tempos. Pontos tirados das
+  // pistas de mão única do OSM; ficam em índices PARES (44 e 46) para serem lidos na mesma rodada (mesmo momento).
+  // O Contorno sai na BR-101 ~2,5 km ao norte do trevo de GCR: a rota volta pela BR-101 até o trevo (testado na TomTom).
+  { id: 'sj-contorno', cidade: 'saojose', via: 'Contorno Viário (BR-101)', de: 'Palhoça', para: 'Gob. Celso Ramos', rodovia: true, a: [-27.69383, -48.66288], meio: [-27.55359, -48.69622], b: [-27.36949, -48.60946] },
+  // a volta de GCR pela BR-101 sentido sul até Barreiros (o retorno de domingo à tarde)
+  { id: 'big-volta', cidade: 'biguacu', via: 'BR-101', de: 'Gob. Celso Ramos', para: 'Barreiros', rodovia: true, a: [-27.38745, -48.63183], meio: [-27.46604, -48.64194], b: [-27.55262, -48.61953] },
+  { id: 'sj-br101gcr', cidade: 'saojose', via: 'BR-101 (por São José)', de: 'Palhoça', para: 'Gob. Celso Ramos', rodovia: true, a: [-27.69383, -48.66288], meio: [-27.59358, -48.61863], b: [-27.36949, -48.60946] },
 ];
 
 // Tempo de viagem a partir do Centro (ida de manhã, volta à tarde). TomTom Routing com trânsito.
@@ -496,10 +507,10 @@ function sb(E) {
 // Cadência adaptativa. Cota grátis da TomTom é MENSAL e por API (docs.tomtom.com/pricing, conferido em 05/12/2026):
 // Flow 20 mil, Incidents 2,5 mil, Routing 20 mil. Com 14 trechos: trânsito a cada 24 min das 9 h às 19 h, a cada 36 min
 // no resto do dia e a cada 3 h de madrugada (~16,8 mil Flow e ~1,2 mil Incidents por mês); rotas a cada 36 min de dia
-// (~4,6 mil, a cada 48 min de dia desde 07/12); corredores (44 vias, também Routing, METADE por rodada, alternando) a
-// cada 36 min das 9 h às 19 h e a cada 48 min das 7 h às 9 h e das 19 h às 22 h, nunca junto com as rotas (~12,5 mil;
-// Routing somado ~17,2 mil de 20 mil; cada via fica no máximo ~84 min sem leitura no pico — simulado em 07/12/2026 com
-// scripts de simulação de planoDaRodada; refazer a conta ao mudar o número de vias).
+// (~4,6 mil, a cada 48 min de dia desde 07/12); corredores (47 vias desde 09/12, também Routing, METADE por rodada,
+// alternando) a cada 36 min das 9 h às 19 h e a cada 48 min das 7 h às 9 h e das 19 h às 22 h, nunca junto com as rotas
+// (Routing somado em 30 dias, simulado com planoDaRodada a cada 12 min: 44 vias = 17.160; 47 vias = 18.015 de 20 mil,
+// em 09/12/2026; cada via fica no máximo ~84 min sem leitura no pico — refazer a conta ao mudar o número de vias).
 // Cada `npm run coletar` local também gasta (até 29 chamadas de Routing). Câmbio de hora em hora.
 // A função roda a cada 12 min: o limiar decide quem lê de novo.
 const idade = (sec, agora) => (sec?.lido_em ? (agora - new Date(sec.lido_em)) / 6e4 : Infinity);
