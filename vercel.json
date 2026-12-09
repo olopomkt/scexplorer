@@ -7,6 +7,7 @@
   "functions": {
     "api/coletar.mjs": { "maxDuration": 60 },
     "api/inscrever.mjs": { "maxDuration": 15 },
+    "api/avisos-teste.mjs": { "maxDuration": 15 },
     "api/relatar.mjs": { "maxDuration": 15 },
     "api/suporte.mjs": { "maxDuration": 20 },
     "api/conta.mjs": { "maxDuration": 15 },

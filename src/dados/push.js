@@ -21,9 +21,28 @@ async function enviar(metodo, inscricao) {
   if (metodo === 'POST' && !tk) throw new Error('sem sessão');
   const r = await fetch('/api/inscrever', {
     method: metodo, headers: { 'content-type': 'application/json', ...(tk ? { authorization: `Bearer ${tk}` } : {}) },
-    body: JSON.stringify({ inscricao: inscricao.toJSON(), idioma: prefs.idioma, avisos: prefs.avisos }),
+    body: JSON.stringify({ inscricao: inscricao.toJSON(), idioma: prefs.idioma, avisos: prefs.avisos, cidades: prefs.avisoCidades, silencio: prefs.avisoSilencio }),
   });
   if (!r.ok) throw new Error(`inscrever ${r.status}`);
+}
+// Notificação de teste só para ESTE aparelho (api/avisos-teste.mjs, 1 por minuto).
+// Devolve 'ok' | 'espera' | 'sem-inscricao' | 'expirada' | 'sem-sessao' | 'erro'.
+export async function enviarTeste() {
+  const sub = await inscricaoAtual().catch(() => null);
+  if (!sub) return 'sem-inscricao';
+  const tk = await tokenAtual().catch(() => null);
+  if (!tk) return 'sem-sessao';
+  try {
+    const r = await fetch('/api/avisos-teste', {
+      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tk}` },
+      body: JSON.stringify({ inscricao: { endpoint: sub.endpoint }, idioma: prefs.idioma }),
+    });
+    if (r.ok) return 'ok';
+    if (r.status === 429) return 'espera';
+    if (r.status === 404) { await enviar('POST', sub).catch(() => {}); return 'sem-inscricao'; } // banco perdeu: reinscreve
+    if (r.status === 410) { await sub.unsubscribe().catch(() => {}); return 'expirada'; }
+    return 'erro';
+  } catch { return 'erro'; }
 }
 // devolve 'ativo' | 'negado' | 'sem-suporte' | 'erro'
 export async function ativarPush() {

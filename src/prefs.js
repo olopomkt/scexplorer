@@ -13,6 +13,8 @@ export const prefs = {
   tema: ler('sce-tema', null), // 'claro' | 'escuro' | null (automático)
   favs: ler('sce-favs', []),
   avisos: { chuva: true, uv: true, transito: true, mar: true, ...ler('sce-avisos', {}) },
+  avisoCidades: ler('sce-avisos-cidades', null), // trânsito no celular: null = todas as 5 cidades, ou ['saojose', …]
+  avisoSilencio: ler('sce-avisos-silencio', true) !== false, // 22h–7h só alerta grave do INMET (avisos-regras.js)
   vistas: ler('sce-dicas-vistas', {}), // id da dica → quando foi mostrada (rotação de 24 h)
   perfil: ler('sce-perfil', null), // 'familia' | 'casal' | 'sozinho' | 'amigos' | 'todos' (decisor e roteiros)
   carro: ler('sce-carro', null), // 'sim' | 'nao'
@@ -68,6 +70,8 @@ export function alternarFav(id) {
   gravar('sce-favs', prefs.favs);
 }
 export function salvarAviso(k, v) { prefs.avisos[k] = v; gravar('sce-avisos', prefs.avisos); }
+export function salvarCidadesAviso(l) { prefs.avisoCidades = l && l.length ? l : null; gravar('sce-avisos-cidades', prefs.avisoCidades); }
+export function salvarSilencio(v) { prefs.avisoSilencio = !!v; gravar('sce-avisos-silencio', prefs.avisoSilencio); }
 export function marcarDicasVistas(ids) {
   const agora = Date.now();
   for (const [k, v] of Object.entries(prefs.vistas)) if (agora - v > 864e5) delete prefs.vistas[k];

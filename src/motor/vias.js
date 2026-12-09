@@ -4,8 +4,9 @@
 const TRECHO_COBERTO = { beiramar: 'fl-beiramar' };
 export const CIDADES = [['floripa', 'Isla'], ['saojose', 'São José'], ['palhoca', 'Palhoça'], ['biguacu', 'Biguaçu'], ['gcr', 'Gob. Celso Ramos']];
 
-// cidade e papel dos trechos antigos (o coletor só guarda a região da Ilha)
-const CIDADE_TRECHO = { br101pal: 'saojose', contorno: 'saojose', br101pinheira: 'palhoca', sc410gcr: 'gcr' };
+// cidade e papel dos trechos antigos (o coletor só guarda a região da Ilha); os avisos usam o mesmo mapa
+// (src/dados/avisos-regras.js). Trecho fora daqui = Ilha (Florianópolis).
+export const CIDADE_TRECHO ={ br101pal: 'saojose', contorno: 'saojose', br101pinheira: 'palhoca', sc410gcr: 'gcr' };
 const PRAIA_TRECHO = new Set(['sc403', 'sc406barra', 'sc406sul', 'br101pinheira', 'sc410gcr']);
 const AVENIDA_TRECHO = new Set(['beiramar']);
 

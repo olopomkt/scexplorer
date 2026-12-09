@@ -6,7 +6,7 @@ import './estilo/novo.css';
 import './estilo/ux.css';
 import sprite from './sprite.svg?raw';
 import { t, LANG } from './i18n.js';
-import { prefs, salvarIdioma, salvarTema, alternarFav, salvarAviso, temaEfetivo, aoMudarTemaDoAparelho, salvarEscolha, alternarLugarFav, alternarMeuDia, moverMeuDia, adicionarMeuDia, salvarViagem, concluirViagem } from './prefs.js';
+import { prefs, salvarIdioma, salvarTema, alternarFav, salvarAviso, salvarCidadesAviso, salvarSilencio, temaEfetivo, aoMudarTemaDoAparelho, salvarEscolha, alternarLugarFav, alternarMeuDia, moverMeuDia, adicionarMeuDia, salvarViagem, concluirViagem } from './prefs.js';
 import { meuDia } from './telas/meudia.js';
 import { sincronizarPush } from './dados/push.js';
 import { agora } from './telas/agora.js';
@@ -16,7 +16,6 @@ import { colectivo } from './telas/colectivo.js';
 import { ic, esc } from './ui.js';
 import { carregarEstado } from './dados/estado.js';
 import { montarMapa } from './mapa.js';
-import { avisos as gerarAvisos } from './motor/avisos.js';
 import { inicio } from './telas/inicio.js';
 import { praias, praiaDetalhe, mapaOc } from './telas/praias.js';
 import { transito } from './telas/transito.js';
@@ -38,6 +37,10 @@ import { hub } from './telas/hub.js';
 import './estilo/conta.css';
 import './estilo/onda2.css';
 import './estilo/onda3.css';
+import './estilo/avisos.css';
+import { ligarPainelAvisos, painelAposRender } from './telas/painel-avisos.js';
+import { naoLidos } from './dados/avisos-locais.js';
+import { CIDADES_AVISO } from './dados/avisos-regras.js';
 
 document.body.insertAdjacentHTML('afterbegin', sprite);
 
@@ -106,11 +109,11 @@ function achar(caminho) {
 const ativo = (rota, caminho) => (rota === '/' ? caminho === '/' : caminho === rota || caminho.startsWith(`${rota}/`) || (rota === '/playas' && caminho.startsWith('/playa/')) || (rota === '/explorar' && caminho.startsWith('/lugar/')));
 
 function casca(caminho) {
-  const nAvisos = estado ? gerarAvisos(estado).length : 0;
+  const nAvisos = naoLidos(estado); // não lidos (zera ao abrir o painel do sino ou a tela Avisos)
   return `
   <aside class="lat" aria-label="${t('Menú')}">
     <a href="/" data-link class="lock"><svg class="so-e" viewBox="0 0 128 72" aria-hidden="true"><use href="#marca"/></svg><svg class="so-c" viewBox="0 0 128 72" aria-hidden="true"><use href="#marca-c"/></svg><span class="wm"><b>SC</b> Explorer</span><span class="sub">${esc(nomeLugar())} · ${t('Litoral SC')}</span></a>
-    <nav class="menu">${MENU.map(([r, i, n]) => `<a href="${r}" data-link class="${ativo(r, caminho) ? 'on' : ''}"${ativo(r, caminho) ? ' aria-current="page"' : ''}>${ic(i)}${t(n)}${r === '/avisos' && nAvisos ? `<span class="cont">${nAvisos}</span>` : ''}</a>`).join('')}</nav>
+    <nav class="menu">${MENU.map(([r, i, n]) => `<a href="${r}" data-link class="${ativo(r, caminho) ? 'on' : ''}"${ativo(r, caminho) ? ' aria-current="page"' : ''}>${ic(i)}${t(n)}${r === '/avisos' && nAvisos ? `<span class="cont cont-avisos">${nAvisos}</span>` : ''}</a>`).join('')}</nav>
     <div class="leve vidro">${ic('celular', 'grad', 'width:28px;height:28px')}<b>${t('Llevalo en tu celular')}</b><p>${t('Abrí el enlace en el celular y tocá "Agregar a inicio". Funciona como una app, incluso sin señal.')}</p><code>${location.host}</code></div>
     <a href="${conta.usuario ? '/cuenta' : '/entrar'}" data-link class="lat-conta${caminho === '/cuenta' || caminho === '/entrar' ? ' on' : ''}">${ic('pessoa')}<span>${conta.usuario ? esc(conta.usuario.email) : t('Entrar')}</span></a>
   </aside>
@@ -191,7 +194,11 @@ function render({ manterScroll = false } = {}) {
       : `<div class="carregando" role="status">${ic('atualizar')}<span>${t('Cargando…')}</span></div>`;
   document.title = caminho === '/' ? `SC Explorer · ${nomeLugar()}` : `${t(nome)} · SC Explorer`;
   if (pode) { tela.depois?.(main, ctx); if (estado) montarMapa(main, ctx); }
-  if (location.hash === '#instalar') main.querySelector('#instalar')?.scrollIntoView({ block: 'start' });
+  painelAposRender(); // painel do sino: fecha se trocou de tela, redesenha aberto se é a mesma
+  // âncoras de seção vindas de link (#instalar; #ajustes-avisos da tela Avisos e das notificações)
+  // (só na chegada: redesenho que mantém o scroll, como ligar um interruptor, não pula de volta para a âncora)
+  const ancora = !manterScroll && ['#instalar', '#ajustes-avisos'].includes(location.hash) && main.querySelector(location.hash);
+  if (ancora) ancora.scrollIntoView({ block: 'start' });
   else window.scrollTo(0, manterScroll ? y : 0);
   if (foco) app.querySelector(foco)?.focus({ preventScroll: true });
   // Tutorial: "Ver tutorial" (/?tutorial=1) ou a 1ª abertura depois do login, só com o app liberado.
@@ -234,6 +241,12 @@ app.addEventListener('click', (ev) => {
   else if (b.dataset.recarregar !== undefined) { estadoFalhou = false; render({ manterScroll: true }); atualizar(); }
   else if (b.dataset.fav) { alternarFav(b.dataset.fav); render({ manterScroll: true }); }
   else if (b.dataset.aviso) { salvarAviso(b.dataset.aviso, prefs.avisos[b.dataset.aviso] === false); sincronizarPush(); render({ manterScroll: true }); }
+  else if (b.dataset.avisoCidade) { // trânsito no celular: "todas" ou liga/desliga uma cidade (todas marcadas = todas)
+    const c = b.dataset.avisoCidade, atual = prefs.avisoCidades;
+    const l = c === 'todas' ? null : !atual ? [c] : atual.includes(c) ? atual.filter((x) => x !== c) : [...atual, c];
+    salvarCidadesAviso(l && l.length < CIDADES_AVISO.length ? l : null); sincronizarPush(); render({ manterScroll: true });
+  }
+  else if (b.dataset.avisoSilencio !== undefined) { salvarSilencio(!prefs.avisoSilencio); sincronizarPush(); render({ manterScroll: true }); }
   else if (b.dataset.comecar !== undefined) { salvarIdioma(prefs.idioma); if (!prefs.tema) salvarTema('escuro'); ir(prefs.viagem?.feito ? '/' : '/mi-perfil?paso=1', { substituir: true }); }
   else if (b.dataset.pv) { salvarViagem(b.dataset.pv, b.dataset.v, b.dataset.multi !== undefined); render({ manterScroll: true }); }
   else if (b.dataset.pvFim) { concluirViagem(); ir(b.dataset.pvFim, { substituir: true }); }
@@ -271,7 +284,18 @@ addEventListener('sce-conta', () => {
 });
 addEventListener('sce-ir', (e) => ir(e.detail));
 addEventListener('sce-instalar', () => { if (!telaAtual?.formulario) render({ manterScroll: true }); });
-navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.tipo === 'abrir' && e.data.url) ir(e.data.url); }); // toque na notificação
+// Toque na notificação com o app aberto: o service worker pede a tela; o app confirma ('aberto') e troca sem recarregar.
+// Estado de tela da rota de destino é zerado, para os filtros da URL (?cidade=, ?modo=, ?aba=) valerem.
+navigator.serviceWorker?.addEventListener('message', (e) => {
+  if (e.data?.tipo !== 'abrir' || !e.data.url) return;
+  e.source?.postMessage?.({ tipo: 'aberto', id: e.data.id });
+  const u = new URL(e.data.url, location.origin);
+  if (u.origin !== location.origin) return;
+  const p = u.pathname.replace(/\/+$/, '') || '/';
+  for (const k of [...uiPorRota.keys()]) if (k === p || k.startsWith(`${p}?aba=`)) uiPorRota.delete(k);
+  ir(u.pathname + u.search + u.hash);
+});
+ligarPainelAvisos(app, () => estado);
 ligarInstalar(app, () => render({ manterScroll: true }));
 
 // Estado ao vivo (clima, mar, trânsito): só com sessão e passe (ou admin). Sem isso nada é pedido nem desenhado.

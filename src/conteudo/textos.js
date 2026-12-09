@@ -3,11 +3,13 @@
 import { DC } from './textos-conta.js';
 import { DO } from './textos-onda2.js';
 import { D3 } from './textos-onda3.js';
+import { DA } from './textos-avisos.js';
 
 export const D = {
   ...DC, // conta, central de ayuda, instalação e avisos (as chaves abaixo valem mais, se repetirem)
   ...DO, // loja, tutorial, trava do app e avisos de dado velho (Onda 2)
   ...D3, // cidade atual, previsão de 5 dias, telas unificadas e avisos de preço (Onda 3)
+  ...DA, // avisos: painel do sino, tela Avisos e ajustes do celular (textos-avisos.js)
   // navegação e telas
   'Inicio': ['Início', 'Home'], 'Bienvenida': ['Boas-vindas', 'Welcome'], 'Panel principal': ['Painel principal', 'Dashboard'],
   'Playas': ['Praias', 'Beaches'], 'Playa': ['Praia', 'Beach'], 'Mapa': ['Mapa', 'Map'], 'Explorar': ['Explorar', 'Explore'],

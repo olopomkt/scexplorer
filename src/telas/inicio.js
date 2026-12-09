@@ -4,7 +4,7 @@ import { prefs } from '../prefs.js';
 import { ic, img, link, esc, fotoDoMomento, lot, foto } from '../ui.js';
 import { lotacaoAgora, nivelRegiao } from '../motor/lotacao.js';
 import { dicasDoMomento } from '../motor/dicas.js';
-import { avisos } from '../motor/avisos.js';
+import { sinoAvisos } from './painel-avisos.js';
 import { montarRoteiro } from '../motor/roteiro.js';
 import { decidir } from '../motor/decisor.js';
 import { optsPerfil, temPerfil } from '../motor/perfil.js';
@@ -40,7 +40,6 @@ function regioesHoje(estado) {
 }
 
 function celular(estado) {
-  const av = avisos(estado);
   const dica = dicasDoMomento(estado, { limite: 2 });
   return `
   <div class="heroi foto">
@@ -48,7 +47,7 @@ function celular(estado) {
     <div class="cab-cel">
       <button type="button" class="btn-c idi vidro" data-ciclo-idioma aria-label="${t('Cambiar idioma')}">${prefs.idioma.toUpperCase()}</button>
       <div class="marca">${marca()}<small>${esc(nomeLugar())} · SC</small></div>
-      ${link('/avisos', `${ic('sino')}${av.length ? '<i class="ponto"></i>' : ''}`, 'btn-c vidro', ` aria-label="${t('Avisos')}"`)}
+      ${sinoAvisos(estado, 'btn-c vidro')}
     </div>
     <div class="ola"><span class="ola-oi">${t('¡Hola, explorador!')}</span><h1>${t('Explorá la Gran Florianópolis')}</h1>${linhaCidades()}<p>${esc(subLugar())}</p>${seloDado(estado)}${botaoInstalar()}</div>
   </div>
@@ -84,7 +83,7 @@ function computador(estado) {
   return `
   <div class="capa foto">
     <img src="${foto('centro', 1200)}" alt="" fetchpriority="high">
-    <div class="topo-dir">${botaoInstalar()}${seloDado(estado, 'vidro')}${link('/avisos', `${ic('sino')}${avisos(estado).length ? '<i class="ponto"></i>' : ''}`, 'btn redondo vidro', ` aria-label="${t('Avisos')}"`)}${link('/perfil', ic('pessoa'), 'btn redondo vidro', ` aria-label="${t('Perfil')}"`)}</div>
+    <div class="topo-dir">${botaoInstalar()}${seloDado(estado, 'vidro')}${sinoAvisos(estado, 'btn redondo vidro')}${link('/perfil', ic('pessoa'), 'btn redondo vidro', ` aria-label="${t('Perfil')}"`)}</div>
     <h1>${t('Explorá la Gran Florianópolis')}</h1>
     ${linhaCidades()}
     <p class="lead">${t('Playas, tránsito, clima, consejos e itinerarios, actualizados cada 12 minutos.')}</p>

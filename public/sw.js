@@ -34,7 +34,12 @@ self.addEventListener('install', (e) => {
     caches.open(ASSETS).then((c) => Promise.all(MOTOR.map((u) => c.add(u).catch(() => {})))),
   ]).then(() => { if (!self.registration.active) return self.skipWaiting(); }));
 });
-self.addEventListener('message', (e) => { if (e.data?.tipo === 'atualizar') self.skipWaiting(); });
+// recados do app: 'atualizar' (versão nova) e 'aberto' (o app confirmou que abriu a tela pedida pela notificação)
+const esperandoApp = new Map();
+self.addEventListener('message', (e) => {
+  if (e.data?.tipo === 'atualizar') self.skipWaiting();
+  if (e.data?.tipo === 'aberto') esperandoApp.get(e.data.id)?.();
+});
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => ![VERSAO, ASSETS, MAPA].includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -84,27 +89,50 @@ self.addEventListener('fetch', (e) => {
   }
 });
 
-// Avisos no celular (Web Push): o coletor manda { titulo, texto, url, tag, idioma }; tocar abre a tela certa.
+// Avisos no celular (Web Push): o coletor manda { titulo, texto, url, tag, ts, idioma, acoes: [{ action, title, url }] }
+// (api/_lib/push.mjs). Ícone do app + selo monocromático (badge-96: branco com transparência, a barra do Android
+// pinta). timestamp = hora do dado, não a da entrega.
+// renotify: mesma tag que já está na bandeja → só toca/vibra de novo se o texto mudou (informação nova); igual = troca calada.
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { texto: e.data?.text() }; }
-  e.waitUntil(self.registration.showNotification(d.titulo || 'SC Explorer', {
-    body: d.texto || '', tag: d.tag || 'sce', renotify: false, icon: '/icones/icone-192.png', badge: '/icones/badge-96.png',
-    data: { url: d.url || '/' }, lang: d.idioma === 'pt' ? 'pt-BR' : d.idioma === 'en' ? 'en' : 'es-AR', timestamp: Date.now(),
-  }));
+  const tag = d.tag || 'sce', body = d.texto || '';
+  const max = self.Notification?.maxActions ?? 2;
+  const acoes = (Array.isArray(d.acoes) ? d.acoes : []).filter((a) => a?.action && a.title && a.url).slice(0, Math.min(2, max));
+  e.waitUntil((async () => {
+    const antes = await self.registration.getNotifications({ tag }).catch(() => []);
+    return self.registration.showNotification(d.titulo || 'SC Explorer', {
+      body, tag, renotify: antes.some((n) => n.body !== body), icon: '/icones/icone-192.png', badge: '/icones/badge-96.png',
+      actions: acoes.map(({ action, title }) => ({ action, title })),
+      data: { url: d.url || '/', acoes }, lang: d.idioma === 'pt' ? 'pt-BR' : d.idioma === 'en' ? 'en' : 'es-AR',
+      timestamp: Number.isFinite(d.ts) ? d.ts : Date.now(),
+    });
+  })());
 });
+// Pede ao app aberto para trocar de tela sem recarregar (main.js responde 'aberto'); sem resposta em 1,5 s → false.
+function abrirNoApp(w, url) {
+  return new Promise((ok) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const fim = (v) => { esperandoApp.delete(id); ok(v); };
+    esperandoApp.set(id, () => fim(true));
+    setTimeout(() => fim(false), 1500);
+    try { w.postMessage({ tipo: 'abrir', url, id }); } catch { fim(false); }
+  });
+}
+// Toque: no corpo → url principal; num botão → a url do botão. Janela do app já aberta = foca e navega nela;
+// janela nova só se não houver nenhuma.
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const url = new URL(e.notification.data?.url || '/', self.location.origin).href;
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (ws) => {
-    const w = ws.find((x) => x.url.startsWith(self.location.origin));
-    if (w) {
-      await w.focus().catch(() => {});
-      // navigate() só funciona em janela controlada por este SW; sem isso, pede ao app para trocar de tela
-      if ('navigate' in w && w.url !== url) { try { await w.navigate(url); return; } catch { /* segue */ } }
-      w.postMessage({ tipo: 'abrir', url });
-      return;
-    }
-    return self.clients.openWindow(url);
-  }));
+  const d = e.notification.data || {};
+  const botao = e.action ? (d.acoes || []).find((a) => a.action === e.action) : null;
+  const url = new URL(botao?.url || d.url || '/', self.location.origin).href;
+  e.waitUntil((async () => {
+    const ws = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter((x) => x.url.startsWith(self.location.origin));
+    const w = ws.find((x) => x.focused) || ws.find((x) => x.visibilityState === 'visible') || ws[0];
+    if (!w) return self.clients.openWindow(url);
+    await w.focus().catch(() => {});
+    if (await abrirNoApp(w, url)) return;
+    // o app não respondeu (ainda carregando): navigate() troca a página (só em janela controlada por este SW)
+    if ('navigate' in w) await w.navigate(url).catch(() => {});
+  })());
 });

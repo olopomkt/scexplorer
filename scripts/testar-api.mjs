@@ -119,22 +119,23 @@ test('push: timeout de 5 s, 404 apaga, erro soma falhas, entregue zera e marca u
   const { enviados, res } = await enviarAvisos(E_PUSH, db, ESTADO_INMET, null, MEIO_DIA, { enviar });
   assert.ok(enviados['inmet:a1']);
   assert.ok(opcoes.every((o) => o.timeout === TIMEOUT_PUSH_MS));
-  assert.deepEqual(res, { novos: 1, entregas: 1, removidas: 1, falhas: 1 });
+  assert.deepEqual(res, { novos: 1, entregas: 1, removidas: 1, falhas: 1, adiados: 0, agrupadas: 0, teto: 0 });
   assert.ok(chamadas.some((c) => c.method === 'DELETE' && c.caminho === 'push_inscricoes?id=in.(2)'));
   assert.ok(chamadas.some((c) => c.method === 'PATCH' && c.caminho === 'push_inscricoes?id=in.(1)' && c.body.falhas === 0 && c.body.ultimo_envio));
   assert.ok(chamadas.some((c) => c.method === 'PATCH' && c.caminho === 'push_inscricoes?id=eq.3' && c.body.falhas === 4));
-  assert.equal(corpos['1'].titulo, 'Alerta oficial: Tormenta', 'evento do INMET traduzido (es)');
-  assert.equal(corpos['3'].titulo, 'Alerta oficial: Tempestade');
+  assert.equal(corpos['1'].titulo, '⚠️ Alerta naranja del INMET: Tormenta', 'evento do INMET traduzido (es), 1 emoji por ser grave');
+  assert.equal(corpos['3'].titulo, '⚠️ Alerta laranja do INMET: Tempestade');
 });
 
-test('push: textos — INMET em en, hora 12 h em en, "probabilidad" em es', () => {
+test('push: textos — INMET em en, hora 12 h em en, chuva em es (onde, até quando e o que fazer)', () => {
   const [a] = avisosDaRodada(ESTADO_INMET, MEIO_DIA);
-  assert.equal(a.titulo('en'), 'Official alert: Storm');
-  assert.equal(a.texto('en'), 'INMET · orange level, until 6:30 pm.');
-  assert.equal(a.texto('es'), 'INMET · nivel naranja, hasta las 18:30.');
+  assert.equal(a.titulo('en'), 'INMET orange alert: Storm');
+  assert.equal(a.texto('en'), 'In Greater Florianópolis, from 1:00 pm until 6:30 pm. Avoid streets that flood and save the beach for later.');
+  assert.equal(a.texto('es'), 'En la Gran Florianópolis, desde las 13:00 hasta las 18:30. Evitá calles que se inundan y dejá la playa para otro momento.');
   assert.equal(horaLocal('2026-12-07T12:05:00Z', 'en'), '9:05 am');
   const chuva = avisosDaRodada({ clima: { cond: 'sol', horas: [{ t: '2026-12-07T16:00:00Z', prob: 80, mm: 2 }] } }, MEIO_DIA)[0];
-  assert.match(chuva.texto('es'), /80% de probabilidad de lluvia cerca de las 13:00/);
+  assert.equal(chuva.titulo('es'), 'Lluvia cerca de las 13:00');
+  assert.match(chuva.texto('es'), /^80% de probabilidad en la Gran Florianópolis, hasta las 14:00 aprox\. /);
 });
 
 // ───────────── coletor ─────────────

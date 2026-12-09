@@ -4,6 +4,7 @@
 // próprio endpoint, que só o aparelho conhece).
 // Só endpoints dos serviços de push de verdade: o coletor faz POST nesses endereços, então host arbitrário = SSRF.
 import { resposta, supabase, origemOk, usuarioDoToken } from './_lib/base.mjs';
+import { cidadesValidas } from '../src/dados/avisos-regras.js';
 
 const TIPOS = ['chuva', 'uv', 'transito', 'mar'];
 export const MAX_POR_CONTA = 10;
@@ -38,7 +39,12 @@ async function tratar(req) {
     if (!u) return resposta(401, { erro: 'sessão' });
     const p256dh = String(s?.keys?.p256dh || ''), auth = String(s?.keys?.auth || '');
     if (!p256dh || !auth || p256dh.length > 200 || auth.length > 100) return resposta(400, { erro: 'chaves' });
+    // tipos + horário de silêncio (padrão ligado) + cidades do trânsito (sem a chave = todas), tudo no JSON `avisos`
+    // que já existe: funciona sem migration (api/_lib/push.mjs lê daqui)
     const avisos = Object.fromEntries(TIPOS.map((k) => [k, b?.avisos?.[k] !== false]));
+    avisos.silencio = b?.silencio !== false;
+    const cidades = cidadesValidas(b?.cidades);
+    if (cidades) avisos.cidades = cidades;
     const idioma = ['es', 'pt', 'en'].includes(b?.idioma) ? b.idioma : 'es';
     const linha = { endpoint, p256dh, auth, idioma, avisos, falhas: 0, user_id: u.id };
     const gravar = (corpo) => db('push_inscricoes?on_conflict=endpoint', { method: 'POST', body: corpo, prefer: 'resolution=merge-duplicates,return=minimal' });

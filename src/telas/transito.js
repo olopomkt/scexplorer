@@ -32,7 +32,9 @@ function linhaRota(r, sentido) {
 
 export const transito = {
   render(ctx) {
-    const modo = ctx.ui.modo || 'mapa';
+    // ?modo=incidentes vem do botão da notificação de trânsito (src/dados/avisos-regras.js rotaTransito)
+    const modoUrl = ctx.query.get('modo');
+    const modo = ctx.ui.modo || (['mapa', 'vias', 'incidentes', 'tempos'].includes(modoUrl) ? modoUrl : 'mapa');
     const cid = ctx.ui.cid || ctx.query.get('cidade') || 'todas';
     const e = ctx.estado;
     const lista = filtrarVias(vias(e), cid);

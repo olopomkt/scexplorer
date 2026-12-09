@@ -579,6 +579,8 @@ export async function coletar(E, { log = console.log, anterior: anteriorLocal = 
   // 22 min no pico, 34 fora dele e 175 de madrugada; o coletor roda a cada 12 min).
   const gravacao = { estado: false, leituras: 0, leu };
   estado.push_enviados = anterior?.push_enviados || {};
+  estado.push_adiados = anterior?.push_adiados || {}; // segurados pelo silêncio das 22h às 7h (api/_lib/push.mjs)
+  estado.push_dia = anterior?.push_dia || null; // rodadas do dia com aviso entregue (teto sem a migration 008)
   const gravarEstado = () => db('estado', { method: 'POST', body: { id: 1, dados: estado, atualizado_em: estado.atualizado }, prefer: 'resolution=merge-duplicates,return=minimal' });
   if (db) {
     // relatos "¿Cómo está ahí?" das últimas 3 h, resumidos por praia (o app lê junto com o estado)
@@ -594,12 +596,13 @@ export async function coletar(E, { log = console.log, anterior: anteriorLocal = 
         .map((t) => ({ trecho: t.id, lido_em: estado.atualizado, vel_kmh: t.vel, vel_livre_kmh: t.vel_livre, tempo_s: t.tempo_s, tempo_livre_s: t.tempo_livre_s, atraso_s: t.tempo_s - t.tempo_livre_s, confianca: t.confianca, fechado: t.fechado }));
       if (novas.length) { await db('leituras_transito', { method: 'POST', body: novas, prefer: 'return=minimal' }); gravacao.leituras = novas.length; }
     } catch (e) { gravacao.erro = String(e.message || e); }
-    // avisos no celular (regras + sem repetição + nada de madrugada), DEPOIS do estado gravado
+    // avisos no celular (regras + sem repetição + silêncio das 22h às 7h + teto diário), DEPOIS do estado gravado
     try {
-      const antes = JSON.stringify(estado.push_enviados);
-      const { enviados, res } = await enviarAvisos(E, db, estado, anterior);
-      estado.push_enviados = enviados; gravacao.push = res;
-      if (gravacao.estado && JSON.stringify(enviados) !== antes) await gravarEstado(); // guarda as chaves enviadas (sem repetição)
+      const marca = () => JSON.stringify([estado.push_enviados, estado.push_adiados, estado.push_dia]);
+      const antes = marca();
+      const { enviados, adiados, dia, res } = await enviarAvisos(E, db, estado, anterior);
+      estado.push_enviados = enviados; estado.push_adiados = adiados; estado.push_dia = dia; gravacao.push = res;
+      if (gravacao.estado && marca() !== antes) await gravarEstado(); // guarda as chaves enviadas/adiadas (sem repetição)
     } catch (e) { gravacao.push = { erro: String(e.message || e).slice(0, 160) }; }
     try {
       await db('coletas', { method: 'POST', body: { ok: !Object.keys(estado.falhas).length, duracao_ms: ms, erro: Object.keys(estado.falhas).length ? JSON.stringify(estado.falhas).slice(0, 500) : null, detalhes: gravacao }, prefer: 'return=minimal' });
