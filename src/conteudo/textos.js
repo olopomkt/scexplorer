@@ -60,7 +60,7 @@ export const D = {
   'Despejado': ['Céu limpo', 'Clear'], 'Parcialmente nublado': ['Parcialmente nublado', 'Partly cloudy'], 'Nublado': ['Nublado', 'Cloudy'], 'Neblina': ['Neblina', 'Mist'],
   'Lluvia débil': ['Chuva fraca', 'Light rain'], 'Lluvia': ['Chuva', 'Rain'], 'Tormenta': ['Tempestade', 'Storm'],
   'Extremo': ['Extremo', 'Extreme'], 'Muy alto': ['Muito alto', 'Very high'], 'Alto': ['Alto', 'High'], 'Moderado': ['Moderado', 'Moderate'], 'Bajo': ['Baixo', 'Low'],
-  'Hoy': ['Hoje', 'Today'], 'hoy': ['hoje', 'today'], 'Mañana': ['Amanhã', 'Tomorrow'], 'Hora por hora': ['Hora a hora', 'Hour by hour'],
+  'Hoy': ['Hoje', 'Today'], 'hoy': ['hoje', 'today'], 'Mañana': ['Amanhã', 'Tomorrow'], 'Mañana|período': ['Manhã', 'Morning'], 'Hora por hora': ['Hora a hora', 'Hour by hour'],
   'Marea de hoy': ['Maré de hoje', 'Today’s tide'], 'Marea de mañana': ['Maré de amanhã', 'Tomorrow’s tide'], 'altura en metros': ['altura em metros', 'height in meters'],
   'Pleamar': ['Maré alta', 'High tide'], 'Bajamar': ['Maré baixa', 'Low tide'], 'Sin tabla de mareas por ahora.': ['Sem tábua de marés por enquanto.', 'No tide table for now.'],
   'Sol': ['Sol', 'Sun'], 'Luna': ['Lua', 'Moon'], 'Agua': ['Água', 'Water'], 'Olas': ['Ondas', 'Waves'], 'Olas por región': ['Ondas por região', 'Waves by region'],

@@ -6,9 +6,12 @@ import { prefs } from './prefs.js';
 const faltando = new Set();
 export const LANG = { es: 'es-AR', pt: 'pt-BR', en: 'en' };
 
+// Mesma palavra em espanhol com dois sentidos: a chave leva o contexto depois de '|', que some no espanhol.
+// t('Mañana') = amanhã (o dia seguinte) · t('Mañana|período') = manhã (a parte do dia).
 export function t(es, vars) {
   const l = prefs.idioma;
-  let s = es;
+  const ctx = es.indexOf('|');
+  let s = ctx < 0 ? es : es.slice(0, ctx);
   if (l !== 'es') {
     const par = D[es];
     if (par) s = par[l === 'pt' ? 0 : 1];

@@ -12,7 +12,7 @@ import { optsPerfil, estiloSugerido } from '../motor/perfil.js';
 import { CENTRO_ZONA, distRota, vePorDoSol, estiaAs } from '../motor/geo.js';
 
 // rótulos por função (e não em mapa) para o conferidor de traduções enxergar cada texto traduzido
-const momento = (m) => ({ manha: t('Mañana'), almoco: t('Almuerzo'), tarde: t('Tarde'), fimtarde: t('Fin de tarde'), por: t('Atardecer'), porjanta: t('Atardecer y cena'), noite: t('Noche') }[m] || '');
+const momento = (m) => ({ manha: t('Mañana|período'), almoco: t('Almuerzo'), tarde: t('Tarde'), fimtarde: t('Fin de tarde'), por: t('Atardecer'), porjanta: t('Atardecer y cena'), noite: t('Noche') }[m] || '');
 const alerta = (a) => ({
   ponte: t('Cruzás el puente en hora pico: salí antes o esperá a que afloje.'),
   vento: t('Viento de frente en esta playa: puede haber mar picado y arena volando.'),

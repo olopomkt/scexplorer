@@ -25,4 +25,7 @@ export const DG = {
   // nomes de via mostrados por tn()
   'Contorno Viário (BR-101)': ['Contorno Viário (BR-101)', 'Contorno Viário bypass (BR-101)'],
   'BR-101 (por São José)': ['BR-101 (por São José)', 'BR-101 (via São José)'],
+  // corredores de GCR no coletor (api/_lib/coletor.mjs: gcr-palmas e gcr-ganchos), via/para mostrados por tn()
+  'Palmas y Armação': ['Palmas e Armação', 'Palmas and Armação'],
+  'Camino de la costa': ['Estrada da costa', 'Coastal road'],
 };
