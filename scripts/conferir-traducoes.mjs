@@ -38,7 +38,9 @@ const EXTRAS = ['Despejado', 'Parcialmente nublado', 'Nublado', 'Neblina', 'Lluv
   'Itinerarios', 'Día de lluvia', 'Consejos', 'Avisos', 'Explorar', 'Perfil', 'Panel principal', 'Playas', 'Mapa', 'Oscuro', 'Claro', 'Automático',
   'Bomberos y guardavidas', 'Ambulancia (SAMU)', 'Policía Militar', 'Defensa Civil', 'Flujo libre', 'Flujo moderado', 'Flujo lento',
   'Lluvia y tormentas', 'UV alto y calor', 'Tránsito en los tramos', 'Mar agitado y viento', 'cerrado', 'lento',
-  'Situación actual', 'Última lectura', 'Atrás', 'Siguiente', 'Empezar', 'Puentes', 'Vía Expresa (BR-282)'];
+  'Situación actual', 'Última lectura', 'Atrás', 'Siguiente', 'Empezar', 'Puentes', 'Vía Expresa (BR-282)',
+  // GCR 12/2026: ambiente (ROT_VIBE em telas/comum.js) e estrutura da praia (ESTRUTURA em telas/praias.js)
+  'Ambiente tranquilo', 'Ambiente animado', 'Con estructura: kioscos o restaurantes.', 'Poca estructura turística.', 'Sin estructura turística.'];
 EXTRAS.forEach((x) => usados.add(x));
 const MESMO = new Set(['UV', 'Mar']); // iguais nos três idiomas
 const falta = [...usados].filter((k) => !D[k] && !MESMO.has(k)).sort();

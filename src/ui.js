@@ -43,4 +43,4 @@ export const seg = (nome, opcoes, atual) => `<div class="seg" role="tablist" sty
 export const chips = (nome, opcoes, atual) => `<div class="chips">${opcoes.map(([v, r]) => `<button type="button" data-chip="${nome}" data-v="${v}" aria-pressed="${v === atual}" class="${v === atual ? 'on' : ''}">${r}</button>`).join('')}</div>`;
 
 // Link "Cómo llegar" (Google Maps pela busca do nome, sem coordenada inventada).
-export const comoChegar = (nome) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${nome}, Florianópolis, SC`)}`;
+export const comoChegar = (nome, cidade = 'Florianópolis') => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${nome}, ${cidade}, SC`)}`;

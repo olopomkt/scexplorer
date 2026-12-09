@@ -67,3 +67,15 @@ export function previsaoDias(estado) {
 
 export const vazio = (texto) => `<p class="vazio">${texto}</p>`;
 export { hh };
+
+// Selos discretos do cartão (12/2026, pedido do dono para GCR): "Playa secreta" (praia com segredo:true) e o
+// ambiente do lugar (vibe: 'tranquila' | 'agitada', vindo da pesquisa cruzada). Sem vibe na fonte, sem etiqueta.
+export const ROT_VIBE = { tranquila: 'Ambiente tranquilo', agitada: 'Ambiente animado' };
+// praia: true quando a lista é só de praias (a tela Praias não traz tipo/cat, que o catálogo acrescenta)
+export function selosLugar(x, { praia = false } = {}) {
+  const s = [
+    x.segredo && (praia || x.tipo === 'praia' || x.cat === 'praia') ? `<span class="tag mid">${ic('alvo')}${t('Playa secreta')}</span>` : '',
+    ROT_VIBE[x.vibe] ? `<span class="tag neu">${t(ROT_VIBE[x.vibe])}</span>` : '',
+  ].filter(Boolean);
+  return s.length ? `<span class="ml-selos">${s.join('')}</span>` : '';
+}

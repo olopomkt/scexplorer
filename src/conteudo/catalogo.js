@@ -4,6 +4,7 @@ import { PRAIAS, LUGARES, REGIOES } from './lugares.js';
 import { COMER } from './comer.js';
 import { ESCONDIDOS, FAMILIA, BATE_VOLTA } from './passeios.js';
 import { NOVOS } from './lugares-2026-12.js';
+import { PRAIAS_GCR, TRILHAS_GCR, LUGARES_GCR } from './gcr-2026-12.js';
 import { cidadeDe } from '../motor/geo.js';
 
 // Zonas do Explorar e dos roteiros: as regiões das praias + o continente (São José, Biguaçu e o Estreito/Coqueiros).
@@ -50,6 +51,7 @@ export const CATS_COMER = ['ostras', 'frutos-do-mar', 'carnes', 'pizza-massa', '
 const SUBSTITUIDOS = new Set(['ostrasribeirao', 'ostrassantoantonio']);
 
 const norm = (x, extra) => ({ conferido: true, perfis: [], ...x, ...extra });
+const GCR_VIRARAM_PRAIA = new Set(PRAIAS_GCR.map((p) => p.id));
 export const CATALOGO = [
   ...PRAIAS.map((p) => norm(p, { tipo: 'praia', cat: 'praia', grupos: ['praia', ...(p.segredo ? ['secreto'] : []), ...(p.criancas ? ['familia'] : [])] })),
   ...LUGARES.filter((l) => !SUBSTITUIDOS.has(l.id)).map((l) => norm(l, {
@@ -60,7 +62,11 @@ export const CATALOGO = [
   ...FAMILIA.map((x) => norm(x, { cat: x.tipo, grupos: ['familia', 'passeio'] })),
   ...BATE_VOLTA.map((x) => norm(x, { cat: x.tipo, grupos: ['escapada'] })),
   // pesquisa de 12/2026 (docs/PESQUISA-LUGARES-2026-12.md): cidades fracas e dia de chuva
-  ...NOVOS.map((x) => norm(x, { grupos: x.grupos || [x.tipo === 'gastronomia' ? 'comer' : 'passeio', ...(CATS_NOITE.includes(x.cat) || x.noite ? ['noite'] : []), ...(x.criancas ? ['familia'] : [])] })),
+  // (as 4 praias de GCR que estavam aqui viraram praias de verdade em gcr-2026-12.js: saem desta lista)
+  ...NOVOS.filter((x) => !GCR_VIRARAM_PRAIA.has(x.id)).map((x) => norm(x, { grupos: x.grupos || [x.tipo === 'gastronomia' ? 'comer' : 'passeio', ...(CATS_NOITE.includes(x.cat) || x.noite ? ['noite'] : []), ...(x.criancas ? ['familia'] : [])] })),
+  // Gov. Celso Ramos 12/2026 (gcr-2026-12.js): trilhas como os escondidos; comer, noite e barco com grupos explícitos
+  ...TRILHAS_GCR.map((x) => norm(x, { cat: x.tipo, grupos: ['secreto', ...(x.criancas ? ['familia'] : [])] })),
+  ...LUGARES_GCR.map((x) => norm(x, { grupos: [...x.grupos, ...(x.criancas && x.grupos.includes('comer') ? ['familia'] : [])] })),
 ];
 // ids únicos (o primeiro vence) e grupos sem repetição
 {

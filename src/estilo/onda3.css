@@ -91,3 +91,36 @@
 .ll-ojo li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start; }
 .ll-ojo .ic { width: 16px; height: 16px; color: var(--a-pri); margin-top: 1px; }
 @media (max-width: 599px) { .ll-tit { text-align: center; } }
+
+/* Selos do cartão (12/2026, GCR): "Playa secreta" e o ambiente do lugar. Discretos, quebram linha se precisar. */
+.ml-selos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ml-selos .tag { font-size: 11px; padding: 3px 7px; }
+.ml-selos .tag .ic { width: 12px; height: 12px; }
+.tag.neu { color: var(--a-texto-2); background: color-mix(in srgb, var(--a-texto-3) 16%, transparent); }
+
+/* Trânsito › Gob. Celso Ramos › Vías alternativas (12/2026) */
+.alt-gcr .alt-comp .alt-r { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--a-texto-2); }
+.alt-gcr .alt-comp .alt-r strong { color: var(--a-forte); }
+.alt-gcr .alt-comp .tag { margin-top: 8px; white-space: normal; }
+.alt-l { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; padding: 12px 4px; }
+.alt-l + .alt-l, .alt-comp + .alt-l { border-top: 1px solid var(--a-divisor, rgba(255,255,255,.1)); }
+.alt-l .q { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, var(--a-sec) 14%, transparent); color: var(--a-sec); }
+.alt-l .q .ic { width: 18px; height: 18px; }
+.alt-l b { display: block; font: 700 14px/1.25 var(--f-titulo); color: var(--a-forte); }
+.alt-l small { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--a-texto-2); }
+.alt-l .alt-f { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; }
+.alt-l .alt-f a { display: inline-flex; align-items: center; gap: 3px; color: var(--a-sec); min-height: 24px; }
+.alt-l .alt-f .ic { width: 12px; height: 12px; }
+
+/* Explorar › Gob. Celso Ramos › "Palmas de noche y en verano" (recolhível) */
+.ex-palmas { margin: 10px 0 4px; padding: 0 14px; border-radius: 16px; }
+.ex-palmas summary { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; list-style: none; }
+.ex-palmas summary::-webkit-details-marker { display: none; }
+.ex-palmas summary b { flex: 1; font: 700 14px/1.25 var(--f-titulo); color: var(--a-forte); }
+.ex-palmas summary .ic { width: 18px; height: 18px; color: var(--a-sec); flex: none; }
+.ex-palmas summary .seta { transform: rotate(90deg); transition: transform .2s; color: var(--a-texto-3); }
+.ex-palmas[open] summary .seta { transform: rotate(-90deg); }
+.ex-palmas p { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: var(--a-texto-2); }
+.ex-palmas .alt-f { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-bottom: 12px; font-size: 12px; }
+.ex-palmas .alt-f a { display: inline-flex; align-items: center; gap: 3px; color: var(--a-sec); min-height: 24px; }
+.ex-palmas .alt-f .ic { width: 12px; height: 12px; }

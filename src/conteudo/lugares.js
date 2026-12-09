@@ -16,6 +16,7 @@ export const REGIOES = {
 };
 
 import { PRAIAS_NOVAS } from './praias-novas.js';
+import { PRAIAS_GCR, PERFIL_GCR } from './gcr-2026-12.js';
 
 // Praias da base de 23/11 (a orientação `face` de todas vem de praias-face.js, gerado pelo scripts/praias-geo.mjs).
 const PRAIAS_BASE = [
@@ -58,7 +59,9 @@ const PRAIAS_BASE = [
 ];
 
 // 05/12/2026: + 39 praias da pesquisa (Palhoça, Gov. Celso Ramos e as que faltavam na Ilha), conferido:false até o dono revisar.
-export const PRAIAS = [...PRAIAS_BASE.map((p) => ({ conferido: true, ...p })), ...PRAIAS_NOVAS];
+// 09/12/2026: + Gov. Celso Ramos (gcr-2026-12.js): perfil cruzado (ambiente, estrutura, localidade, fontes) das 12 que
+// já estavam e 22 praias novas, várias "secretas". conferido:false até o dono revisar (docs/GCR-PRAIAS-TRANSITO-2026-12.md).
+export const PRAIAS = [...PRAIAS_BASE.map((p) => ({ conferido: true, ...p })), ...PRAIAS_NOVAS.map((p) => (PERFIL_GCR[p.id] ? { ...p, ...PERFIL_GCR[p.id] } : p)), ...PRAIAS_GCR];
 
 // Outros lugares (passeio, mirante, cultura, gastronomia, compras). chuva = funciona com chuva.
 export const LUGARES = [

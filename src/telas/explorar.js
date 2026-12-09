@@ -5,13 +5,18 @@ import { prefs } from '../prefs.js';
 import { ic, img, link, esc, cab, chips, lot } from '../ui.js';
 import { distKm } from '../conteudo/lugares.js';
 import { CATALOGO, CAT, CATS_COMER, CATS_NOITE, ZONAS, CIDADES, lugar } from '../conteudo/catalogo.js';
+import { NOITE_PALMAS } from '../conteudo/gcr-2026-12.js';
+
+// Explorar › Gob. Celso Ramos (comer/noite/todo): como é a noite e o verão em Palmas, só com o que as fontes dizem
+const blocoPalmas = () => (NOITE_PALMAS ? `<details class="vidro ex-palmas"><summary>${ic('lua')}<b>${t('Palmas de noche y en verano')}</b>${ic('seta', 'seta')}</summary>
+  <p>${esc(tx(NOITE_PALMAS))}</p><span class="alt-f">${NOITE_PALMAS.fontes.map((f, i) => `<a href="${esc(f)}" target="_blank" rel="noopener">${t('Fuente')} ${i + 1} ${ic('externo')}</a>`).join(' ')}</span></details>` : '');
 import { vePorDoSol } from '../motor/geo.js';
 
 // Filtro em lista suspensa (o mesmo desenho dos filtros de Itinerarios), com rótulo visível.
 const filtroSel = (nome, rotulo, opcoes, atual) => `<label class="r-filtro"><span>${rotulo}</span><span class="r-sel">
   <select data-filtro="${nome}">${opcoes.map(([v, r]) => `<option value="${esc(v)}"${v === atual ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>${ic('seta')}</span></label>`;
 import { lotacaoAgora } from '../motor/lotacao.js';
-import { vazio } from './comum.js';
+import { vazio, selosLugar } from './comum.js';
 import { informarPosicao } from '../dados/cidade.js';
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -63,7 +68,7 @@ export const explorar = {
       if (x.tipo === 'praia') { const p = lotP[x.id]; return p?.valor ? lot(p.nivel, true) : ''; }
       if (chuva && x.chuva) return `<span class="tag inf">${t('Bajo techo')}</span>`;
       if (x.oeste && ctx.estado?.clima?.astro?.por) return `<span class="tag inf">${ic('sol')}${hora(ctx.estado.clima.astro.por)}</span>`;
-      if (x.segredo) return `<span class="tag mid">${t('Secreto')}</span>`;
+      if (x.segredo && x.cat !== 'praia') return `<span class="tag mid">${t('Secreto')}</span>`; // praia secreta leva o selo no texto
       if (x.top) return `<span class="tag ok">${t('Top')}</span>`;
       return x.preco ? `<span class="tag">${preco(x.preco)}</span>` : '';
     };
@@ -73,7 +78,7 @@ export const explorar = {
       const sub2 = [tx(CAT[x.cat]), cid === 'todas' && x.cidade && x.cidade !== 'Florianópolis' && !String(onde).includes(x.cidade) ? `${onde}, ${x.cidade}` : onde, x.d != null ? `${num(x.d)} km` : x.km ? `${x.km} km` : ''].filter(Boolean).join(' · ');
       const pq = tx(x.txt) ? `<small class="ml-pq">${esc(tx(x.txt))}</small>` : '';
       const ojo = x.cuidado ? `<small class="ml-ojo">${ic('alerta')}${esc(tx(x.cuidado))}</small>` : '';
-      return link(x.tipo === 'praia' ? `/playa/${x.id}` : `/lugar/${x.id}`, `${icone(x)}<div><b>${esc(x.nome)}</b><small>${esc(sub2)}</small>${pq}${ojo}</div>${etiqueta(x)}${ic('seta', 'seta')}`, 'mlin vidro');
+      return link(x.tipo === 'praia' ? `/playa/${x.id}` : `/lugar/${x.id}`, `${icone(x)}<div><b>${esc(x.nome)}</b><small>${esc(sub2)}</small>${selosLugar(x)}${pq}${ojo}</div>${etiqueta(x)}${ic('seta', 'seta')}`, 'mlin vidro');
     };
     return `${cab(t('Explorar'), { voltar: false })}
       <label class="busca-m vidro">${ic('busca')}<input type="search" data-busca value="${esc(busca)}" placeholder="${t('Playas, restaurantes, bares, senderos…')}" aria-label="${t('Buscar')}"></label>
@@ -85,6 +90,7 @@ export const explorar = {
         ${pos ? '' : filtroSel('ordem', t('Ordenar'), [['rec', t('Recomendados')], ['agora', t('Para ahora')], ['az', t('A–Z')]], ordem)}
       </div>
       <div class="filtros">${chips('filtro', [['nada', t('Sin filtro')], ['chicos', t('Para chicos')], ['lluvia', t('Bajo techo')], ['top', t('Los más elegidos')]], filtro)}<button type="button" class="btn-sec" data-perto>${ic('alvo')}${pos ? t('Ordenado por distancia') : t('Cerca de mí')}</button></div>
+      ${cid === 'Gov. Celso Ramos' && ['todo', 'comer', 'noite'].includes(grupo) ? blocoPalmas() : ''}
       <p class="nota-m">${ic('info')}${t('{n} lugares', { n: l.length })}${grupo === 'escapada' ? ` · ${t('Distancias y tiempos aproximados desde Florianópolis.')}` : ''}</p>
       <div class="mlista">${l.length ? l.map(linha).join('') : vazio(grupo === 'favs' ? t('Todavía no tenés favoritos. Tocá el corazón en una playa o lugar.') : t('Nada encontrado. Probá con otra palabra.'))}</div>
       <p class="rodape-m">${t('Lugares con fuente pública. Lo marcado como nuevo todavía no fue revisado en el lugar: confirmá horarios antes de ir.')}</p>`;

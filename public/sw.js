@@ -9,7 +9,7 @@
 // o SW novo. Ele ESPERA (não assume no meio do uso); o app mostra "Hay una versión nueva" e, no toque, manda
 // { tipo: 'atualizar' } → skipWaiting → o app recarrega. Na 1ª instalação ele assume direto.
 const BUILD = '__BUILD__';
-const VERSAO = 'sce-v4'; // imagens, ícones, geo e a página inicial (sobrevivem aos deploys)
+const VERSAO = 'sce-v5'; // v5 (09/12): praias.json com as praias de GCR · imagens, ícones, geo e a página inicial (sobrevivem aos deploys)
 const ASSETS = `sce-assets-${BUILD}`; // JS e CSS com hash: um cache por build, o velho é apagado ao ativar
 const MAPA = 'sce-mapa-v1';
 const TETO_MAPA = 600; // ~15 MB: a Ilha inteira até o zoom de bairro

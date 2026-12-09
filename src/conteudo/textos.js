@@ -5,6 +5,7 @@ import { DO } from './textos-onda2.js';
 import { D3 } from './textos-onda3.js';
 import { DA } from './textos-avisos.js';
 import { DL } from './textos-lugares.js';
+import { DG } from './textos-gcr.js';
 
 export const D = {
   ...DC, // conta, central de ayuda, instalação e avisos (as chaves abaixo valem mais, se repetirem)
@@ -12,6 +13,7 @@ export const D = {
   ...D3, // cidade atual, previsão de 5 dias, telas unificadas e avisos de preço (Onda 3)
   ...DA, // avisos: painel do sino, tela Avisos e ajustes do celular (textos-avisos.js)
   ...DL, // pesquisa de lugares 12/2026: Explorar, alertas dos roteiros e Día de lluvia (textos-lugares.js)
+  ...DG, // Gov. Celso Ramos 12/2026: praias secretas, ambiente do lugar e vias alternativas (textos-gcr.js)
   // navegação e telas
   'Inicio': ['Início', 'Home'], 'Bienvenida': ['Boas-vindas', 'Welcome'], 'Panel principal': ['Painel principal', 'Dashboard'],
   'Playas': ['Praias', 'Beaches'], 'Playa': ['Praia', 'Beach'], 'Mapa': ['Mapa', 'Map'], 'Explorar': ['Explorar', 'Explore'],

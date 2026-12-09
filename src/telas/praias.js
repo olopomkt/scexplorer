@@ -5,12 +5,14 @@ import { ic, img, link, esc, lot, cab, seg, chips, comoChegar, foto, nivelUV } f
 import { PRAIAS, REGIOES, praia as acharPraia } from '../conteudo/lugares.js';
 import { lotacaoAgora, curvaDoDia, nivel } from '../motor/lotacao.js';
 import { mapaVivo, legendaOcup } from '../mapa.js';
-import { seloDado, vazio } from './comum.js';
+import { seloDado, vazio, selosLugar, ROT_VIBE } from './comum.js';
 import { partesSP } from '../i18n.js';
 import { zonaDe, ventoNa, relacaoVento, planoB } from '../motor/decisor.js';
 import { blocoOnibus } from './colectivo.js';
 
 const VENTO_REL = { abrigada: ['ok', 'Protegida del viento'], frente: ['mid', 'Viento de frente'], lado: ['inf', 'Viento de costado'] };
+// "Cómo llegar" busca o nome na cidade certa (antes ia tudo com ", Florianópolis": Praia Grande de GCR caía errado)
+const CIDADE_REG = { gcr: 'Governador Celso Ramos', palhoca: 'Palhoça' };
 const ACESSO = { trilha: 'Se llega por sendero', barco: 'Se llega en barco', rio: 'Hay que cruzar el río' };
 
 // Plano B + horários + cuidados e origem do dado, no detalhe da praia.
@@ -68,10 +70,14 @@ function ligarRelato(raiz) {
   });
 }
 
+// estrutura vem da pesquisa cruzada (fonte no doc de conferência); sem fonte, o campo não existe e a linha não aparece
+const ESTRUTURA = { sim: 'Con estructura: kioscos o restaurantes.', pouca: 'Poca estructura turística.', nao: 'Sin estructura turística.' };
 function blocoInfo(p) {
   const itens = [
+    p.segredo ? [ic('alvo'), `<b>${t('Playa secreta')}</b> · ${t('Poco conocida: llevá agua y bajá tu basura.')}`] : null,
     p.acesso && ACESSO[p.acesso] ? [ic('montanha'), t(ACESSO[p.acesso])] : null,
-    p.segredo ? [ic('alvo'), t('Poco conocida: llevá agua y bajá tu basura.')] : null,
+    ROT_VIBE[p.vibe] ? [ic('gente'), t(ROT_VIBE[p.vibe])] : null,
+    ESTRUTURA[p.estrutura] ? [ic('loja'), t(ESTRUTURA[p.estrutura])] : null,
     p.cuidado ? [ic('alerta'), esc(tx(p.cuidado))] : null,
   ].filter(Boolean);
   const origem = p.conferido === false ? `<p class="det-pico">${t('Información nueva, todavía no revisada en el lugar.')}${p.fonte ? ` <a href="${esc(p.fonte)}" target="_blank" rel="noopener">${t('Fuente')} ${ic('externo')}</a>` : ''}</p>` : '';
@@ -79,7 +85,8 @@ function blocoInfo(p) {
   return `<div class="det-card vidro">${itens.length ? `<ul class="dec-mot">${itens.map(([i, x]) => `<li class="info">${i}${x}</li>`).join('')}</ul>` : ''}${origem}</div>`;
 }
 
-const OPC_REG = () => [['todas', t('Todas')], ...Object.entries(REGIOES).map(([k, v]) => [k, tx(v)]), ['favs', t('Favoritas')]];
+// "Secretas" (12/2026): praias com segredo:true (só trilha ou barco, ou pouco conhecidas), de todas as regiões
+const OPC_REG = () => [['todas', t('Todas')], ['secretas', t('Secretas')], ...Object.entries(REGIOES).map(([k, v]) => [k, tx(v)]), ['favs', t('Favoritas')]];
 
 function marPraia(estado, p) {
   if (p.mar === 'baia') return t('bahía · agua calma');
@@ -96,20 +103,25 @@ function lista(ctx) {
   const modo = ctx.ui.modo || 'lista';
   let ps = lotacaoAgora(ctx.estado);
   if (reg === 'favs') ps = ps.filter((p) => prefs.favs.includes(p.id));
+  else if (reg === 'secretas') ps = ps.filter((p) => p.segredo);
   else if (reg !== 'todas') ps = ps.filter((p) => p.regiao === reg);
+  const soLista = reg === 'favs' || reg === 'secretas'; // no mapa, só os pinos da lista
   ps.sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome));
   const noite = partesSP().h >= 20 || partesSP().h < 7;
+  const notaSec = reg === 'secretas' ? `<p class="nota-m">${ic('alvo')}${t('Playas secretas: se llega por sendero o en barco, o casi nadie las conoce. Llevá agua y bajá tu basura.')}</p>` : '';
   const corpo = modo === 'mapa'
-    ? `<div class="mapa-m alto">${mapaVivo({ modo: 'praias', vista: REGIOES[reg] ? reg : 'ilha', praias: reg === 'favs' ? ps.map((p) => p.id) : null, interativo: true, extra: `${legendaOcup()}<span class="pilula est canto">${t('Estimación')}</span>` })}</div>`
+    ? `<div class="mapa-m alto">${mapaVivo({ modo: 'praias', vista: REGIOES[reg] ? reg : 'ilha', praias: soLista ? ps.map((p) => p.id) : null, interativo: true, extra: `${legendaOcup()}<span class="pilula est canto">${t('Estimación')}</span>` })}</div>`
     : `<div class="mlista">${ps.length ? ps.map((p) => {
-      const extra = [tx(REGIOES[p.regiao]), aguaIMA(ctx.estado, p) || marPraia(ctx.estado, p)].filter(Boolean).join(' · ');
-      return link(`/playa/${p.id}`, `<span class="mini foto">${img(p.foto)}</span><div><b>${esc(p.nome)}</b><small>${esc(extra)}</small></div>${noite ? `<span class="lotv lot">${ic('lua')}</span>` : `<span class="lotv lot ${p.nivel}">${ic('gente')}${t({ baixa: 'Baja', media: 'Media', alta: 'Alta' }[p.nivel])}</span>`}${ic('seta', 'seta')}`, 'mlin vidro');
+      // localidade (quando difere do nome) e a região só fora do filtro da própria região
+      const loc = p.bairro && p.bairro !== p.nome ? p.bairro : '';
+      const extra = [loc, !loc || reg !== p.regiao ? tx(REGIOES[p.regiao]) : '', aguaIMA(ctx.estado, p) || marPraia(ctx.estado, p)].filter(Boolean).join(' · ');
+      return link(`/playa/${p.id}`, `<span class="mini foto">${img(p.foto)}</span><div><b>${esc(p.nome)}</b><small>${esc(extra)}</small>${selosLugar(p, { praia: true })}</div>${noite ? `<span class="lotv lot">${ic('lua')}</span>` : `<span class="lotv lot ${p.nivel}">${ic('gente')}${t({ baixa: 'Baja', media: 'Media', alta: 'Alta' }[p.nivel])}</span>`}${ic('seta', 'seta')}`, 'mlin vidro');
     }).join('') : vazio(reg === 'favs' ? t('Todavía no tenés playas favoritas. Tocá el corazón en una playa.') : t('Ninguna playa en esta zona.'))}</div>`;
   return `${cab(t('Playas y ocupación'))}
     ${seg('modo', [['lista', t('Lista')], ['mapa', t('Mapa')]], modo)}
     ${chips('regiao', OPC_REG(), reg)}
     ${noite ? `<p class="nota-m">${ic('lua')}${t('De noche las playas están vacías. La estimación vuelve a las 7h.')}</p>` : `<p class="nota-m">${ic('info')}${t('Ocupación estimada por hora, día, clima y tránsito. No es una medición.')}</p>`}
-    ${corpo}${seloDado(ctx.estado, 'baixo')}`;
+    ${notaSec}${corpo}${seloDado(ctx.estado, 'baixo')}`;
 }
 
 function detalhe(ctx) {
@@ -153,7 +165,7 @@ function detalhe(ctx) {
     <div class="det-mapa">${mapaVivo({ modo: 'praia', vista: `praia:${p.id}`, interativo: true, cooperativo: true })}</div>
     <div class="det-ima vidro">${ic('gota')}<span><b>${ima === 'propria' ? t('Apta para baño') : ima === 'impropria' ? t('No apta para baño') : t('Calidad del agua')}</b><small>${ima ? t('IMA · último informe') : t('Consultá el informe del IMA antes de bañarte.')}</small></span>${ima ? `<span class="tag ${ima === 'propria' ? 'ok' : 'bad'}">${t(ima === 'propria' ? 'Apta' : 'No apta')}</span>` : `<a class="tag inf" href="https://balneabilidade.ima.sc.gov.br/" target="_blank" rel="noopener">IMA ${ic('externo')}</a>`}</div>
     ${c.astro?.por ? `<div class="det-ima vidro">${ic('nascer')}<span><b>${t('Sol')}: ${hora(c.astro.nascer)} · ${hora(c.astro.por)}</b><small>${t('UV {n} · {nivel}', { n: c.uv_max_hoje ?? '–', nivel: t(nivelUV(c.uv_max_hoje ?? 0)) })}</small></span></div>` : ''}
-    <a class="btn-pri" href="${comoChegar(p.nome)}" target="_blank" rel="noopener">${ic('navegar')}${t('Cómo llegar')}</a>
+    <a class="btn-pri" href="${comoChegar(p.nome, CIDADE_REG[p.regiao])}" target="_blank" rel="noopener">${ic('navegar')}${t('Cómo llegar')}</a>
   </div>`;
 }
 
