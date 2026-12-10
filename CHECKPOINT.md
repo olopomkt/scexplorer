@@ -1,5 +1,12 @@
 # CHECKPOINT — SC Explorer (08/12/2026)
 
+## ✅ 10/12: guias premium trilíngues PUBLICADOS (`9ee9a6f` `[deploy]`, Vercel success, bundle novo no ar)
+- Bucket `produtos` = 8 arquivos `<id>/<id>.html` (es/pt/en no mesmo arquivo); os 24 antigos (`-es/-pt/-en`) APAGADOS depois de app e n8n apontarem para os novos. Subir de novo: `node --env-file=.env scripts/subir-guias.mjs` (confere byte a byte; `--apagar-antigos` remove o formato velho).
+- `/api/produto` lê `<id>/<id>.html` e marca o idioma do app (rádio do seletor + `data-inicial`): o iframe do leitor NÃO roda scripts, então a troca ES · PT · EN dentro do app é só CSS (`:has`; provado em Chromium e WebKit). Botões "Comprar" do guia (`https://www.scexplorer.online/comprar?p=…`) viram `/guias-premium/<id>` da loja. Leitor reajusta a altura ao trocar idioma; "Descargar" baixa `sc-explorer-<id>.html`.
+- `sincronizar-produtos.mjs` e `publicar-onda2.mjs` no formato novo (antes, todo guia novo viraria "pendente").
+- Testes: `npm test` 69/69 (2 novos: idioma marcado pelo app no arquivo REAL; mutante sem a marcação reprova 2), build ok, app ao vivo 0 erro de JS.
+- ⚠️ **Pendente (anterior a esta mudança):** `GET /api/produto` em produção responde **503 "não configurado"**: falta `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` ou `SUPABASE_SECRET_KEY` nas variáveis da Vercel do app (estão no `.env.vercel` local). Sem isso o leitor de guias não abre para quem comprou. Importar no painel da Vercel com o ok do dono.
+
 ## ✅ 09/12 noite: métricas + loja em R$ PUBLICADAS (revisão independente antes)
 - **Regra do turista (dono):** loja mostra R$ só com IP do Brasil **e** app em pt (`src/dados/moeda.js` pergunta `/api/precos?lang=pt`); es/en = US$ sem perguntar. Purchase do pixel espera a moeda (antes saía USD em compra paga em R$). Avulsos R$ 37/47 e pack R$ 147 PROVISÓRIOS até o dono confirmar.
 - **Corrigido na revisão:** `src/dados/metricas.js` não entra mais em laço de pedido+redesenho quando a leitura falha (nova tentativa única após 30 s); `/encuesta` com `aria-labelledby` em cada grupo de opções; migration **010_metricas_hash_vazio.sql APLICADA** (`interno.hash_email(NULL)` devolvia o hash de '' e juntava no mesmo "ID cliente" toda venda que só o n8n viu; conferido: NULL → NULL, 0 linhas com hash de vazio; ensaio `scripts/ensaiar-010.mjs` 8/8).
