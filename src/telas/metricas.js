@@ -127,23 +127,24 @@ function praiasPara(busca) {
   const l = b ? PRAIAS.filter((p) => sem(p.nome).includes(b)) : [...PRAIAS].sort((a, c) => (c.pop || 0) - (a.pop || 0));
   return l.slice(0, 8);
 }
-const opsCidade = (k) => `<div class="pv-ops dupla" role="radiogroup">${CIDADES.map(([s, n]) => `<button type="button" role="radio" class="pv-op${resp[k] === s ? ' on' : ''}" data-mt-r="${k}" data-v="${s}" aria-checked="${resp[k] === s}"><span>${esc(n)}</span>${ic('check', 'pv-ok')}</button>`).join('')}</div>`;
+const opsCidade = (k) => `<div class="pv-ops dupla" role="radiogroup" aria-labelledby="mt-t-${k}">${CIDADES.map(([s, n]) => `<button type="button" role="radio" class="pv-op${resp[k] === s ? ' on' : ''}" data-mt-r="${k}" data-v="${s}" aria-checked="${resp[k] === s}"><span>${esc(n)}</span>${ic('check', 'pv-ok')}</button>`).join('')}</div>`;
 const listaPraias = () => praiasPara(resp.busca).map((p) => `<button type="button" role="radio" class="pv-op${resp.melhor_praia === p.id ? ' on' : ''}" data-mt-praia="${p.id}" aria-checked="${resp.melhor_praia === p.id}"><span>${esc(p.nome)}<small>${esc(CIDADE_PRAIA[p.regiao] || '')}</small></span>${ic('check', 'pv-ok')}</button>`).join('')
   || `<p class="mt-vazio">${t('No encontramos esa playa. Probá con otro nombre.')}</p>`;
 
 function perguntas() {
-  const q = (n, k, titulo, corpo, extra = '') => `<section class="pv-q mt-q" data-q="${k}"><h2><span class="mt-n">${n}</span>${titulo}${extra}</h2>${corpo}<p class="ct-erro mt-erro" hidden>${t('Elegí una opción.')}</p></section>`;
+  // o grupo de opções de cada pergunta leva o nome do título (aria-labelledby → mt-t-<chave>) para o leitor de tela
+  const q = (n, k, titulo, corpo, extra = '') => `<section class="pv-q mt-q" data-q="${k}"><h2 id="mt-t-${k}"><span class="mt-n">${n}</span>${titulo}${extra}</h2>${corpo}<p class="ct-erro mt-erro" hidden>${t('Elegí una opción.')}</p></section>`;
   return [
     q(1, 'cidade_mais_ficou', t('¿En qué ciudad te quedaste más tiempo?'), opsCidade('cidade_mais_ficou')),
     q(2, 'cidade_mais_gostou', t('¿Qué ciudad te gustó más?'), opsCidade('cidade_mais_gostou')),
     q(3, 'melhor_praia', t('¿Cuál fue la mejor playa?'), `<div class="ct-input">${ic('busca')}<input type="search" data-mt-busca placeholder="${t('Buscá la playa por nombre')}" value="${esc(resp.busca)}" aria-label="${t('Buscá la playa por nombre')}" autocomplete="off"></div>
       ${resp.melhor_praia_nome ? `<p class="mt-escolhida">${ic('check')}<span>${esc(resp.melhor_praia_nome)}</span></p>` : ''}
-      <div class="pv-ops mt-praias" role="radiogroup" data-mt-lista>${listaPraias()}</div>`),
+      <div class="pv-ops mt-praias" role="radiogroup" aria-labelledby="mt-t-melhor_praia" data-mt-lista>${listaPraias()}</div>`),
     q(4, 'cidade_mais_divertida', t('¿Cuál fue la ciudad más divertida?'), opsCidade('cidade_mais_divertida')),
-    q(5, 'ajuda', t('¿Cuánto te ayudó esta app?'), `<div class="mt-escala4" role="radiogroup">${AJUDA.map((a) => `<button type="button" role="radio" class="pv-op${resp.ajuda === a ? ' on' : ''}" data-mt-r="ajuda" data-v="${a}" aria-checked="${resp.ajuda === a}"><span>${t(ROT_AJUDA[a])}</span></button>`).join('')}</div>`),
-    q(6, 'nps', t('De 0 a 10, ¿cuánto le recomendarías este viaje a un amigo o a tu familia?'), `<div class="mt-nps" role="radiogroup">${Array.from({ length: 11 }, (_, i) => `<button type="button" role="radio" class="${resp.nps === i ? 'on' : ''}" data-mt-r="nps" data-v="${i}" aria-checked="${resp.nps === i}">${i}</button>`).join('')}</div>
+    q(5, 'ajuda', t('¿Cuánto te ayudó esta app?'), `<div class="mt-escala4" role="radiogroup" aria-labelledby="mt-t-ajuda">${AJUDA.map((a) => `<button type="button" role="radio" class="pv-op${resp.ajuda === a ? ' on' : ''}" data-mt-r="ajuda" data-v="${a}" aria-checked="${resp.ajuda === a}"><span>${t(ROT_AJUDA[a])}</span></button>`).join('')}</div>`),
+    q(6, 'nps', t('De 0 a 10, ¿cuánto le recomendarías este viaje a un amigo o a tu familia?'), `<div class="mt-nps" role="radiogroup" aria-labelledby="mt-t-nps">${Array.from({ length: 11 }, (_, i) => `<button type="button" role="radio" class="${resp.nps === i ? 'on' : ''}" data-mt-r="nps" data-v="${i}" aria-checked="${resp.nps === i}">${i}</button>`).join('')}</div>
       <div class="mt-nps-leg"><span>${t('Nada probable')}</span><span>${t('Muy probable')}</span></div>`),
-    q(7, 'estrelas', t('Para cerrar: ¿cuántas estrellas le das a la app?'), `<div class="mt-estrelas" role="radiogroup">${[1, 2, 3, 4, 5].map((i) => `<button type="button" role="radio" class="${(resp.estrelas || 0) >= i ? 'on' : ''}" data-mt-r="estrelas" data-v="${i}" aria-checked="${resp.estrelas === i}" aria-label="${t(i === 1 ? '{n} estrella' : '{n} estrellas', { n: i })}">${ESTRELA}</button>`).join('')}</div>`),
+    q(7, 'estrelas', t('Para cerrar: ¿cuántas estrellas le das a la app?'), `<div class="mt-estrelas" role="radiogroup" aria-labelledby="mt-t-estrelas">${[1, 2, 3, 4, 5].map((i) => `<button type="button" role="radio" class="${(resp.estrelas || 0) >= i ? 'on' : ''}" data-mt-r="estrelas" data-v="${i}" aria-checked="${resp.estrelas === i}" aria-label="${t(i === 1 ? '{n} estrella' : '{n} estrellas', { n: i })}">${ESTRELA}</button>`).join('')}</div>`),
   ].join('');
 }
 

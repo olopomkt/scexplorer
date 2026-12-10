@@ -1,6 +1,11 @@
 # CHECKPOINT — SC Explorer (08/12/2026)
 
-## 📊 Métricas: perfil, pesquisa de fim de viagem e planilha (09/12, commit local SEM push e SEM deploy)
+## ✅ 09/12 noite: métricas + loja em R$ PUBLICADAS (revisão independente antes)
+- **Regra do turista (dono):** loja mostra R$ só com IP do Brasil **e** app em pt (`src/dados/moeda.js` pergunta `/api/precos?lang=pt`); es/en = US$ sem perguntar. Purchase do pixel espera a moeda (antes saía USD em compra paga em R$). Avulsos R$ 37/47 e pack R$ 147 PROVISÓRIOS até o dono confirmar.
+- **Corrigido na revisão:** `src/dados/metricas.js` não entra mais em laço de pedido+redesenho quando a leitura falha (nova tentativa única após 30 s); `/encuesta` com `aria-labelledby` em cada grupo de opções; migration **010_metricas_hash_vazio.sql APLICADA** (`interno.hash_email(NULL)` devolvia o hash de '' e juntava no mesmo "ID cliente" toda venda que só o n8n viu; conferido: NULL → NULL, 0 linhas com hash de vazio; ensaio `scripts/ensaiar-010.mjs` 8/8).
+- Testes: `npm test` 67/67, build ok.
+
+## 📊 Métricas: perfil, pesquisa de fim de viagem e planilha (09/12; publicado na noite de 09/12, ver acima)
 - **Migration `009_metricas.sql` APLICADA** em 09/12 (aditiva): `perfil_usuario` (país da lista de 20, idade 0–120, gênero; RLS só o próprio), `pesquisa_temporada` (1 por usuário e temporada; cidades das 5, praia do catálogo, ajuda, NPS 0–10, estrelas 1–5; RLS), `metricas_checkout` (gravada pelo n8n) e `metricas_planilha()` (só service_role, e-mail mascarado). Ensaio: `node --env-file=.env scripts/ensaiar-metricas.mjs` (45 checagens, ROLLBACK).
 - **Telas:** `/mis-datos` ("Sobre vos": 3 perguntas opcionais + finalidade + "Borrar mis respuestas"), `/encuesta` (7 perguntas; abre no ÚLTIMO dia do passe e até 60 dias depois; admin = só prévia, não grava). Cartões: Perfil ("Sobre vos"), Início (convite leve, "Ahora no" adia), `/pase` vencido. As duas rotas exigem login mas não passe (SO_CONTA). Código: `src/dados/metricas.js`, `src/telas/metricas.js`, `src/estilo/metricas.css`, textos em `src/conteudo/textos-metricas.js` (es/pt/en).
 - **Testes:** `npm test` 67/67 + traduções 0 faltando; build ok; QA de navegador sem tocar no banco (Supabase interceptado): `PLAYWRIGHT_DIR=<pasta> node scripts/qa-metricas.mjs http://localhost:5197` → 15/15.

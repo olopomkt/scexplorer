@@ -121,7 +121,7 @@ export const loja = {
         <p class="nota-m">${ic('info')}${t('El pago se hace en una página segura de Stripe. La guía se abre acá y también te llega por e-mail.')}</p>
       </div>`;
   },
-  depois(main, ctx) { ligarCompra(main, ctx.ui); carregarMoedaLoja(); },
+  depois(main, ctx) { ligarCompra(main, ctx.ui); carregarMoedaLoja(prefs.idioma); },
 };
 
 // ───────────────────────── FICHA ─────────────────────────
@@ -153,10 +153,11 @@ export const produtoTela = {
   },
   depois(main, ctx) {
     ligarCompra(main, ctx.ui);
-    carregarMoedaLoja();
+    const moedaPronta = carregarMoedaLoja(prefs.idioma);
     if (ctx.query.get('compra') !== 'ok') return;
     const p = produto(ctx.params.id);
-    if (p) { const pr = precoLoja(p, prefs.idioma); compraConcluida({ sid: ctx.query.get('sid'), id: p.id, usd: pr.valor, moeda: pr.moeda }); } // Purchase do pixel, eventID = sid (1x)
+    // Purchase do pixel, eventID = sid (1x), na moeda cobrada: espera a resposta de /api/precos (em pt, pode ser R$).
+    if (p) { const sid = ctx.query.get('sid'), lang = prefs.idioma; moedaPronta.then(() => { const pr = precoLoja(p, lang); compraConcluida({ sid, id: p.id, usd: pr.valor, moeda: pr.moeda }); }); }
     if (!temProduto(ctx.params.id)) conferirCompra(ctx.params.id);
   },
 };

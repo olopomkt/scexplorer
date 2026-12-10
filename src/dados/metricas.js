@@ -47,23 +47,36 @@ const semTabela = (e) => /PGRST205|PGRST202|42P01|42883|404/.test(`${e?.code} ${
 const emitir = () => document.getElementById('tela')?.dispatchEvent(new CustomEvent('sce-render', { bubbles: true, detail: { metricas: true } }));
 
 let lendo = null;
+// Leitura que falhou (sem internet, 5xx): nova tentativa só depois de ESPERA_FALHA, por um timer único. Sem isso, cada
+// falha redesenhava a tela, o redesenho (Início/Perfil) chamava carregarMetricas de novo e o app entrava num laço de
+// pedidos e redesenhos enquanto o erro durasse.
+const ESPERA_FALHA = 30e3;
+let falhou = null, timerFalha = null;
+function registrarFalha(uid) {
+  falhou = { uid, em: Date.now() };
+  if (!timerFalha) timerFalha = setTimeout(() => { timerFalha = null; carregarMetricas(); }, ESPERA_FALHA + 100);
+}
 /** Lê perfil e pesquisa da conta logada (1x por conta; `forcar` relê). Redesenha a tela quando chega. */
 export async function carregarMetricas({ forcar = false } = {}) {
   if (!contaDisponivel() || !conta.usuario) { Object.assign(metricas, { uid: null, pronto: false, perfil: null, pesquisa: null, temporada: null }); return; }
   const uid = conta.usuario.id;
   const temporada = pesquisaAberta(conta.passe) || (ehAdmin() ? temporadaDe(new Date().toISOString()) : null);
   if (!forcar && metricas.uid === uid && metricas.pronto && metricas.temporada === temporada) return;
+  if (!forcar && falhou && falhou.uid === uid && Date.now() - falhou.em < ESPERA_FALHA) return;
   if (lendo) return lendo;
   lendo = (async () => {
+    let mudou = false;
     try {
       const c = await cliente();
       const [p, q] = await Promise.all([
         c.from('perfil_usuario').select('pais,idade,genero').eq('user_id', uid).maybeSingle(),
         temporada ? c.from('pesquisa_temporada').select('*').eq('user_id', uid).eq('temporada', temporada).maybeSingle() : Promise.resolve({ data: null, error: null }),
       ]);
-      if (p.error && semTabela(p.error)) { Object.assign(metricas, { uid, pronto: true, indisponivel: true }); return; }
-      Object.assign(metricas, { uid, temporada, indisponivel: false, perfil: p.error ? metricas.perfil : p.data, pesquisa: q.error ? metricas.pesquisa : q.data, pronto: !p.error });
-    } catch (e) { console.warn('[metricas]', e); } finally { lendo = null; emitir(); }
+      if (p.error && semTabela(p.error)) { Object.assign(metricas, { uid, pronto: true, indisponivel: true }); mudou = true; return; }
+      if (p.error) { registrarFalha(uid); return; } // estado anterior fica; a tela não muda, então não redesenha
+      Object.assign(metricas, { uid, temporada, indisponivel: false, perfil: p.data, pesquisa: q.error ? (metricas.uid === uid ? metricas.pesquisa : null) : q.data, pronto: true });
+      falhou = null; mudou = true;
+    } catch (e) { console.warn('[metricas]', e); registrarFalha(uid); } finally { lendo = null; if (mudou) emitir(); }
   })();
   return lendo;
 }
