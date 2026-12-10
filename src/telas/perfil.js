@@ -11,6 +11,7 @@ import { plataforma, estaInstalado } from '../dados/plataforma.js';
 import { conta, contaDisponivel } from '../dados/conta.js';
 import { nomeLugar, cidadeAtual } from '../dados/cidade.js';
 import { cartaoPasse } from './conta.js';
+import { blocoMetricas } from './metricas.js';
 
 // Conta no topo do Perfil: logado = e-mail + passe + "Mi cuenta"; fora = entrar / comprar.
 function blocoConta() {
@@ -54,6 +55,7 @@ export const perfil = {
     return `${cab(t('Perfil y ajustes'), { voltar: false })}
       <div class="pf">
         ${blocoConta()}
+        ${blocoMetricas()}
         ${cartaoInstalar()}
         <div class="pf-g"><h2>${t('Tu perfil de viaje')}</h2>${temPerfil()
           ? `<div class="pv-card vidro"><dl class="pv-res">${resumoViagem().map(([k, txt]) => `<div><dt>${ic(ICONE_PERG[k])}${t(PERGUNTAS[k].tit)}</dt><dd>${esc(txt)}</dd></div>`).join('')}</dl>${link('/mi-perfil?paso=1', `${ic('atualizar')}${t('Editar perfil')}`, 'btn-sec')}</div>`

@@ -6,8 +6,10 @@ import { D3 } from './textos-onda3.js';
 import { DA } from './textos-avisos.js';
 import { DL } from './textos-lugares.js';
 import { DG } from './textos-gcr.js';
+import { DM } from './textos-metricas.js';
 
 export const D = {
+  ...DM, // métricas 12/2026: "Sobre vos", pesquisa de fim de viagem e convites (textos-metricas.js)
   ...DC, // conta, central de ayuda, instalação e avisos (as chaves abaixo valem mais, se repetirem)
   ...DO, // loja, tutorial, trava do app e avisos de dado velho (Onda 2)
   ...D3, // cidade atual, previsão de 5 dias, telas unificadas e avisos de preço (Onda 3)

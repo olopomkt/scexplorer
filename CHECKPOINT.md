@@ -1,5 +1,12 @@
 # CHECKPOINT — SC Explorer (08/12/2026)
 
+## 📊 Métricas: perfil, pesquisa de fim de viagem e planilha (09/12, commit local SEM push e SEM deploy)
+- **Migration `009_metricas.sql` APLICADA** em 09/12 (aditiva): `perfil_usuario` (país da lista de 20, idade 0–120, gênero; RLS só o próprio), `pesquisa_temporada` (1 por usuário e temporada; cidades das 5, praia do catálogo, ajuda, NPS 0–10, estrelas 1–5; RLS), `metricas_checkout` (gravada pelo n8n) e `metricas_planilha()` (só service_role, e-mail mascarado). Ensaio: `node --env-file=.env scripts/ensaiar-metricas.mjs` (45 checagens, ROLLBACK).
+- **Telas:** `/mis-datos` ("Sobre vos": 3 perguntas opcionais + finalidade + "Borrar mis respuestas"), `/encuesta` (7 perguntas; abre no ÚLTIMO dia do passe e até 60 dias depois; admin = só prévia, não grava). Cartões: Perfil ("Sobre vos"), Início (convite leve, "Ahora no" adia), `/pase` vencido. As duas rotas exigem login mas não passe (SO_CONTA). Código: `src/dados/metricas.js`, `src/telas/metricas.js`, `src/estilo/metricas.css`, textos em `src/conteudo/textos-metricas.js` (es/pt/en).
+- **Testes:** `npm test` 67/67 + traduções 0 faltando; build ok; QA de navegador sem tocar no banco (Supabase interceptado): `PLAYWRIGHT_DIR=<pasta> node scripts/qa-metricas.mjs http://localhost:5197` → 15/15.
+- **Planilha** "SC Explorer · Métricas" (conta infinitymkt00) e fluxos n8n: repo `scexplorer-site`, `n8n/metricas/` e `n8n/LEIA-ME.md` § Métricas.
+- **Falta (dono):** OK para `git push` (publica as telas). Push/e-mail lembrando a pesquisa NÃO foi feito (o coletor manda aviso por inscrição, não por pessoa; precisa de job próprio com marca de "já lembrado").
+
 ## 📲 Botão "Instalar aplicación" na 1ª tela pós-login (08/12, commit local SEM push e SEM deploy)
 - Conferido antes: produção = `origin/main` = `4a40d51`; manifest idêntico ao do repo, `sw.js` com `__BUILD__`/`__PRECACHE__` trocados, motor e ícones 200. Faltava só `/apple-touch-icon.png` na raiz (404) → copiado do `icone-180`.
 - Botão `botaoInstalar()` (`src/telas/instalar.js`) no herói do início (celular), no topo da capa (computador), no topo das boas-vindas (aparelho novo) e no topo do tutorial (abre por cima do início no 1º login). Substitui o convite discreto, que ficava abaixo da dobra.

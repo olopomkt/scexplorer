@@ -1,0 +1,49 @@
+/* ===== métricas: "Sobre vos" (/mis-datos), pesquisa de fim de viagem (/encuesta) e convites ===== */
+.mt-convite { display: grid; gap: 4px; margin-top: 12px; padding: 4px 4px 4px 0; border-radius: 18px; }
+.pf .mt-convite { margin-top: 0; }
+.mt-link { display: grid; grid-template-columns: 44px minmax(0, 1fr) 16px; gap: 12px; align-items: center; padding: 10px 10px 10px 14px; color: inherit; text-decoration: none; }
+.mt-link b { font: 800 15px var(--f-titulo); color: var(--a-forte); display: block; }
+.mt-link small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--a-texto-2); }
+.mt-link > .ic:last-child { width: 16px; height: 16px; color: var(--a-texto-3); }
+.mt-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: var(--a-sel); color: var(--a-sobre-sel); }
+.mt-ic .ic { width: 22px; height: 22px; }
+.mt-depois { justify-self: end; margin: 0 10px 6px 0; min-height: 36px; font-size: 13px; }
+.mt-feito { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 16px; font-size: 13.5px; color: var(--a-texto-2); }
+.mt-feito > .ic { width: 20px; height: 20px; color: var(--a-ok, #1F9D55); }
+
+.mt-form { padding-bottom: 24px; }
+.mt-form [hidden] { display: none !important; } /* .ct-erro é display:flex e venceria o atributo hidden */
+.mt-fin { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; margin: 10px 16px 0; padding: 12px 14px; border-radius: 14px; background: var(--a-suave); font-size: 13px; line-height: 1.5; color: var(--a-texto-2); }
+.mt-fin .ic { width: 18px; height: 18px; color: var(--a-pri); margin-top: 1px; }
+.mt-fin.aviso { background: color-mix(in srgb, #F5A524 18%, var(--a-suave)); }
+.mt-fin.aviso .ic { color: #B76E00; }
+.mt-form .pv-q .ct-input { margin-top: 12px; }
+.mt-form .pv-q h2 label { cursor: pointer; }
+.mt-n { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 8px; border-radius: 50%; background: var(--a-suave); font: 800 13px var(--f-texto); color: var(--a-pri); vertical-align: 2px; }
+.mt-q.com-erro h2 { color: var(--a-erro, #D64545); }
+.mt-q.com-erro .mt-n { background: var(--a-erro, #D64545); color: #fff; }
+.mt-erro { margin-top: 8px; }
+.mt-praias { margin-top: 10px; }
+.mt-praias .pv-op { grid-template-columns: minmax(0, 1fr) auto; min-height: 48px; }
+.mt-praias .pv-op small { display: block; margin-top: 2px; font: 500 11.5px var(--f-texto); opacity: .75; }
+.mt-escolhida { display: flex; align-items: center; gap: 8px; margin-top: 10px; font: 700 14px var(--f-texto); color: var(--a-forte); }
+.mt-escolhida .ic { width: 18px; height: 18px; color: var(--a-pri); }
+.mt-vazio { margin-top: 10px; font-size: 13px; color: var(--a-texto-3); }
+.mt-escala4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.mt-escala4 .pv-op { grid-template-columns: 1fr; text-align: center; padding: 10px 4px; }
+.mt-nps { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
+.mt-nps button { appearance: none; cursor: pointer; min-height: 44px; padding: 0; border-radius: 10px; border: 1px solid var(--a-divisor); background: var(--a-vidro); font: 700 14px var(--f-texto); color: var(--a-texto); }
+.mt-nps button.on { background: var(--a-sel); color: var(--a-sobre-sel); border-color: var(--a-sel); box-shadow: var(--a-sel-sombra); }
+.mt-nps-leg { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11.5px; color: var(--a-texto-3); }
+.mt-estrelas { display: flex; gap: 6px; margin-top: 12px; }
+.mt-estrelas button { appearance: none; cursor: pointer; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; border: 1px solid var(--a-divisor); background: var(--a-vidro); color: var(--a-texto-3); }
+.mt-estrelas button .ic { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.mt-estrelas button.on { color: #F5A524; border-color: color-mix(in srgb, #F5A524 55%, transparent); }
+.mt-estrelas button.on .ic { fill: currentColor; }
+.mt-acoes { display: grid; gap: 10px; margin: 24px 16px 0; }
+.mt-acoes .btn-pri { height: 52px; }
+.mt-gracias { text-align: center; display: grid; justify-items: center; gap: 4px; margin: 6px 0 0; }
+.mt-gracias .mt-ic { margin-bottom: 6px; }
+.mt-gracias .mt-ic .ic { fill: currentColor; }
+@media (max-width: 360px) { .mt-nps { grid-template-columns: repeat(6, minmax(0, 1fr)); } .mt-estrelas button { width: 46px; height: 46px; } }
+.desk .mt-form, .desk.tela-metricas .pf { max-width: 640px; margin-inline: auto; }

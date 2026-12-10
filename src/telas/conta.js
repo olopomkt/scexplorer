@@ -11,6 +11,7 @@ import {
   listarAparelhos, trocarSenha, trocarEmail, excluirConta, urlCompra, urlEliminarDatos, urlTermos, contaDisponivel, EXIGIR_PASSE, ehAdmin,
 } from '../dados/conta.js';
 import { INSTAGRAM } from '../conteudo/suporte.js';
+import { cartaoPesquisa } from './metricas.js';
 
 const memoria = { email: '' }; // e-mail digitado (passa de uma tela para outra sem ir para a URL)
 const marca = () => `<svg viewBox="0 0 128 72" aria-hidden="true"><use href="#marca"/></svg><span class="wm"><b>SC</b> Explorer</span>`;
@@ -282,7 +283,7 @@ export const passe = {
     }
     const inclui = ['Tránsito en vivo en las vías principales', 'Clima, alertas oficiales y estado del mar', 'Cuánta gente hay en cada playa (estimación)', 'Avisos en el celular', 'Guía hablado con frases en portugués', 'Mapa con playas y lugares elegidos'];
     return `${heroi({ titulo: t(p.estado === 'vencido' ? 'Tu pase terminó' : 'Activá tu pase'), sub: t('Todo Florianópolis en vivo en tu celular, para tu grupo en hasta 4 celulares.'), foto: 'praiaMov' })}
-      ${folha(`<ul class="ct-inclui">${inclui.map((x) => `<li>${ic('check')}<span>${t(x)}</span></li>`).join('')}</ul>
+      ${folha(`${p.estado === 'vencido' ? cartaoPesquisa() : ''}<ul class="ct-inclui">${inclui.map((x) => `<li>${ic('check')}<span>${t(x)}</span></li>`).join('')}</ul>
         <div class="ct-planos">
           <div class="ct-plano vidro"><b>${t('Pase 7 días')}</b><span>US$ 19</span></div>
           <div class="ct-plano vidro destaque"><b>${t('Pase 14 días')}</b><span>US$ 29</span></div>

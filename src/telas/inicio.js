@@ -14,6 +14,7 @@ import { CAT_ICONE } from '../conteudo/dicas.js';
 import { mapaVivo, legendaOcup } from '../mapa.js';
 import { seloDado, resumoTransito, linhaTrecho, cardClima, previsaoDias } from './comum.js';
 import { botaoInstalar } from './instalar.js';
+import { conviteInicio } from './metricas.js';
 import { cidadeAtual, nomeLugar, climaEmFloripa } from '../dados/cidade.js';
 
 // As 5 cidades da Grande Florianópolis cobertas pelo app. Cada nome não quebra no meio; a linha quebra entre cidades.
@@ -54,6 +55,7 @@ function celular(estado) {
   <div class="corpo">
     ${link('/explorar?buscar=1', `${ic('busca')}${t('¿Qué querés hacer hoy?')}`, 'busca-c vidro')}
     ${ctaDecisor(estado)}
+    ${conviteInicio()}
     ${temPerfil() ? '' : link('/mi-perfil?paso=1', `${ic('pessoa')}<span><b>${t('Configurá tu perfil')}</b><small>${t('Sugerencias según tu ritmo, tus gustos y dónde te hospedás.')}</small></span>${ic('seta')}`, 'pv-cta vidro')}
     ${ctaHablar()}
     ${cardClima(estado, { compacto: true })}
@@ -89,6 +91,7 @@ function computador(estado) {
     <p class="lead">${t('Playas, tránsito, clima, consejos e itinerarios, actualizados cada 12 minutos.')}</p>
     ${link('/explorar?buscar=1', `${ic('busca')}${t('¿Qué querés hacer hoy? (playa, mirador, itinerario, restaurante…)')}`, 'busca vidro')}
     ${ctaDecisor(estado)}
+    ${conviteInicio()}
     <div class="atalhos">
       ${link('/playas', `${ic('guarda', 'grad')}${t('Playas')}`, 'vidro')}${link('/explorar?aba=itinerarios', `${ic('rota', 'grad')}${t('Itinerarios')}`, 'vidro')}
       ${link('/explorar?tipo=gastronomia', `${ic('talher', 'grad')}${t('Gastronomía')}`, 'vidro')}${link('/explorar?tipo=passeio', `${ic('camera', 'grad')}${t('Paseos')}`, 'vidro')}

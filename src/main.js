@@ -39,6 +39,9 @@ import './estilo/onda2.css';
 import './estilo/onda3.css';
 import './estilo/avisos.css';
 import { ligarPainelAvisos, painelAposRender } from './telas/painel-avisos.js';
+import { meusDados, encuesta } from './telas/metricas.js';
+import { carregarMetricas, adiar } from './dados/metricas.js';
+import './estilo/metricas.css';
 import { naoLidos } from './dados/avisos-locais.js';
 import { CIDADES_AVISO } from './dados/avisos-regras.js';
 
@@ -79,12 +82,13 @@ const ROTAS = [
   ['/entrar', entrar, 'Entrar'], ['/olvide-clave', olvide, 'Recuperá tu contraseña'], ['/nueva-clave', novaClave, 'Contraseña nueva'],
   ['/crear-clave', criarClave, 'Creá tu contraseña'], ['/verificar', verificar, 'Confirmando…'], ['/dispositivos', dispositivos, 'Tus celulares'],
   ['/pase', passe, 'Tu pase'], ['/cuenta', minhaConta, 'Mi cuenta'], ['/soporte', suporte, 'Central de ayuda'],
+  ['/mis-datos', meusDados, 'Sobre vos'], ['/encuesta', encuesta, 'Encuesta de fin de viaje'],
   ['/guias-premium', loja, 'Guías premium'], ['/guias-premium/:id', produtoTela, 'Guías premium'], ['/guias-premium/:id/leer', leitor, 'Guías premium'],
 ];
 // Rotas que abrem SEM sessão (entrar, recuperar a senha, links dos e-mails e a central de ayuda, que não mostra dado do app).
 const LIVRES = new Set(['/entrar', '/olvide-clave', '/nueva-clave', '/crear-clave', '/verificar', '/soporte']);
 // Rotas que pedem sessão mas não passe (ver o passe, comprar, cuidar da conta e dos celulares).
-const SO_CONTA = new Set(['/pase', '/cuenta', '/dispositivos']);
+const SO_CONTA = new Set(['/pase', '/cuenta', '/dispositivos', '/mis-datos', '/encuesta']); // /encuesta e /mis-datos: também depois do fim do passe
 const SENHA = new Set(['/crear-clave', '/nueva-clave']);
 // "Hablar" no meio da barra (destaque); Avisos segue no sino do painel e no menu
 const ABAS = [['/', 'casa', 'Inicio'], ['/mapa', 'mapa', 'Mapa'], ['/hablar', 'fala', 'Hablar'], ['/explorar', 'bussola', 'Explorar'], ['/perfil', 'pessoa', 'Perfil']];
@@ -250,6 +254,7 @@ app.addEventListener('click', (ev) => {
   else if (b.dataset.comecar !== undefined) { salvarIdioma(prefs.idioma); if (!prefs.tema) salvarTema('escuro'); ir(prefs.viagem?.feito ? '/' : '/mi-perfil?paso=1', { substituir: true }); }
   else if (b.dataset.pv) { salvarViagem(b.dataset.pv, b.dataset.v, b.dataset.multi !== undefined); render({ manterScroll: true }); }
   else if (b.dataset.pvFim) { concluirViagem(); ir(b.dataset.pvFim, { substituir: true }); }
+  else if (b.dataset.adiarConvite) { adiar(b.dataset.adiarConvite, b.dataset.adiarConvite === 'pesquisa' ? 1 : 30); render({ manterScroll: true }); } // convite do Início: "Ahora no"
 });
 
 // Compartilhar: menu nativo do celular (Web Share) e, sem ele, WhatsApp com o link.
@@ -270,7 +275,11 @@ app.addEventListener('input', (ev) => {
 
 addEventListener('popstate', () => render());
 // Telas pedem novo desenho (ex.: localização chegou). A troca de cidade (dados/cidade.js) nunca apaga formulário em digitação.
-app.addEventListener('sce-render', (e) => { if (e.detail?.cidade && telaAtual?.formulario) return; render({ manterScroll: true }); });
+app.addEventListener('sce-render', (e) => {
+  if (e.detail?.cidade && telaAtual?.formulario) return;
+  if (e.detail?.metricas && telaAtual?.formulario && !desenhouEspera && !app.querySelector('#tela > .carregando')) return; // métricas chegaram: só redesenha formulário que ainda está em "Cargando…"
+  render({ manterScroll: true });
+});
 mqDesk.addEventListener?.('change', () => render({ manterScroll: true }));
 aoMudarTemaDoAparelho(() => render({ manterScroll: true }));
 
@@ -281,6 +290,7 @@ addEventListener('sce-conta', () => {
   const d = desvio(caminho);
   if ((d && d !== 'espera') || desenhouEspera || telaAtual?.usaConta || (EXIGIR_PASSE && !telaAtual?.formulario)) render({ manterScroll: true });
   if (liberado() && !estado && !buscando) atualizar(); // o estado só desce com o app liberado
+  if (conta.pronta) carregarMetricas(); // perfil e pesquisa da conta (1x por conta; relê se o passe mudar de fase)
 });
 addEventListener('sce-ir', (e) => ir(e.detail));
 addEventListener('sce-instalar', () => { if (!telaAtual?.formulario) render({ manterScroll: true }); });
