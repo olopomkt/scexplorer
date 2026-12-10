@@ -1,4 +1,5 @@
-// Loja "Guías premium": os guias extras (US$ 7 e US$ 9) e o pack com os 8 (US$ 29).
+// Loja "Guías premium": os guias extras (US$ 7 e US$ 9) e o pack com os 8 (US$ 29); no Brasil, R$ 37, R$ 47 e R$ 147
+// (moeda pelo país do IP, decidida pela landing: dados/moeda.js).
 // Bloqueado = cadeado, preço e "Comprar" (checkout da landing: POST com o e-mail da conta NO CORPO, nunca na URL).
 // Comprado = "Abrir": o HTML vem de /api/produto, que confere a compra NO SERVIDOR (public.meus_produtos) e lê o
 // arquivo de um bucket privado. Aqui ele abre num iframe sem scripts, dentro do app (funciona no app instalado).
@@ -10,10 +11,12 @@ import { GUIAS, PACK, PRODUTOS, produto } from '../conteudo/produtos.js';
 import { INSTAGRAM } from '../conteudo/suporte.js';
 import { conta, temProduto, tokenAtual, carregarProdutos, ehAdmin, urlTermos } from '../dados/conta.js';
 import { compraConcluida, dadosDeRastreio } from '../dados/pixel.js';
+import { carregarMoedaLoja, precoLoja, cheioLoja, linhaPackLoja } from '../dados/moeda.js';
 
 export const CHECKOUT_EXTRA = 'https://www.scexplorer.online/api/checkout-extra';
-const usd = (n) => `US$ ${n}`;
 const nome = (p) => tx(p.nome);
+// Linha do produto; a do pack cita o preço, então em R$ vem de dados/moeda.js.
+const linha = (p) => (p.pack && linhaPackLoja(p, GUIAS, prefs.idioma)) || tx(p.linha);
 const estadoDe = (p) => (p.pendente ? 'pendente' : (p.pack ? GUIAS.every((g) => temProduto(g.id)) : temProduto(p.id)) ? 'liberado' : 'bloqueado');
 
 // Aceite e aviso ficam no estado da rota (ctx.ui): a tela se redesenha quando a conta ou o estado ao vivo mudam.
@@ -31,7 +34,9 @@ function acao(p, { grande = false } = {}) {
     return p.pack ? link(`/guias-premium/${p.id}`, `${t('Ver las 8 guías')}${ic('seta')}`, grande ? 'btn-pri' : 'btn-sec')
       : link(`/guias-premium/${p.id}/leer`, `${t('Abrir')}${ic('seta')}`, grande ? 'btn-pri' : 'btn-sec');
   }
-  return `<span class="loja-preco">${p.cheio ? `<s>${usd(p.cheio)}</s> ` : ''}<b>${usd(p.usd)}</b></span>
+  // Preço na moeda do país do IP (a mesma que o /api/checkout-extra cobra): R$ no Brasil, US$ no resto.
+  const cheio = p.pack ? cheioLoja(p, GUIAS, prefs.idioma) : null;
+  return `<span class="loja-preco">${cheio ? `<s>${esc(cheio)}</s> ` : ''}<b>${esc(precoLoja(p, prefs.idioma).txt)}</b></span>
     <button type="button" class="${grande ? 'btn-pri' : 'btn-sec'}" data-comprar="${esc(p.id)}">${t('Comprar')}</button>`;
 }
 
@@ -40,7 +45,7 @@ function cartao(p) {
   return `<article class="loja-c vidro${p.pack ? ' pack' : ''} ${e}">
     <a href="/guias-premium/${esc(p.id)}" data-link class="loja-c-t">
       <span class="loja-ic" aria-hidden="true">${e === 'liberado' ? ic('check') : e === 'pendente' ? ic('relogio') : CADEADO}</span>
-      <span><b>${esc(nome(p))}</b><small>${esc(tx(p.linha))}</small></span></a>
+      <span><b>${esc(nome(p))}</b><small>${esc(linha(p))}</small></span></a>
     <div class="loja-c-a">${e === 'bloqueado' ? `<span class="sr">${t('Bloqueada')}</span>` : ''}${acao(p)}</div>
   </article>`;
 }
@@ -116,7 +121,7 @@ export const loja = {
         <p class="nota-m">${ic('info')}${t('El pago se hace en una página segura de Stripe. La guía se abre acá y también te llega por e-mail.')}</p>
       </div>`;
   },
-  depois(main, ctx) { ligarCompra(main, ctx.ui); },
+  depois(main, ctx) { ligarCompra(main, ctx.ui); carregarMoedaLoja(); },
 };
 
 // ───────────────────────── FICHA ─────────────────────────
@@ -135,7 +140,7 @@ export const produtoTela = {
         <div class="ficha-c vidro${p.pack ? ' pack' : ''}">
           <span class="loja-ic grande" aria-hidden="true">${e === 'liberado' ? ic('check') : e === 'pendente' ? ic('relogio') : CADEADO}</span>
           <h2>${esc(nome(p))}</h2>
-          <p>${esc(tx(p.linha))}</p>
+          <p>${esc(linha(p))}</p>
           ${p.pack ? `<ul class="ficha-l">${GUIAS.map((g) => `<li>${temProduto(g.id) && !g.pendente ? link(`/guias-premium/${g.id}/leer`, `${ic('check')}${esc(nome(g))}`) : `${ic(g.pendente ? 'relogio' : 'sacola')}<span>${esc(nome(g))}</span>`}</li>`).join('')}</ul>` : ''}
           ${e === 'bloqueado' ? caixaTermos(ctx.ui) : ''}
           <div class="ficha-a">${acao(p, { grande: true })}</div>
@@ -148,9 +153,10 @@ export const produtoTela = {
   },
   depois(main, ctx) {
     ligarCompra(main, ctx.ui);
+    carregarMoedaLoja();
     if (ctx.query.get('compra') !== 'ok') return;
     const p = produto(ctx.params.id);
-    if (p) compraConcluida({ sid: ctx.query.get('sid'), id: p.id, usd: p.usd }); // Purchase do pixel, eventID = sid (1x)
+    if (p) { const pr = precoLoja(p, prefs.idioma); compraConcluida({ sid: ctx.query.get('sid'), id: p.id, usd: pr.valor, moeda: pr.moeda }); } // Purchase do pixel, eventID = sid (1x)
     if (!temProduto(ctx.params.id)) conferirCompra(ctx.params.id);
   },
 };

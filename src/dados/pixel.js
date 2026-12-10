@@ -26,14 +26,14 @@ function carregar() {
 }
 
 // Purchase da volta do checkout. Devolve true se disparou agora.
-export function compraConcluida({ sid, id, usd }) {
+export function compraConcluida({ sid, id, usd, moeda = 'USD' }) { // usd = valor na moeda (US$ ou R$, dados/moeda.js)
   if (!ID || !sidValido(sid) || nestaAba.has(sid)) return false;
   let ja = [];
   try { ja = JSON.parse(localStorage.getItem(CHAVE_SIDS) || '[]'); } catch { /* modo privado */ }
   if (ja.includes(sid)) return false;
   if (!carregar()) return false;
   nestaAba.add(sid); // a ficha se redesenha várias vezes; sem localStorage (modo privado) isto segura o repetido
-  window.fbq('track', 'Purchase', { value: usd, currency: 'USD', content_ids: [id], content_type: 'product' }, { eventID: sid });
+  window.fbq('track', 'Purchase', { value: usd, currency: moeda === 'BRL' ? 'BRL' : 'USD', content_ids: [id], content_type: 'product' }, { eventID: sid });
   try { localStorage.setItem(CHAVE_SIDS, JSON.stringify([...ja, sid].slice(-20))); } catch { /* modo privado */ }
   return true;
 }
