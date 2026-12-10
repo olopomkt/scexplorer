@@ -199,7 +199,8 @@ export const leitor = {
     baixar.disabled = false;
     baixar.addEventListener('click', () => {
       const u = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-      const a = Object.assign(document.createElement('a'), { href: u, download: `sc-explorer-${chave}.html` });
+      // o arquivo tem os 3 idiomas (abre no idioma do app: data-inicial gravado pelo /api/produto)
+      const a = Object.assign(document.createElement('a'), { href: u, download: `sc-explorer-${p.id}.html` });
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(u), 4000);
     });
@@ -208,6 +209,8 @@ export const leitor = {
       const doc = fr.contentDocument; if (!doc) return;
       const ajustar = () => { fr.style.height = `${Math.max(600, doc.documentElement.scrollHeight)}px`; };
       ajustar(); setTimeout(ajustar, 400);
+      // troca ES · PT · EN dentro do guia (só CSS, o iframe não roda scripts): a altura muda junto
+      doc.addEventListener('change', (ev) => { if (ev.target?.name === 'sce-lg') { fr.style.height = '600px'; requestAnimationFrame(ajustar); } });
       doc.addEventListener('click', (ev) => {
         const a = ev.target.closest?.('a[href]'); if (!a) return;
         const href = a.getAttribute('href') || '';

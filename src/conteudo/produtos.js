@@ -1,7 +1,7 @@
 // Catálogo da loja "Guías premium" do app. GERADO por scripts/sincronizar-produtos.mjs a partir de
 // D:\INFOPRODUTOS\SC Explorer\PRODUTOS\_fonte\linha.mjs — não edite à mão: rode o script de novo.
-// pendente = ainda não à venda (sem LINHA.md ou sem os 3 HTML). Preço em dólar (US$). O pack libera os 8 guias.
-// Gerado em 2026-12-08 · LINHA.md presente.
+// pendente = ainda não à venda (sem LINHA.md ou sem o HTML trilíngue). Preço em dólar (US$). O pack libera os 8 guias.
+// Gerado em 2026-12-10 · LINHA.md presente.
 
 export const GUIAS = [
   {

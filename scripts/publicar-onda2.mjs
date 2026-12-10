@@ -52,16 +52,16 @@ try {
 
 console.log(`\n== 3/4 guias para o bucket privado "produtos" ==`);
 const base = E.SUPABASE_URL.trim().replace(/\/$/, ''), chave = E.SUPABASE_SECRET_KEY.trim();
-for (const id of GUIAS) for (const l of ['es', 'pt', 'en']) {
-  const arq = join(PRODUTOS, id, `${id}-${l}.html`);
-  if (!existsSync(arq)) { resumo.faltando.push(`${id}-${l}`); continue; }
-  if (seco) { resumo.guias.push(`${id}-${l} (seco)`); continue; }
-  const r = await fetch(`${base}/storage/v1/object/produtos/${id}/${id}-${l}.html`, {
+for (const id of GUIAS) { // desde 10/12: 1 arquivo por guia com es/pt/en (<id>/<id>.html); ver também scripts/subir-guias.mjs
+  const arq = join(PRODUTOS, id, `${id}.html`);
+  if (!existsSync(arq)) { resumo.faltando.push(id); continue; }
+  if (seco) { resumo.guias.push(`${id} (seco)`); continue; }
+  const r = await fetch(`${base}/storage/v1/object/produtos/${id}/${id}.html`, {
     method: 'POST', body: await readFile(arq), signal: AbortSignal.timeout(30000),
     headers: { apikey: chave, authorization: `Bearer ${chave}`, 'content-type': 'text/html', 'x-upsert': 'true', 'cache-control': 'no-cache' },
   });
-  if (!r.ok) { console.error(`  FALHOU ${id}-${l}: ${r.status} ${(await r.text()).slice(0, 120)}`); process.exit(1); }
-  resumo.guias.push(`${id}-${l}`);
+  if (!r.ok) { console.error(`  FALHOU ${id}: ${r.status} ${(await r.text()).slice(0, 120)}`); process.exit(1); }
+  resumo.guias.push(id);
 }
 console.log(`  ${seco ? 'subiria' : 'subiram'}: ${resumo.guias.length} · faltam: ${resumo.faltando.length}`);
 
