@@ -3,7 +3,8 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { GET, trocarMarcadores, idiomaInicial } from '../api/produto.mjs';
+import { GET, tratarProduto, trocarMarcadores, idiomaInicial } from '../api/produto.mjs';
+import { POST as suportePOST } from '../api/suporte.mjs';
 
 const E = { SUPABASE_URL: 'https://exemplo.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'pub', SUPABASE_SECRET_KEY: 'sec' };
 // Amostra no formato do arquivo trilíngue (10/12): rádios do seletor + links da rota de compra do site.
@@ -24,7 +25,25 @@ beforeEach(() => {
   };
 });
 afterEach(() => { globalThis.fetch = original; });
-const pedir = (q, tk = 'bom') => GET(new Request(`https://app.scexplorer.online/api/produto?${q}`, { headers: tk ? { authorization: `Bearer ${tk}` } : {} }), E);
+const pedir = (q, tk = 'bom') => tratarProduto(new Request(`https://app.scexplorer.online/api/produto?${q}`, { headers: tk ? { authorization: `Bearer ${tk}` } : {} }), E);
+
+// Regressão (15/12): a Vercel chama o export como GET(req, contexto). O contexto não pode virar o "ambiente",
+// senão o leitor responde 503 "não configurado" com as variáveis certas na Vercel.
+test('export da Vercel lê process.env mesmo recebendo um contexto como 2º argumento', async () => {
+  const antes = { ...process.env };
+  Object.assign(process.env, E, { RESEND_API_KEY: 're_teste' });
+  try {
+    const ctx = { waitUntil() {} };
+    const r = await GET(new Request('https://app.scexplorer.online/api/produto?id=noche&lang=es'), ctx);
+    assert.notEqual(r.status, 503, 'produto não pode dizer "não configurado" com o ambiente preenchido');
+    assert.equal(r.status, 401); // passou da checagem do ambiente e parou na sessão (sem token)
+    const s = await suportePOST(new Request('https://app.scexplorer.online/api/suporte', { method: 'POST', headers: { origin: 'https://app.scexplorer.online', 'content-type': 'application/json' }, body: '{' }), ctx);
+    assert.notEqual(s.status, 503, 'suporte não pode dizer "não configurado" com o ambiente preenchido');
+  } finally {
+    for (const k of Object.keys(process.env)) if (!(k in antes)) delete process.env[k];
+    Object.assign(process.env, antes);
+  }
+});
 
 test('produto ou idioma inválido → 400 sem tocar no banco', async () => {
   assert.equal((await pedir('id=pack-completo&lang=es')).status, 400);

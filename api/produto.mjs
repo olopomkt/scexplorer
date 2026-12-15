@@ -28,7 +28,11 @@ export function idiomaInicial(html, lang) {
     .replace(/<html lang="[^"]*"( data-inicial="[^"]*")?>/, `<html lang="${HTML_LANG[l]}" data-inicial="${l}">`);
 }
 
-export async function GET(req, E = process.env) {
+// A Vercel chama GET(req, contexto): o 2º argumento NÃO é o ambiente. Por isso o export só repassa o pedido
+// (o `E = process.env` como 2º parâmetro do export recebia o contexto e respondia 503 "não configurado").
+export const GET = (req) => tratarProduto(req);
+
+export async function tratarProduto(req, E = process.env) {
   const u = new URL(req.url);
   const id = u.searchParams.get('id') || '', lang = u.searchParams.get('lang') || 'es';
   if (!GUIAS.includes(id) || !LINGUAS.includes(lang)) return resposta(400, { erro: 'produto' });

@@ -44,7 +44,10 @@ async function dentroDoLimite(db, q) {
   return true;
 }
 
-export async function POST(req, E = process.env) {
+// A Vercel chama POST(req, contexto): o 2º argumento NÃO é o ambiente, então o export só repassa o pedido.
+export const POST = (req) => tratarSuporte(req);
+
+export async function tratarSuporte(req, E = process.env) {
   if (!origemOk(req)) return resposta(403, { erro: 'origem' });
   const destino = (E.SUPORTE_EMAIL_DESTINO || '').trim() || SUPORTE; // caixa do Resend Inboxes (MX no ar desde 07/12)
   if (!(E.RESEND_API_KEY || '').trim() || !EMAIL.test(destino)) return resposta(503, { erro: 'suporte não configurado' });
