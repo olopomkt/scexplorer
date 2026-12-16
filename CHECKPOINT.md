@@ -1,6 +1,6 @@
 # CHECKPOINT — SC Explorer (08/12/2026)
 
-## 🟡 16/12: atualização do app (vias, praias, Maps, lugares, Roteiros, Hablar) — commitada SEM `[deploy]`, aguarda o ok do dono
+## ✅ 16/12: atualização do app (vias, praias, Maps, lugares, Roteiros, Hablar) — PUBLICADA com o ok do dono (`40055a2` + `bf1f121` `[deploy]`, Vercel success; bundle conferido em app.scexplorer.online)
 - **Trânsito: 47 → 95 vias**, com GCR por dentro (Av. Nézio João Miranda, Rua Victalino Ávila, Papenborg, Tinguá, orla de Palmas e centro de Ganchos), Continente (Centro de São José, Praia Comprida, Kobrasol, Campinas, Barreiros, Estreito, Capoeiras, Coqueiros e Itaguaçu), Carvoeira, Córrego Grande, Lagoa (SC-404 e centrinho), sul (SC-405, aeroporto, Tapera, Caieira, Açores e Rua da Capela), norte (SC-401 em 3 pedaços + volta, SC-403 ida/volta, Cachoeira, Daniela, Brava e Lagoinha) e Palhoça (Praia do Sonho, orla Pinheira–Papagaio, Enseada de Brito, Praia de Fora, Morro dos Cavalos, Centro e Pedra Branca). Lista em `api/_lib/corredores.mjs`; cada via tem `m`/`mv` (metros da leitura avulsa SEM trânsito, ida/volta).
   - **Leitura ENCADEADA:** 1 chamada da TomTom lê até 6 vias vizinhas (pernas = vias). Se uma via foge de `m`, ela é relida sozinha (retorno na ligação). `solo`/`soloVolta` marcam as que nunca encadeiam ou só não encadeiam à tarde. A metade de cada via é FIXA (`cadeiasDaVez`): nenhuma via passa de 84 min sem leitura no pico.
   - **Cota:** ~18,2 mil Routing/mês de 20 mil (`node scripts/simular-cota.mjs`, que reprova acima de 19 mil ou com via acima de 120 min). Ao mudar vias: `node --env-file=.env scripts/medir-referencia.mjs [--volta] <ids>` e `scripts/calibrar-cadeias.mjs [--volta]`. Ambos gastam chamadas da TomTom.
@@ -12,7 +12,7 @@
 - **Roteiros:** respeita horário de funcionamento (419 → 0 paradas em lugar fechado), varia de um dia para o outro (99% → 2% de repetição), usa trânsito e vento ao vivo e mostra o porquê de cada parada. Sem hospedagem informada, o dia de carro fica na Ilha (antes, 45% das paradas caíam em GCR/Palhoça). `src/motor/horario.js` lê o texto de horário.
 - **Hablar:** lista suspensa de tema (23 temas em 2 grupos) e 7 montadores de pedido com concordância pt/es, 26 combos e 276 frases. Tema e idioma da tradução ficam guardados.
 - Testes: `npm test` 110/110, build ok. Revisão independente + QA no navegador (390x844 e 1280x800) com estado real das 95 vias: 0 erro de JS. Os 11 achados foram corrigidos.
-- **Publicar (com o ok do dono):** `git commit --allow-empty -m "Publicar atualização de 16/12 [deploy]" && git push`. Não há migration nem variável nova.
+- Publicado em 16/12 às 11h41 (sem migration nem variável nova).
 
 ## ✅ 10/12: guias premium trilíngues PUBLICADOS (`9ee9a6f` `[deploy]`, Vercel success, bundle novo no ar)
 - Bucket `produtos` = 8 arquivos `<id>/<id>.html` (es/pt/en no mesmo arquivo); os 24 antigos (`-es/-pt/-en`) APAGADOS depois de app e n8n apontarem para os novos. Subir de novo: `node --env-file=.env scripts/subir-guias.mjs` (confere byte a byte; `--apagar-antigos` remove o formato velho).
