@@ -51,8 +51,10 @@ try {
     values ('cs_test_ensaio_estado', $1, 'pase-7', current_date, now() - interval '1 day', now() + interval '6 days', 'usd', 0, 'test', true)`, [emailCom]);
   const admin = (await q(`select id from auth.users where raw_app_meta_data ->> 'role' = 'admin' limit 1`))[0]?.id;
 
+  const ja012 = (await q("select 1 from public._migrations where nome = '012_estado_fechar_leitura.sql'")).length > 0;
   const antes = await como('anon', null, 'select count(*)::int n from public.estado');
-  conferir('ANTES da 012: anônimo lê a tabela estado (o problema)', antes.linhas?.[0]?.n === 1, JSON.stringify(antes));
+  if (ja012) conferir('012 já aplicada (16/12): anônimo já NÃO lê a tabela estado', antes.erro === '42501', JSON.stringify(antes));
+  else conferir('ANTES da 012: anônimo lê a tabela estado (o problema)', antes.linhas?.[0]?.n === 1, JSON.stringify(antes));
 
   await c.query(m011);
   await c.query('savepoint id'); await c.query(m011); await c.query('release savepoint id');
