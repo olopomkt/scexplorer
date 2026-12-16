@@ -78,7 +78,7 @@ export const transito = {
     const sit = `${aviso}<div class="sit vidro">${ic('carro')}<div><b>${t(velho ? 'Última lectura' : 'Situación actual')}</b><small>${resumoCid}${cid === 'todas' && inc.length ? ` ${t('{n} incidentes en la región.', { n: inc.length })}` : ''}</small></div><span class="tag ${cls}">${titulo}</span></div>`;
     let corpo;
     if (modo === 'mapa') {
-      corpo = `<div class="mapa-m alto">${mapaVivo({ modo: 'transito', vista: cid === 'todas' ? 'transito' : `t:${cid}`, interativo: true, extra: `${sit}<div class="legenda-mapa vidro"><span><i class="baixa"></i>${t('Libre')}</span><span><i class="media"></i>${t('Moderado')}</span><span><i class="alta"></i>${t('Lento')}</span></div>` })}</div>`;
+      corpo = `<div class="mapa-m alto tr">${mapaVivo({ modo: 'transito', vista: cid === 'todas' ? 'transito' : `t:${cid}`, interativo: true, extra: `${sit}<div class="legenda-mapa vidro"><span><i class="baixa"></i>${t('Libre')}</span><span><i class="media"></i>${t('Moderado')}</span><span><i class="alta"></i>${t('Lento')}</span></div>` })}</div>`;
     } else if (modo === 'vias') {
       const grupos = GRUPOS.map(([g, nome, i]) => [nome, i, ordenarVias(lista.filter((v) => grupoVia(v) === g))]).filter(([, , l]) => l.length);
       corpo = `${sit.replace('sit vidro', 'sit vidro solto')}${lista.length ? grupos.map(([nome, i, l]) => `<h2 class="sec-t">${ic(i)}${t(nome)}<span class="cont-t">${l.length}</span></h2><div class="card-lista vidro">${l.map(linhaTrecho).join('')}</div>`).join('') : `<div class="card-lista vidro">${vazio(t('Sin datos de tránsito por ahora.'))}</div>`}

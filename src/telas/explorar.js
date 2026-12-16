@@ -2,7 +2,7 @@
 // com busca, região, filtros e "perto de mim". Detalhe de cada lugar em /lugar/:id. Sem IA, sem lugar inventado.
 import { t, tx, hora, num, partesSP } from '../i18n.js';
 import { prefs } from '../prefs.js';
-import { ic, img, link, esc, cab, chips, lot } from '../ui.js';
+import { ic, img, link, esc, cab, chips, lot, linkMapa } from '../ui.js';
 import { distKm } from '../conteudo/lugares.js';
 import { CATALOGO, CAT, CATS_COMER, CATS_NOITE, ZONAS, CIDADES, lugar } from '../conteudo/catalogo.js';
 import { NOITE_PALMAS } from '../conteudo/gcr-2026-12.js';
@@ -129,7 +129,6 @@ export const lugarDetalhe = {
     if (!x) return `${cab(t('Explorar'))}${vazio(t('No encontramos este lugar.'))}`;
     const fav = ehFav(x), noDia = prefs.meuDia.includes(x.id);
     const cidade = x.cidade === 'Gov. Celso Ramos' ? 'Governador Celso Ramos' : x.cidade || 'Florianópolis';
-    const consulta = encodeURIComponent(`${x.nome}, ${x.endereco || x.bairro || ''} ${cidade}, SC`);
     const dados = [
       x.duracao ? [ic('relogio'), esc(x.duracao)] : null,
       x.dificuldade ? [ic('montanha'), t(DIFIC[norm(x.dificuldade)] || 'Media')] : null,
@@ -145,7 +144,7 @@ export const lugarDetalhe = {
       ${dados.length ? `<div class="lg-dados">${dados.map(([i, v]) => `<span class="vidro">${i}${v}</span>`).join('')}</div>` : ''}
       ${x.cuidado ? `<p class="dec-aviso vidro lg-cuidado">${ic('alerta')}<span>${esc(tx(x.cuidado))}</span></p>` : ''}
       <div class="lg-acoes">
-        <a class="btn-pri" href="https://www.google.com/maps/search/?api=1&query=${consulta}" target="_blank" rel="noopener">${ic('navegar')}${t('Cómo llegar')}</a>
+        <a class="btn-pri" href="${linkMapa(x, cidade)}" target="_blank" rel="noopener">${ic('navegar')}${t('Cómo llegar')}</a>
         <div class="lg-bts">
           <button type="button" class="btn-sec${fav ? ' on' : ''}" data-fav-lugar="${esc(x.id)}" aria-pressed="${fav}">${ic('coracao')}${fav ? t('En favoritos') : t('Favorito')}</button>
           <button type="button" class="btn-sec${noDia ? ' on' : ''}" data-meu-dia="${esc(x.id)}" aria-pressed="${noDia}">${ic(noDia ? 'check' : 'mais')}${t('Mi día')}</button>

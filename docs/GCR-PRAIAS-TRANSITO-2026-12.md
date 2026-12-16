@@ -154,7 +154,7 @@ em GCR. Se o dono conhece lugares assim, basta mandar o nome (e o Instagram) que
 |---|---|---|
 | Rod. Francisco Wollinger (`gcr-acesso`, ida e volta) | BR-101 → Ganchos (acesso Norte) | já existia; **rótulo trocado** (era "SC-410") |
 | GCR-120 (`gcr-palmas`, ida e volta) | Av. Papenborg → Caieira → Armação (acesso Sul) | já existia |
-| Camino de la costa (`gcr-ganchos`, ida e volta) | Armação → Fazenda → Praia Grande → Palmas → Ganchos | já existia (é o "caminho por dentro") |
+| Camino de la costa (`gcr-ganchos`, ida e volta) | Fazenda da Armação → Palmas → Ganchos (pela costa) | já existia. **Correção 16/12/2026:** NÃO é o "caminho por dentro"; o que cruza a península por dentro é a Av. Nézio João Miranda (`gcr-nezio`, Areias de Baixo → Fazenda da Armação), com a Rua Victalino Ávila (`gcr-areias`) ligando o acesso Norte ao Sul |
 | BR-101 (`big-gcr`) | Biguaçu → GCR, sentido norte | já existia |
 | Rod. Francisco Wollinger (trecho `sc410gcr`, TomTom Flow) | um ponto do acesso | já existia; **rótulo trocado** |
 | **Contorno Viário (BR-101)** (`sj-contorno`) 🆕 | Palhoça (BR-101) → acesso Norte de GCR, pelo Contorno | 55,3 km, 38 min sem trânsito (teste de 09/12) |

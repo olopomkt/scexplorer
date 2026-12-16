@@ -1,7 +1,7 @@
 // Praias: lista com lotação estimada, detalhe de cada praia e mapa de ocupação.
 import { t, tx, num, hh, hora, rumo } from '../i18n.js';
 import { prefs } from '../prefs.js';
-import { ic, img, link, esc, lot, cab, seg, chips, comoChegar, foto, nivelUV } from '../ui.js';
+import { ic, img, link, esc, lot, cab, seg, chips, linkMapa, foto, nivelUV } from '../ui.js';
 import { PRAIAS, REGIOES, praia as acharPraia } from '../conteudo/lugares.js';
 import { lotacaoAgora, curvaDoDia, nivel } from '../motor/lotacao.js';
 import { mapaVivo, legendaOcup } from '../mapa.js';
@@ -165,7 +165,7 @@ function detalhe(ctx) {
     <div class="det-mapa">${mapaVivo({ modo: 'praia', vista: `praia:${p.id}`, interativo: true, cooperativo: true })}</div>
     <div class="det-ima vidro">${ic('gota')}<span><b>${ima === 'propria' ? t('Apta para baño') : ima === 'impropria' ? t('No apta para baño') : t('Calidad del agua')}</b><small>${ima ? t('IMA · último informe') : t('Consultá el informe del IMA antes de bañarte.')}</small></span>${ima ? `<span class="tag ${ima === 'propria' ? 'ok' : 'bad'}">${t(ima === 'propria' ? 'Apta' : 'No apta')}</span>` : `<a class="tag inf" href="https://balneabilidade.ima.sc.gov.br/" target="_blank" rel="noopener">IMA ${ic('externo')}</a>`}</div>
     ${c.astro?.por ? `<div class="det-ima vidro">${ic('nascer')}<span><b>${t('Sol')}: ${hora(c.astro.nascer)} · ${hora(c.astro.por)}</b><small>${t('UV {n} · {nivel}', { n: c.uv_max_hoje ?? '–', nivel: t(nivelUV(c.uv_max_hoje ?? 0)) })}</small></span></div>` : ''}
-    <a class="btn-pri" href="${comoChegar(p.nome, CIDADE_REG[p.regiao])}" target="_blank" rel="noopener">${ic('navegar')}${t('Cómo llegar')}</a>
+    <a class="btn-pri" href="${linkMapa(p, CIDADE_REG[p.regiao])}" target="_blank" rel="noopener">${ic('navegar')}${t('Cómo llegar')}</a>
   </div>`;
 }
 

@@ -9,8 +9,8 @@ import { CENTRO_ZONA } from './perfil.js';
 import { temOnibus } from './onibus.js';
 
 export const faceDe = (p) => FACES[p.id] ?? p.face ?? null;
-// zona do clima/mar de cada região (as baías do "centro" ficam a norte ou a sul da ponte)
-export const zonaDe = (p) => (p.regiao === 'centro' ? (p.lat > -27.6 ? 'norte' : 'sul') : p.regiao);
+// zona do clima/mar de cada região (as baías do "centro" e do continente ficam a norte ou a sul da ponte)
+export const zonaDe = (p) => (p.regiao === 'centro' || p.regiao === 'continente' ? (p.lat > -27.6 ? 'norte' : 'sul') : p.regiao);
 const difAng = (a, b) => { const d = Math.abs((((a - b) % 360) + 360) % 360); return d > 180 ? 360 - d : d; };
 const ROTA_REGIAO = { norte: 'jurere', leste: 'lagoa', sul: 'campeche', palhoca: 'guarda', gcr: 'gcr' };
 
@@ -109,6 +109,7 @@ export function avaliar(estado, p, opts = {}) {
     else motivos.push(['~{n} min en auto desde el Centro', { n: rota.min }]);
   }
   if (p.conferido === false) s -= 2; // dado novo, ainda não conferido pelo dono
+  if (p.soPasseio) s -= 40; // praia de passeio (água do continente costuma dar imprópria): nunca "a melhor para ir agora"
 
   return { praia: p, nota: Math.round(s), valor: v, nivel: nivel(v), motivos: motivos.slice(0, 3), contras: contras.slice(0, 2), relacaoVento: rv, onda: o };
 }
@@ -129,8 +130,9 @@ export function planoB(estado, p, { h = partesSP().h, perfil = null } = {}) {
   const tg = new Set(p.tags || []);
   const familia = perfil === 'familia' || p.criancas;
   // mesmo lado do canal: da Ilha para a Ilha, do continente para o continente (perto em linha reta não é perto de carro)
-  const lado = (x) => (x.regiao === 'palhoca' || x.regiao === 'gcr' ? x.regiao : 'ilha');
-  const cands = PRAIAS.filter((q) => q.id !== p.id && lado(q) === lado(p) && !(q.tags || []).includes('naturista') && q.acesso !== 'barco' && !(familia && q.acesso === 'trilha'))
+  const lado = (x) => (['palhoca', 'gcr', 'continente'].includes(x.regiao) ? x.regiao : 'ilha');
+  // praia de passeio só vira plano B de outra praia de passeio (não se troca uma praia de banho por elas)
+  const cands = PRAIAS.filter((q) => q.id !== p.id && lado(q) === lado(p) && !(q.tags || []).includes('naturista') && q.acesso !== 'barco' && !(familia && q.acesso === 'trilha') && (!q.soPasseio || p.soPasseio))
     .map((q) => {
       const d = distKm(p, q), v = estimar(estado, q, hh);
       const parecida = (q.mar === p.mar ? 1 : 0) + (q.tags || []).filter((x) => tg.has(x)).length;
@@ -148,6 +150,6 @@ export function planoB(estado, p, { h = partesSP().h, perfil = null } = {}) {
 
 // Praias abrigadas do vento agora (vento forte = 18 km/h ou mais), as mais conhecidas primeiro.
 export function abrigadas(estado, limite = 6) {
-  return PRAIAS.filter((p) => relacaoVento(estado, p) === 'abrigada' && ventoNa(estado, p).kmh >= 18 && p.acesso !== 'barco')
+  return PRAIAS.filter((p) => relacaoVento(estado, p) === 'abrigada' && ventoNa(estado, p).kmh >= 18 && p.acesso !== 'barco' && !p.soPasseio)
     .sort((a, b) => b.pop - a.pop).slice(0, limite);
 }

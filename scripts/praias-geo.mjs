@@ -24,6 +24,8 @@ const OSM = {
   pantano: 'r6464167', ribeirao: 'r6690006',
   mole: { costa: [-27.6030, -48.4330], meio: 480 },
   santoantonio: { costa: [-27.5070, -48.5205], meio: 330 },
+  // 16/12/2026: o contorno "Jurerê" (r3418711) é a praia inteira e já é de 'jurere'; o trecho Tradicional sai da costa
+  juretradicional: { costa: [-27.4378, -48.4880], meio: 700 },
 };
 
 async function overpass(q) {

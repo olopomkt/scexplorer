@@ -207,4 +207,45 @@ export const PRAIAS_NOVAS = [
     txt: { es: 'Mar calmo y cristalino de arena suave, pasando el Ribeirão da Ilha.', pt: 'Mar calmo e cristalino de areia fofa, depois do Ribeirão da Ilha.', en: 'Calm, crystal-clear water and soft sand, past Ribeirão da Ilha.' },
     cuidado: null,
     fonte: 'https://www.queroviajarmais.com/praias-de-florianopolis/', conferido: false },
+
+  // 16/12/2026: as duas da lista do Guia Floripa (guiafloripa.com.br/turismo/praias) que faltavam na base.
+  // Jurerê Tradicional: o OSM tem UM contorno só para Jurerê inteira (r3418711, já usado em 'jurere'); a areia
+  // daqui sai da faixa da linha da costa (scripts/praias-geo.mjs), por isso osm: null.
+  { id: 'juretradicional', nome: 'Jurerê Tradicional', regiao: 'norte', lat: -27.4378, lon: -48.4880, mar: 'baia', face: 357, pop: 0.85, foto: 'ensDia', tags: ['familia', 'tranquilo'],
+    osm: null, segredo: false, criancas: true, pet: false, acesso: 'carro',
+    txt: { es: 'La misma playa que Jurerê Internacional, del lado de Canasvieiras: casas de veraneo frente a la arena y mar calmo y playo, ideal con chicos.', pt: 'A mesma praia de Jurerê Internacional, do lado de Canasvieiras: casas de veraneio de frente para a areia e mar calmo e raso, ideal para crianças.', en: 'The same beach as Jurerê Internacional, on the Canasvieiras side: holiday homes facing the sand and calm, shallow water, great for kids.' },
+    cuidado: null,
+    fonte: 'https://guiafloripa.com.br/turismo/praias/jurere-tradicional', conferido: false },
+  { id: 'cacupe', nome: 'Praia do Cacupé', regiao: 'centro', bairro: 'Cacupé', lat: -27.54235, lon: -48.52521, mar: 'baia', face: 217, pop: 0.3, foto: 'ensPor', tags: ['romantico', 'gastronomico', 'tranquilo'],
+    osm: 'r9244984', segredo: false, criancas: true, pet: false, acesso: 'carro',
+    txt: { es: 'Playitas de bahía casi sin olas, entre piedras, con vista a la Beira-Mar y a los puentes; restaurantes de muy buen nivel.', pt: 'Prainhas de baía quase sem ondas, entre pedras, com vista para a Beira-Mar e as pontes; restaurantes de alto padrão.', en: 'Small bay beaches with almost no waves, between rocks, facing Beira-Mar and the bridges; upscale restaurants.' },
+    cuidado: { es: 'Arena angosta y casi nadie se baña: es más para pasear y comer. Mirá el informe del IMA antes de meterte al agua.', pt: 'Areia estreita e quase ninguém toma banho: é mais para passear e comer. Confira o relatório do IMA antes de entrar na água.', en: 'Narrow sand and hardly anyone swims: it is more for a stroll and a meal. Check the IMA report before going in.' },
+    fonte: 'https://guiafloripa.com.br/turismo/praias/cacupe', conferido: false },
+
+  // ───────────── CONTINENTE (Florianópolis) ─────────────
+  // Praias urbanas da Baía Sul, do lado do continente. soPasseio: true = mais para passeio e pôr do sol que para banho
+  // (o decisor não as indica como "melhor praia agora" nem como plano B de outra praia).
+  // Balneabilidade: no relatório do IMA de julho/2024 os 8 pontos do continente (Saudade, Meio, Itaguaçu, Palmeiras,
+  // Bom Abrigo e outros) deram impróprios; a Praia do Meio, em todas as amostras
+  // (https://www.nsctotal.com.br/saude/praias-do-continente-em-florianopolis-estao-improprias-para-banho).
+  { id: 'saudade', nome: 'Praia da Saudade', regiao: 'continente', bairro: 'Coqueiros', lat: -27.61167, lon: -48.5808, mar: 'baia', face: 158, pop: 0.2, foto: 'centro', tags: ['tranquilo'],
+    osm: 'r7889565', segredo: false, criancas: false, pet: false, acesso: 'carro', soPasseio: true,
+    txt: { es: 'Playa urbana de Coqueiros, de mar calmo y con costanera para caminar, con vista a la Bahía Sur.', pt: 'Praia urbana de Coqueiros, de mar calmo e com calçadão para caminhar, com vista para a Baía Sul.', en: 'An urban beach in Coqueiros with calm water and a seafront path, overlooking the South Bay.' },
+    cuidado: { es: 'Más para pasear que para bañarse: el IMA suele dar no apta el agua del continente. Mirá el último informe antes de meterte.', pt: 'Mais para passear do que para banho: o IMA costuma dar a água do continente como imprópria. Confira o último relatório antes de entrar.', en: 'Better for a stroll than a swim: IMA often rates mainland water as unfit. Check the latest report before going in.' },
+    fonte: 'https://guiafloripa.com.br/cidade/bairros/coqueiros', conferido: false },
+  { id: 'meiocoqueiros', nome: 'Praia do Meio (Coqueiros)', regiao: 'continente', bairro: 'Coqueiros', lat: -27.61377, lon: -48.58521, mar: 'baia', face: 129, pop: 0.2, foto: 'avenida', tags: ['tranquilo'],
+    osm: 'r9259456', segredo: false, criancas: false, pet: false, acesso: 'carro', soPasseio: true,
+    txt: { es: 'Al lado de la Saudade, con más arena y costanera; los domingos parte de la calle es bicisenda.', pt: 'Ao lado da Saudade, com mais areia e calçadão; aos domingos parte da rua vira ciclofaixa.', en: 'Next to Saudade, with more sand and a seafront path; on Sundays part of the street becomes a bike lane.' },
+    cuidado: { es: 'En el informe del IMA de 2024 dio no apta en todas las muestras: es para caminar, no para bañarse.', pt: 'No relatório do IMA de 2024 deu imprópria em todas as amostras: é para caminhar, não para banho.', en: 'In IMA’s 2024 report it was unfit in every sample: come for a walk, not a swim.' },
+    fonte: 'https://guiafloripa.com.br/cidade/bairros/coqueiros', conferido: false },
+  { id: 'itaguacu', nome: 'Praia de Itaguaçu', regiao: 'continente', bairro: 'Itaguaçu', lat: -27.61683, lon: -48.59037, mar: 'baia', face: 201, pop: 0.25, foto: 'ensPor', tags: ['tranquilo', 'gastronomico'],
+    osm: 'r7889564', segredo: false, criancas: false, pet: false, acesso: 'carro', soPasseio: true,
+    txt: { es: 'Según la leyenda, las piedras en el agua son brujas petrificadas; en la orilla hay restaurantes con vista a la Bahía Sur.', pt: 'Segundo a lenda, as pedras na água são bruxas petrificadas; na orla há restaurantes com vista para a Baía Sul.', en: 'Legend says the rocks in the water are witches turned to stone; the waterfront has restaurants overlooking the South Bay.' },
+    cuidado: { es: 'Más para mirar y comer que para bañarse: el IMA suele dar no apta el agua del continente. Mirá el último informe.', pt: 'Mais para olhar e comer do que para banho: o IMA costuma dar a água do continente como imprópria. Confira o último relatório.', en: 'Better for the view and a meal than a swim: IMA often rates mainland water as unfit. Check the latest report.' },
+    fonte: 'https://guiafloripa.com.br/cidade/bairros/itaguacu', conferido: false },
+  { id: 'bomabrigo', nome: 'Praia do Bom Abrigo', regiao: 'continente', bairro: 'Bom Abrigo', lat: -27.61157, lon: -48.5975, mar: 'baia', face: 279, pop: 0.15, foto: 'beiraNoite', tags: ['tranquilo', 'romantico'],
+    osm: 'r6464173', segredo: false, criancas: false, pet: false, acesso: 'carro', soPasseio: true,
+    txt: { es: 'Barrio tranquilo con una de las vistas más lindas de la Bahía Sur: pasarela frente al mar y bares para el after.', pt: 'Bairro tranquilo com uma das vistas mais bonitas da Baía Sul: passarela à beira-mar e bares para o happy hour.', en: 'A quiet neighborhood with one of the best South Bay views: a seafront boardwalk and bars for happy hour.' },
+    cuidado: { es: 'Hoy casi nadie se baña acá y el IMA suele dar no apta el agua del continente: vení a caminar y mirar la vista.', pt: 'Hoje quase ninguém toma banho aqui e o IMA costuma dar a água do continente como imprópria: venha caminhar e ver a vista.', en: 'Hardly anyone swims here nowadays and IMA often rates mainland water as unfit: come for the walk and the view.' },
+    fonte: 'https://guiafloripa.com.br/cidade/bairros/bom-abrigo', conferido: false },
 ];

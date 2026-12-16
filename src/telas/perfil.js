@@ -4,6 +4,7 @@ import { prefs } from '../prefs.js';
 import { ic, link, cab, img, esc } from '../ui.js';
 import { PERGUNTAS, PASSOS, temPerfil } from '../motor/perfil.js';
 import { praia } from '../conteudo/lugares.js';
+import { lugar } from '../conteudo/catalogo.js';
 import { suportaPush, inscricaoAtual, ativarPush, desativarPush, enviarTeste } from '../dados/push.js';
 import { CIDADES_AVISO, slugDeCidade, nomeDeCidade } from '../dados/avisos-regras.js';
 import { cartaoInstalar, preTelaAvisos, botaoInstalar } from './instalar.js';
@@ -71,8 +72,8 @@ export const perfil = {
           </div>
           ${ajustesCelular()}</div>
         <div class="pf-l vidro">
-          ${link('/mi-dia', `${ic('calendario')}<span>${t('Mi día')}</span><em>${prefs.meuDia.length}${ic('seta', 'seta')}</em>`, 'pf-r')}
-          ${link('/explorar?cat=favs', `${ic('coracao')}<span>${t('Favoritos')}</span><em>${favs.length + prefs.lugaresFav.length}${ic('seta', 'seta')}</em>`, 'pf-r')}
+          ${link('/mi-dia', `${ic('calendario')}<span>${t('Mi día')}</span><em>${prefs.meuDia.filter(lugar).length}${ic('seta', 'seta')}</em>`, 'pf-r')}
+          ${link('/explorar?cat=favs', `${ic('coracao')}<span>${t('Favoritos')}</span><em>${favs.length + prefs.lugaresFav.filter(lugar).length}${ic('seta', 'seta')}</em>`, 'pf-r')}
           ${link('/sos', `${ic('saude')}<span>${t('Emergencias')}</span><em>${ic('seta', 'seta')}</em>`, 'pf-r')}
           ${link('/guias-premium', `${ic('sacola')}<span>${t('Guías premium')}</span><em>${ic('seta', 'seta')}</em>`, 'pf-r')}
           ${link('/?tutorial=1', `${ic('info')}<span>${t('Ver tutorial')}</span><em>${ic('seta', 'seta')}</em>`, 'pf-r')}

@@ -11,6 +11,8 @@ export const REGIOES = {
   leste: { es: 'Este', pt: 'Leste', en: 'East' },
   sul: { es: 'Sur', pt: 'Sul', en: 'South' },
   centro: { es: 'Centro y bahías', pt: 'Centro e baías', en: 'Downtown & bays' },
+  // 16/12/2026: praias do continente de Florianópolis (Coqueiros, Itaguaçu, Bom Abrigo). Já era zona do Explorar e do roteiro.
+  continente: { es: 'Continente', pt: 'Continente', en: 'Mainland' },
   palhoca: { es: 'Palhoça', pt: 'Palhoça', en: 'Palhoça' },
   gcr: { es: 'Gob. Celso Ramos', pt: 'Gov. Celso Ramos', en: 'Gov. Celso Ramos' },
 };

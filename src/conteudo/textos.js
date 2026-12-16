@@ -7,8 +7,12 @@ import { DA } from './textos-avisos.js';
 import { DL } from './textos-lugares.js';
 import { DG } from './textos-gcr.js';
 import { DM } from './textos-metricas.js';
+import { DF } from './textos-falas.js';
+import { DR } from './textos-roteiros.js';
 
 export const D = {
+  ...DF, // aba Hablar 12/2026: temas da lista suspensa, montadores por categoria e combos (textos-falas.js)
+  ...DR, // Itinerarios 16/12/2026: o "por qué" de cada parada, trânsito ao vivo, INMET e "Mi día" (textos-roteiros.js)
   ...DM, // métricas 12/2026: "Sobre vos", pesquisa de fim de viagem e convites (textos-metricas.js)
   ...DC, // conta, central de ayuda, instalação e avisos (as chaves abaixo valem mais, se repetirem)
   ...DO, // loja, tutorial, trava do app e avisos de dado velho (Onda 2)

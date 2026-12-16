@@ -14,7 +14,7 @@ import {
 const ROT_GENERO = { homem: 'Hombre', mulher: 'Mujer', outro: 'Otro', nao_dizer: 'Prefiero no decir' };
 const ROT_AJUDA = { nada: 'Nada', pouco: 'Poco', normal: 'Normal', muito: 'Mucho' };
 const FINALIDADE = 'Opcional. Lo usamos solo para estadísticas del SC Explorer (de dónde vienen y qué edad tienen nuestros viajeros). Nunca se muestra ni se vende, y podés borrarlo cuando quieras.';
-const CIDADE_PRAIA = { norte: 'Florianópolis', leste: 'Florianópolis', sul: 'Florianópolis', centro: 'Florianópolis', palhoca: 'Palhoça', gcr: 'Gov. Celso Ramos' };
+const CIDADE_PRAIA = { norte: 'Florianópolis', leste: 'Florianópolis', sul: 'Florianópolis', centro: 'Florianópolis', continente: 'Florianópolis', palhoca: 'Palhoça', gcr: 'Gov. Celso Ramos' }; // continente = Coqueiros, Itaguaçu, Bom Abrigo (Florianópolis continental)
 const ESTRELA = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>';
 
 export function nomePais(cod) {

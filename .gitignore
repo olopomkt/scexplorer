@@ -10,3 +10,6 @@ public/dev-estado.json
 
 # despejos crus de pesquisa (OSM), não fazem parte do app
 .pesquisa/
+
+# cache do Python (scripts/auditar-maps.py)
+__pycache__/

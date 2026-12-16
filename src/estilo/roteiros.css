@@ -1,0 +1,5 @@
+/* Itinerarios (16/12/2026): a linha do "por qué" de cada parada, no mesmo desenho dos alertas e do plano B (onda3.css). */
+.linha-t small.rt-pq { display: flex; align-items: flex-start; gap: 5px; margin-top: 4px; color: var(--a-texto-2); }
+.linha-t small.rt-pq .ic { width: 13px; height: 13px; flex: none; margin-top: 1px; color: var(--a-pri); }
+/* Mi día: aviso de ponte na perna e o botão de ordenar */
+.md-ponte { color: var(--a-media, #F5B83D); }

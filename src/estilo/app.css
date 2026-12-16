@@ -181,6 +181,8 @@ ol { margin: 0; padding: 0; list-style: none; }
 /* ===== mapas ===== */
 .mapa-m { position: relative; margin: 12px 16px 0; border-radius: 20px; overflow: hidden; background: var(--a-mapa-fundo); border: 1px solid var(--a-borda); }
 .mapa-m.alto { height: calc(100dvh - 230px); min-height: 380px; max-height: 760px; }
+/* trânsito: filtro de cidade + modos acima do mapa; sem isso o cartão "Situación actual" ficava atrás das abas (QA 16/12/2026) */
+.mapa-m.alto.tr { height: calc(100dvh - 315px); min-height: 340px; }
 /* mapa vivo (MapLibre): prévia estática por baixo até o vetorial carregar */
 .mapa-vivo { position: absolute; inset: 0; overflow: hidden; isolation: isolate; }
 .mapa-vivo .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: saturate(.7) blur(1.5px); transform: scale(1.03); transition: opacity .45s ease; }
@@ -475,6 +477,7 @@ ol { margin: 0; padding: 0; list-style: none; }
   .leve code { font: 500 11.5px ui-monospace, monospace; color: var(--a-pri); word-break: break-all; }
   .mcab { padding-top: 22px; }
   .mapa-m.alto { height: calc(100dvh - 200px); }
+  .mapa-m.alto.tr { height: calc(100dvh - 255px); }
   .det-foto, .chuva-topo, .bv-foto { border-radius: 0 0 24px 24px; }
 
   .capa { margin: 0 -24px; height: 300px; padding: 30px 34px; display: flex; flex-direction: column; justify-content: flex-start; gap: 14px; }

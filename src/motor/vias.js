@@ -1,7 +1,15 @@
 // Uma lista só de vias para a tela de Trânsito, o mapa e o resumo: os 14 trechos (TomTom Flow, velocidade num
-// ponto) e os 47 corredores (TomTom Routing: avenida, rodovia ou acesso de praia inteiro, com os pedaços parados).
+// ponto) e os 95 corredores (TomTom Routing: avenida, rodovia ou acesso de praia inteiro, com os pedaços parados).
 // Quando um corredor cobre a mesma via de um trecho (Beira-Mar Norte, Contorno), o trecho sai da lista: o corredor é mais completo.
-const TRECHO_COBERTO = { beiramar: 'fl-beiramar', contorno: 'sj-contorno' };
+// 16/12/2026: SC-404 (Morro da Lagoa), SC-403, SC-405 (Rio Tavares → Morro das Pedras), SC-401 e o acesso Norte de GCR
+// ganharam corredor próprio.
+const TRECHO_COBERTO = {
+  beiramar: 'fl-beiramar', contorno: 'sj-contorno', lagoa: 'fl-sc404', sc403: 'fl-sc403', sc406sul: 'fl-sc405',
+  sc401: 'fl-sc401-cacupe', sc410gcr: 'gcr-acesso', br101pinheira: 'pal-br101sul', br101pal: 'sj-br101', sc406barra: 'fl-riovermelho',
+};
+// Corredor só de COMPARAÇÃO (bloco 'Vías alternativas' de GCR): a BR-101 inteira de Palhoça a GCR repete a pista de
+// sj-br101, big-br101 e big-gcr. Fica fora da lista e do mapa; o bloco lê o estado direto.
+const SO_COMPARACAO = new Set(['sj-br101gcr']);
 export const CIDADES = [['floripa', 'Isla'], ['saojose', 'São José'], ['palhoca', 'Palhoça'], ['biguacu', 'Biguaçu'], ['gcr', 'Gob. Celso Ramos']];
 
 // cidade e papel dos trechos antigos (o coletor só guarda a região da Ilha); os avisos usam o mesmo mapa
@@ -30,7 +38,7 @@ export function vias(estado) {
   }));
   // corredor lido há mais de 120 min não entra: a via volta a ser mostrada pelo trecho do Flow (auditoria P0-2)
   const agora = Date.now();
-  const corr = (estado?.corredores?.vias || []).filter((x) => !x.lido_em || agora - Date.parse(x.lido_em) <= VELHO_MIN * 6e4)
+  const corr = (estado?.corredores?.vias || []).filter((x) => !SO_COMPARACAO.has(x.id)).filter((x) => !x.lido_em || agora - Date.parse(x.lido_em) <= VELHO_MIN * 6e4)
     .map((x) => ({ ...x, fonte: 'corredor', ref: placa(x.via) }));
   const temCorr = new Set(corr.map((x) => x.id));
   return [...trechos.filter((x) => !temCorr.has(TRECHO_COBERTO[x.id])), ...corr];

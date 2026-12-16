@@ -4,91 +4,34 @@
 // INMET (avisos), AwesomeAPI com ExchangeRate-API de reserva (câmbio). Também resume os relatos das praias e dispara os avisos no celular.
 import { resumirRelatos } from './base.mjs';
 import { enviarAvisos } from './push.mjs';
+import { CORREDORES } from './corredores.mjs';
 // Nenhuma IA. Se uma fonte falhar, a seção dela fica com o último valor bom (marcada em `falhas`).
 
 export const TRECHOS = [
   // ponto = onde a TomTom encaixa o segmento (testado em 23/11/2026). de → para = sentido do fluxo.
-  { id: 'sc401', via: 'SC-401', de: 'Centro', para: 'Norte de la Isla', regiao: 'norte', ponto: [-27.5150, -48.4950] },
-  { id: 'sc403', via: 'SC-403', de: 'SC-401', para: 'Ingleses', regiao: 'norte', ponto: [-27.4520, -48.4150] },
-  { id: 'lagoa', via: 'SC-404', de: 'Lagoa', para: 'Itacorubi', regiao: 'leste', ponto: [-27.5930, -48.4880] },
-  { id: 'riotavares', via: 'SC-406', de: 'Lagoa', para: 'Rio Tavares', regiao: 'sul', ponto: [-27.6420, -48.4900] },
-  { id: 'viaexpsul', via: 'Via Expressa Sul', de: 'Aeropuerto', para: 'Centro', regiao: 'sul', ponto: [-27.6230, -48.5350] },
+  { id: 'sc401', via: 'SC-401', de: 'Centro', para: 'Norte de la Isla', regiao: 'norte', ponto: [-27.50499, -48.51397] },
+  { id: 'sc403', via: 'SC-403', de: 'SC-401', para: 'Ingleses', regiao: 'norte', ponto: [-27.44806, -48.42997] },
+  { id: 'lagoa', via: 'SC-404', de: 'Lagoa', para: 'Itacorubi', regiao: 'leste', ponto: [-27.59975, -48.48406] },
+  { id: 'riotavares', via: 'SC-406', de: 'Lagoa', para: 'Rio Tavares', regiao: 'sul', ponto: [-27.64485, -48.47696] },
+  { id: 'viaexpsul', via: 'Via Expressa Sul', de: 'Aeropuerto', para: 'Centro', regiao: 'sul', ponto: [-27.62251, -48.52769] },
   { id: 'ponte', via: 'Puentes', de: 'Isla', para: 'Continente', regiao: 'centro', ponto: [-27.5965, -48.5635] },
+  // 16/12/2026: pontos de sc401, sc403, lagoa, riotavares, viaexpsul, sc406sul e sc410gcr movidos para cima da via (os
+  // antigos ficavam a 0,6–1,9 km da rodovia, em mata ou na água); conferidos na flowSegmentData (segmento certo devolvido).
   { id: 'beiramar', via: 'Beira-Mar Norte', de: 'Agronômica', para: 'Centro', regiao: 'centro', ponto: [-27.5830, -48.5470] },
   // 05/12/2026: pontos novos conferidos na TomTom (nome da via nas duas pontas do segmento).
   { id: 'tunel', via: 'Túnel Antonieta de Barros', de: 'Centro', para: 'Aeropuerto', regiao: 'sul', ponto: [-27.6078, -48.5461] },
   { id: 'sc406barra', via: 'SC-406', de: 'Lagoa', para: 'Rio Vermelho', regiao: 'leste', ponto: [-27.5830, -48.4420] },
-  { id: 'sc406sul', via: 'SC-406', de: 'Rio Tavares', para: 'Armação', regiao: 'sul', ponto: [-27.6650, -48.5040] },
+  { id: 'sc406sul', via: 'SC-405', de: 'Rio Tavares', para: 'Morro das Pedras', regiao: 'sul', ponto: [-27.67859, -48.50903] }, // id antigo mantido (histórico); no OSM é a SC-405
   { id: 'br101pal', via: 'BR-101', de: 'São José', para: 'Palhoça', regiao: 'palhoca', ponto: [-27.6233, -48.6524] },
   { id: 'br101pinheira', via: 'BR-101', de: 'Palhoça', para: 'Pinheira', regiao: 'palhoca', ponto: [-27.8500, -48.6400] },
   { id: 'contorno', via: 'Contorno Viário', de: 'Palhoça', para: 'Biguaçu', regiao: 'continente', ponto: [-27.6000, -48.6900] },
   // 09/12/2026: "SC-410" saiu do rótulo (o id fica): no OSM a SC-410 é Tijucas–Nova Trento e a via de GCR é a
   // Rod. Francisco Wollinger, sem número estadual; o guia e a ALESC (2009) dizem SC-410, sem fonte oficial atual.
-  { id: 'sc410gcr', via: 'Rod. Francisco Wollinger', de: 'BR-101', para: 'Gob. Celso Ramos', regiao: 'gcr', ponto: [-27.3700, -48.5950] },
+  { id: 'sc410gcr', via: 'Rod. Francisco Wollinger', de: 'BR-101', para: 'Gob. Celso Ramos', regiao: 'gcr', ponto: [-27.37245, -48.61079] },
 ];
 
-// Avenidas, rodovias e acessos às praias da Grande Florianópolis, lidos pela TomTom Routing (uma chamada cobre a
-// via inteira: tempo com trânsito × sem trânsito, traçado e os pedaços parados). Vias tiradas do OpenStreetMap
-// (maiores vias com nome em cada cidade) e conferidas uma a uma em 06/12/2026 pelo nome das ruas que a rota percorre.
-// idaVolta: estrada simples, a volta tem o mesmo caminho → de manhã rumo à praia, depois das 15 h a volta.
-// Sem idaVolta: pista dupla ou mão única (a volta faria retorno) → sentido fixo, de → para.
-export const CORREDORES = [
-  { id: 'sj-br101', cidade: 'saojose', via: 'BR-101', de: 'Palhoça', para: 'Barreiros', rodovia: true, a: [-27.6343, -48.6630], meio: [-27.5944, -48.6189], b: [-27.5559, -48.6192] },
-  { id: 'sj-viaexpressa', cidade: 'saojose', via: 'Vía Expresa (BR-282)', de: 'Puentes', para: 'São José', rodovia: true, a: [-27.5947, -48.5704], b: [-27.5925, -48.6110] },
-  { id: 'sj-beiramar', cidade: 'saojose', via: 'Beira-Mar de São José', de: 'Kobrasol', para: 'Campinas', a: [-27.6120, -48.6262], b: [-27.6018, -48.6060] },
-  { id: 'sj-ledio', cidade: 'saojose', via: 'Av. Lédio João Martins', bairro: 'Kobrasol', a: [-27.6015, -48.6151], b: [-27.5890, -48.6123] },
-  { id: 'sj-leoberto', cidade: 'saojose', via: 'Av. Leoberto Leal', bairro: 'Barreiros', a: [-27.5660, -48.6132], b: [-27.5740, -48.6000] },
-  { id: 'big-br101', cidade: 'biguacu', via: 'BR-101', de: 'Barreiros', para: 'Biguaçu', rodovia: true, a: [-27.5559, -48.6192], b: [-27.4891, -48.6552] },
-  { id: 'big-centro', cidade: 'biguacu', via: 'Acceso al Centro de Biguaçu', de: 'BR-101', para: 'Centro', a: [-27.5141, -48.6402], b: [-27.4956, -48.6544] },
-  { id: 'big-gcr', cidade: 'biguacu', via: 'BR-101', de: 'Biguaçu', para: 'Gob. Celso Ramos', rodovia: true, a: [-27.4891, -48.6552], b: [-27.4171, -48.6263] },
-  { id: 'pal-pagani', cidade: 'palhoca', via: 'Av. Raulino Pagani', de: 'Pagani', para: 'BR-101', a: [-27.6400, -48.6784], b: [-27.6327, -48.6656] },
-  { id: 'pal-pinheira', cidade: 'palhoca', via: 'Acceso a Pinheira', de: 'BR-101', para: 'Pinheira', praia: true, idaVolta: true, a: [-27.8857, -48.6280], b: [-27.8844, -48.5871] },
-  { id: 'pal-guarda', cidade: 'palhoca', via: 'Acceso a Guarda do Embaú', de: 'BR-101', para: 'Guarda do Embaú', praia: true, idaVolta: true, a: [-27.9050, -48.6300], b: [-27.9000, -48.5900] },
-  { id: 'gcr-acesso', cidade: 'gcr', via: 'Rod. Francisco Wollinger', de: 'BR-101', para: 'Ganchos', rodovia: true, praia: true, idaVolta: true, a: [-27.3777, -48.6308], b: [-27.3148, -48.5584] },
-  { id: 'gcr-palmas', cidade: 'gcr', via: 'GCR-120', de: 'BR-101', para: 'Palmas y Armação', praia: true, idaVolta: true, a: [-27.4070, -48.6001], meio: [-27.4208, -48.5715], b: [-27.3730, -48.5564] },
-  { id: 'gcr-ganchos', cidade: 'gcr', via: 'Camino de la costa', de: 'Armação', para: 'Ganchos', praia: true, idaVolta: true, a: [-27.3730, -48.5564], b: [-27.3175, -48.5488] },
-  { id: 'fl-jurere', cidade: 'floripa', via: 'SC-402', de: 'SC-401', para: 'Jurerê', rodovia: true, praia: true, idaVolta: true, a: [-27.4826, -48.4926], b: [-27.4398, -48.4865] },
-  { id: 'fl-canasvieiras', cidade: 'floripa', via: 'Av. Luiz Boiteux Piazza', de: 'Canasvieiras', para: 'Ponta das Canas', praia: true, idaVolta: true, a: [-27.4345, -48.4579], b: [-27.3965, -48.4269] },
-  { id: 'fl-riovermelho', cidade: 'floripa', via: 'SC-406', de: 'Barra da Lagoa', para: 'Ingleses', rodovia: true, praia: true, idaVolta: true, a: [-27.5841, -48.4360], b: [-27.4395, -48.4023] },
-  { id: 'fl-mole', cidade: 'floripa', via: 'SC-406 (Praia Mole)', de: 'Lagoa', para: 'Barra da Lagoa', rodovia: true, praia: true, idaVolta: true, a: [-27.6030, -48.4680], b: [-27.5841, -48.4360] },
-  { id: 'fl-campeche', cidade: 'floripa', via: 'Av. Pequeno Príncipe', de: 'SC-405', para: 'Campeche', praia: true, idaVolta: true, a: [-27.6706, -48.5053], b: [-27.6882, -48.4839] },
-  { id: 'fl-pantano', cidade: 'floripa', via: 'SC-406', de: 'Armação', para: 'Pântano do Sul', rodovia: true, praia: true, idaVolta: true, a: [-27.7141, -48.5106], b: [-27.7799, -48.5075] },
-  // 07/12/2026: +24 vias (centro, Continente, Trindade/UFSC e avenidas de praia). Pontos tirados do traçado do OSM,
-  // conferidos na TomTom (rota + endereço a 1/3 e 2/3 com heading). Mão única respeitada; idaVolta só em pista simples.
-  { id: 'fl-mauroramos', cidade: 'floripa', via: 'Av. Mauro Ramos', de: 'Beira-Mar Norte', para: 'Centro', bairro: 'Centro', a: [-27.58414, -48.54457], meio: [-27.59224, -48.54329], b: [-27.60026, -48.5457] },
-  { id: 'fl-hercilioluz', cidade: 'floripa', via: 'Av. Hercílio Luz', de: 'Av. Mauro Ramos', para: 'Prainha', bairro: 'Centro', a: [-27.59247, -48.54375], meio: [-27.59694, -48.54724], b: [-27.60158, -48.54993] },
-  { id: 'fl-riobranco', cidade: 'floripa', via: 'Av. Rio Branco', de: 'Av. Mauro Ramos', para: 'Centro', bairro: 'Centro', a: [-27.5921, -48.54652], meio: [-27.59171, -48.55212], b: [-27.5926, -48.55767] },
-  { id: 'fl-paulofontes', cidade: 'floripa', via: 'Av. Paulo Fontes', de: 'Centro', para: 'Puentes', bairro: 'Centro', a: [-27.59992, -48.54969], meio: [-27.59663, -48.55535], b: [-27.59467, -48.56162] },
-  { id: 'fl-beiramar', cidade: 'floripa', via: 'Beira-Mar Norte', de: 'Trindade', para: 'Centro', bairro: 'Agronômica', a: [-27.57605, -48.52523], meio: [-27.57582, -48.54302], b: [-27.58761, -48.55642] },
-  { id: 'fl-henriquefontes', cidade: 'floripa', via: 'Av. Prof. Henrique da Silva Fontes', de: 'Beira-Mar Norte', para: 'UFSC', bairro: 'Trindade', a: [-27.58203, -48.52308], meio: [-27.58968, -48.51666], b: [-27.59895, -48.51639] },
-  { id: 'fl-madrebenvenuta', cidade: 'floripa', via: 'Av. Madre Benvenuta', de: 'Itacorubi', para: 'Trindade', bairro: 'Santa Mônica', a: [-27.58655, -48.50285], meio: [-27.58889, -48.50768], b: [-27.59141, -48.51463] },
-  { id: 'fl-laurolinhares', cidade: 'floripa', via: 'Rua Lauro Linhares', de: 'Beira-Mar Norte', para: 'UFSC', bairro: 'Trindade', a: [-27.58, -48.52634], meio: [-27.58629, -48.52492], b: [-27.59208, -48.52158] },
-  { id: 'fl-eduvieira', cidade: 'floripa', via: 'Rua Dep. Antônio Edu Vieira', de: 'Saco dos Limões', para: 'UFSC', bairro: 'Pantanal', a: [-27.6134, -48.52665], meio: [-27.60784, -48.52014], b: [-27.60086, -48.51679] },
-  { id: 'fl-ivosilveira', cidade: 'floripa', via: 'Av. Gov. Ivo Silveira', de: 'Campinas', para: 'Puentes', bairro: 'Estreito', a: [-27.60054, -48.60321], meio: [-27.59985, -48.58642], b: [-27.59461, -48.57186] },
-  { id: 'fl-fulvioaducci', cidade: 'floripa', via: 'Rua Fúlvio Aducci', de: 'Puentes', para: 'Estreito', bairro: 'Estreito', a: [-27.59429, -48.57058], meio: [-27.59052, -48.5742], b: [-27.58713, -48.5786] },
-  { id: 'fl-maxschramm', cidade: 'floripa', via: 'Av. Max Schramm', de: 'Jardim Atlântico', para: 'Estreito', bairro: 'Estreito', a: [-27.57432, -48.59917], meio: [-27.57763, -48.59244], b: [-27.58137, -48.58605] },
-  { id: 'sj-kennedy', cidade: 'saojose', via: 'Av. Pres. Kennedy', de: 'Av. Ivo Silveira', para: 'Campinas', bairro: 'Campinas', a: [-27.60011, -48.60562], meio: [-27.60106, -48.61242], b: [-27.60241, -48.61908] },
-  { id: 'fl-rendeiras', cidade: 'floripa', via: 'Av. das Rendeiras', de: 'Lagoa', para: 'Joaquina', bairro: 'Lagoa da Conceição', praia: true, idaVolta: true, a: [-27.60705, -48.46094], meio: [-27.6087, -48.4517], b: [-27.6246, -48.4487] },
-  { id: 'fl-santinho', cidade: 'floripa', via: 'Estrada Dom João Becker', de: 'Ingleses', para: 'Santinho', bairro: 'Ingleses', praia: true, idaVolta: true, a: [-27.43899, -48.39006], meio: [-27.44086, -48.3848], b: [-27.44398, -48.3775] },
-  { id: 'fl-gaivotas', cidade: 'floripa', via: 'Rua das Gaivotas', de: 'Ingleses Centro', para: 'Ingleses Norte', bairro: 'Ingleses', praia: true, a: [-27.43539, -48.39331], meio: [-27.42757, -48.39951], b: [-27.41845, -48.40383] },
-  { id: 'fl-canasjurere', cidade: 'floripa', via: 'Rod. Tertuliano Brito Xavier', de: 'Canasvieiras', para: 'Jurerê', bairro: 'Canasvieiras', praia: true, a: [-27.43486, -48.45973], meio: [-27.43001, -48.47283], b: [-27.43908, -48.48256] },
-  { id: 'fl-buzios', cidade: 'floripa', via: 'Av. dos Búzios', de: 'SC-402', para: 'Jurerê Internacional', bairro: 'Jurerê Internacional', praia: true, a: [-27.44104, -48.48813], meio: [-27.43904, -48.50565], b: [-27.43628, -48.51227] },
-  { id: 'fl-avcampeche', cidade: 'floripa', via: 'Av. Campeche', de: 'Rio Tavares', para: 'Campeche', bairro: 'Campeche', praia: true, idaVolta: true, a: [-27.65442, -48.47905], meio: [-27.67077, -48.48268], b: [-27.68692, -48.48313] },
-  { id: 'fl-barra', cidade: 'floripa', via: 'Rua Altamiro Barcelos Dutra', de: 'SC-406', para: 'Barra da Lagoa', bairro: 'Barra da Lagoa', praia: true, idaVolta: true, a: [-27.58371, -48.43547], meio: [-27.57772, -48.43245], b: [-27.57534, -48.42593] },
-  { id: 'fl-ribeirao', cidade: 'floripa', via: 'Rod. Baldicero Filomeno', de: 'SC-405', para: 'Ribeirão da Ilha', bairro: 'Ribeirão da Ilha', praia: true, idaVolta: true, a: [-27.70352, -48.53176], meio: [-27.70102, -48.55135], b: [-27.71892, -48.56417] },
-  { id: 'fl-santoantonio', cidade: 'floripa', via: 'Caminho dos Açores', de: 'SC-401', para: 'Sambaqui', bairro: 'Santo Antônio de Lisboa', praia: true, idaVolta: true, a: [-27.52925, -48.5151], meio: [-27.51058, -48.51608], b: [-27.49458, -48.52498] },
-  { id: 'pal-atilio', cidade: 'palhoca', via: 'Av. Atílio Pedro Pagani', de: 'BR-101', para: 'Pagani', bairro: 'Pagani', a: [-27.64261, -48.67005], meio: [-27.6415, -48.67637], b: [-27.64032, -48.68257] },
-  { id: 'pal-imaruim', cidade: 'palhoca', via: 'Ponte do Imaruim', de: 'São José', para: 'Centro de Palhoça', bairro: 'Ponte do Imaruim', a: [-27.62446, -48.63339], meio: [-27.63513, -48.64632], b: [-27.64176, -48.66244] },
-  // 09/12/2026 — vias alternativas para Gov. Celso Ramos (pedido do dono). Mesmo início (BR-101 sentido norte, Palhoça,
-  // antes da saída do Contorno) e mesmo fim (Rod. Francisco Wollinger, acesso a Ganchos), um pelo Contorno Viário e
-  // outro pela BR-101 urbana (São José/Biguaçu): o bloco "Vías alternativas" compara os dois tempos. Pontos tirados das
-  // pistas de mão única do OSM; ficam em índices PARES (44 e 46) para serem lidos na mesma rodada (mesmo momento).
-  // O Contorno sai na BR-101 ~2,5 km ao norte do trevo de GCR: a rota volta pela BR-101 até o trevo (testado na TomTom).
-  { id: 'sj-contorno', cidade: 'saojose', via: 'Contorno Viário (BR-101)', de: 'Palhoça', para: 'Gob. Celso Ramos', rodovia: true, a: [-27.69383, -48.66288], meio: [-27.55359, -48.69622], b: [-27.36949, -48.60946] },
-  // a volta de GCR pela BR-101 sentido sul até Barreiros (o retorno de domingo à tarde)
-  { id: 'big-volta', cidade: 'biguacu', via: 'BR-101', de: 'Gob. Celso Ramos', para: 'Barreiros', rodovia: true, a: [-27.38745, -48.63183], meio: [-27.46604, -48.64194], b: [-27.55262, -48.61953] },
-  { id: 'sj-br101gcr', cidade: 'saojose', via: 'BR-101 (por São José)', de: 'Palhoça', para: 'Gob. Celso Ramos', rodovia: true, a: [-27.69383, -48.66288], meio: [-27.59358, -48.61863], b: [-27.36949, -48.60946] },
-];
+// Vias lidas pela TomTom Routing: lista em corredores.mjs (95 vias desde 16/12/2026, com a distância de referência).
+export { CORREDORES };
 
 // Tempo de viagem a partir do Centro (ida de manhã, volta à tarde). TomTom Routing com trânsito.
 export const ROTAS = [
@@ -426,44 +369,149 @@ async function lerRotas(E, hora, { prazo = Infinity, anteriores = [] } = {}) {
 const amostrar = (pts, max) => pts.filter((_, i) => i % Math.max(1, Math.ceil(pts.length / max)) === 0 || i === pts.length - 1)
   .map((p) => [Math.round(p.latitude * 1e4) / 1e4, Math.round(p.longitude * 1e4) / 1e4]);
 const CAT_LENTO = { JAM: 'congestionamento', ROAD_WORK: 'obras', ROAD_CLOSURE: 'fechada', OTHER: 'outro' };
-// Com ~40 vias, cada rodada lê só METADE (pares ou ímpares, alternando) e guarda a outra metade da rodada anterior:
+// Leitura ENCADEADA (16/12/2026): uma chamada da TomTom Routing lê várias vias vizinhas. Os pontos de todas as vias da
+// cadeia vão em sequência como waypoints; cada perna (leg) entre dois waypoints traz o próprio resumo (tempo com e sem
+// trânsito, habitual), então a via soma só as pernas dela e ignora a perna de ligação até a via seguinte.
+// Testado em 16/12/2026 contra a leitura avulsa: mesma distância ao metro em 5 de 6 vias. A exceção é quando a ligação
+// chega ao início da via pelo sentido contrário e a rota faz retorno: a distância da via foge da referência `m`
+// (metros, leitura avulsa) e a via é relida sozinha na mesma rodada (ou fica marcada `solo` na lista).
+// Os índices de ponto dos trechos lentos contam o ponto de junção repetido em cada perna (TRAVEL_MODE 0..soma-1), igual ao flatMap.
+// A TomTom calcula cada perna com o trânsito da hora em que o carro chegaria lá (as últimas vias de uma cadeia usam o
+// trânsito previsto). Medido em 16/12/2026 às 10h, em 3 cadeias de 42 a 51 min de rota: o tempo de cada via encadeada
+// bateu com a leitura avulsa (0 a 1 min de diferença); as diferenças grandes vieram só de retorno na ligação, que a
+// conferência de distância pega. Teto por distância: vias + ligações em linha reta × 1,4.
+export const CADEIA_MAX_VIAS = 6;
+export const CADEIA_MAX_KM = 24;
+const SOLO_KM = 15; // via longa (Contorno, BR-101 até GCR) vai sempre sozinha
+// pares que precisam ser lidos na MESMA rodada (comparação ao vivo do bloco "Vías alternativas" de GCR)
+export const JUNTOS = [['sj-contorno', 'sj-br101gcr']];
+const kmEntre = (p, q) => {
+  const R = 6371, rad = Math.PI / 180, dLa = (q[0] - p[0]) * rad, dLo = (q[1] - p[1]) * rad;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(p[0] * rad) * Math.cos(q[0] * rad) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+const kmVia = (c) => (c.m ? c.m / 1000 : kmEntre(c.a, c.meio || c.b) + (c.meio ? kmEntre(c.meio, c.b) : 0));
+// Agrupa as vias em cadeias pelo vizinho mais próximo (fim de uma → início da próxima, no sentido em que a via é lida:
+// à tarde as idaVolta vão de b para a). À tarde (volta) as vias soloVolta saem das cadeias e vão sozinhas. Determinístico:
+// a mesma lista dá sempre as mesmas cadeias, e o par de JUNTOS cai na mesma paridade (lido na mesma rodada).
+export function montarCadeias(lista = CORREDORES, { volta = false } = {}) {
+  const ini = (c) => (volta && c.idaVolta ? c.b : c.a), fimDe = (c) => (volta && c.idaVolta ? c.a : c.b);
+  const sozinhas = lista.filter((c) => c.solo || (volta && c.soloVolta) || kmVia(c) > SOLO_KM);
+  const resto = lista.filter((c) => !sozinhas.includes(c));
+  const cadeias = [];
+  while (resto.length) {
+    const cad = [resto.shift()];
+    let km = kmVia(cad[0]);
+    while (cad.length < CADEIA_MAX_VIAS && resto.length) {
+      const fim = fimDe(cad.at(-1));
+      let mi = -1, md = Infinity;
+      resto.forEach((c, i) => { const d = kmEntre(fim, ini(c)); if (d < md) { md = d; mi = i; } });
+      const custo = md * 1.4 + kmVia(resto[mi]);
+      if (km + custo > CADEIA_MAX_KM) break;
+      km += custo;
+      cad.push(resto.splice(mi, 1)[0]);
+    }
+    cadeias.push(cad);
+  }
+  for (const c of sozinhas) cadeias.push([c]);
+  // JUNTOS: a 2ª via do par vai para uma posição de mesma paridade da 1ª (troca com a cadeia que estava lá)
+  for (const [x, y] of JUNTOS) {
+    const ix = cadeias.findIndex((cd) => cd.some((c) => c.id === x)), iy = cadeias.findIndex((cd) => cd.some((c) => c.id === y));
+    if (ix < 0 || iy < 0 || ix % 2 === iy % 2) continue;
+    const alvo = iy + 1 < cadeias.length ? iy + 1 : iy - 1;
+    if (alvo === ix) continue;
+    [cadeias[iy], cadeias[alvo]] = [cadeias[alvo], cadeias[iy]];
+  }
+  return cadeias;
+}
+// Metade FIXA de cada via (0 ou 1), dada pela paridade da cadeia da MANHÃ. À tarde as cadeias se refazem DENTRO de cada
+// metade: uma via nunca troca de metade às 15 h (antes, o reagrupamento da tarde deixava 15 vias até 144 min sem leitura,
+// e o app descarta via com mais de 120 min — achado da revisão de 16/12/2026).
+const metadeFixa = (lista) => new Map(montarCadeias(lista).flatMap((cad, i) => cad.map((c) => [c.id, i % 2])));
+export function cadeiasDaVez(metade, { volta = false, lista = CORREDORES } = {}) {
+  const M = metadeFixa(lista);
+  const daMetade = lista.filter((c) => M.get(c.id) === metade);
+  return volta ? montarCadeias(daMetade, { volta }) : montarCadeias(lista).filter((_, i) => i % 2 === metade);
+}
+// a via lida na cadeia vale se a distância bate com a leitura avulsa (sem referência, não há como conferir: vale).
+// `mv` = referência da VOLTA das vias idaVolta (o caminho de volta pode ser outro: binário, mão única).
+export const distanciaConfere = (c, metros, inverte = false) => {
+  const ref = inverte ? c.mv ?? c.m : c.m;
+  return !ref || Math.abs(metros - ref) <= Math.max(150, 0.12 * ref);
+};
+
+// Lê uma cadeia (1 chamada) e devolve uma via por corredor; `desvio: true` quando a distância não confere.
+export function viasDaRota(cadeia, r, { volta, agora }) {
+  const offs = []; let o = 0;
+  for (const l of r.legs) { offs.push(o); o += l.points.length; }
+  const P = r.legs.flatMap((l) => l.points);
+  const secs = (r.sections || []).filter((x) => x.sectionType === 'TRAFFIC' && x.endPointIndex > x.startPointIndex);
+  let w = 0;
+  return cadeia.map((c, k) => {
+    const inverte = c.idaVolta && volta;
+    const n = [c.a, c.meio, c.b].filter(Boolean).length - 1; // pernas da via
+    const w0 = w; w += n + (k < cadeia.length - 1 ? 1 : 0); // + a perna de ligação até a próxima via
+    const pernas = r.legs.slice(w0, w0 + n);
+    const soma = (f) => pernas.reduce((a, l) => a + (l.summary[f] || 0), 0);
+    const tempo = soma('travelTimeInSeconds'), metros = soma('lengthInMeters');
+    const livre = soma('noTrafficTravelTimeInSeconds') || tempo;
+    const usual = pernas.every((l) => l.summary.historicTrafficTravelTimeInSeconds) ? soma('historicTrafficTravelTimeInSeconds') : 0;
+    const i0 = offs[w0], i1 = offs[w0 + n - 1] + pernas.at(-1).points.length - 1;
+    const razao = livre / Math.max(1, tempo);
+    // trecho lento que sai da via (entra na ligação ou na via vizinha): a linha é recortada e o atraso, rateado pela
+    // fração de pontos que cai dentro da via (senão a mesma lentidão contaria inteira nas duas vias)
+    const lentos = secs.filter((x) => x.endPointIndex > i0 && x.startPointIndex < i1).map((x) => {
+      const de = Math.max(i0, x.startPointIndex), ate = Math.min(i1, x.endPointIndex);
+      const fracao = (ate - de) / (x.endPointIndex - x.startPointIndex);
+      return {
+        tipo: CAT_LENTO[x.simpleCategory] || 'outro', vel: x.effectiveSpeedInKmh ?? null, atraso_min: Math.round(((x.delayInSeconds || 0) * fracao) / 60),
+        mag: x.magnitudeOfDelay ?? 0, linha: amostrar(P.slice(de, ate + 1), 14),
+      };
+    }).filter((x) => x.linha.length > 1);
+    return {
+      id: c.id, cidade: c.cidade, via: c.via, de: inverte ? c.para : c.de || null, para: inverte ? c.de : c.para || null, bairro: c.bairro || null,
+      praia: !!c.praia, rodovia: !!c.rodovia, sentido: c.idaVolta ? (inverte ? 'volta' : 'ida') : 'fixo',
+      km: r1(metros / 1000), min: Math.round(tempo / 60), livre_min: Math.round(livre / 60),
+      usual_min: usual ? Math.round(usual / 60) : null,
+      atraso_min: Math.round(Math.max(0, soma('trafficDelayInSeconds')) / 60),
+      estado: lentos.some((x) => x.tipo === 'fechada') ? 'fechado' : razao >= 0.85 ? 'livre' : razao >= 0.6 ? 'moderado' : razao >= 0.35 ? 'pesado' : 'parado',
+      linha: amostrar(P.slice(i0, i1 + 1), 40), lentos, lido_em: agora.toISOString(),
+      ...(cadeia.length > 1 && !distanciaConfere(c, metros, inverte) ? { desvio: true } : {}),
+    };
+  });
+}
+
+// Cada rodada lê só METADE das cadeias (pares ou ímpares, alternando) e guarda a outra metade da rodada anterior:
 // cabe na cota de Routing e no tempo da função. Cada via leva o próprio `lido_em`.
 async function lerCorredores(E, hora, { metade = 0, anteriores = [], agora = new Date(), prazo = Infinity } = {}) {
   const volta = hora >= 15;
   const fmt = (p) => `${p[0]},${p[1]}`;
   const res = [];
-  let parcial = false;
+  let parcial = false, chamadas = 0;
   // A cota grátis limita chamadas por segundo: 8 de 20 deram 429 sem pausa (06/12/2026). Pausa curta + 1 nova tentativa.
   const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
-  const pedir = async (u) => { try { return await json(u, 8000); } catch (e) { if (!/ 429$/.test(e.message) || Date.now() > prazo) throw e; await pausa(1100); return json(u, 8000); } };
-  const daVez = CORREDORES.filter((_, i) => i % 2 === metade);
-  for (const c of daVez) {
+  const pedir = async (u) => { chamadas++; try { return await json(u, 9000); } catch (e) { if (!/ 429$/.test(e.message) || Date.now() > prazo) throw e; await pausa(1100); return json(u, 9000); } };
+  const ler = async (cadeia) => {
+    const pts = cadeia.flatMap((c) => (c.idaVolta && volta ? [c.b, c.meio, c.a] : [c.a, c.meio, c.b]).filter(Boolean)).map(fmt).join(':');
+    const j = await pedir(`https://api.tomtom.com/routing/1/calculateRoute/${pts}/json?key=${E.TOMTOM_KEY}&traffic=true&computeTravelTimeFor=all&routeType=fastest&sectionType=traffic`);
+    return viasDaRota(cadeia, j.routes[0], { volta, agora });
+  };
+  const daVez = cadeiasDaVez(metade, { volta });
+  const reler = [];
+  for (const cadeia of daVez) {
     if (Date.now() > prazo) { parcial = true; break; } // orçamento de tempo da rodada: grava o que já leu
-    res.push(await (async () => {
+    if (chamadas) await pausa(260);
     try {
-      if (res.length) await pausa(260);
-      const inverte = c.idaVolta && volta;
-      const pts = (inverte ? [c.b, c.meio, c.a] : [c.a, c.meio, c.b]).filter(Boolean).map(fmt).join(':');
-      const j = await pedir(`https://api.tomtom.com/routing/1/calculateRoute/${pts}/json?key=${E.TOMTOM_KEY}&traffic=true&computeTravelTimeFor=all&routeType=fastest&sectionType=traffic`);
-      const r = j.routes[0], s = r.summary;
-      const P = r.legs.flatMap((l) => l.points);
-      const livre = s.noTrafficTravelTimeInSeconds || s.travelTimeInSeconds;
-      const razao = livre / Math.max(1, s.travelTimeInSeconds);
-      const lentos = (r.sections || []).filter((x) => x.sectionType === 'TRAFFIC' && x.endPointIndex > x.startPointIndex).map((x) => ({
-        tipo: CAT_LENTO[x.simpleCategory] || 'outro', vel: x.effectiveSpeedInKmh ?? null, atraso_min: Math.round((x.delayInSeconds || 0) / 60),
-        mag: x.magnitudeOfDelay ?? 0, linha: amostrar(P.slice(x.startPointIndex, x.endPointIndex + 1), 14),
-      })).filter((x) => x.linha.length > 1);
-      return {
-        id: c.id, cidade: c.cidade, via: c.via, de: inverte ? c.para : c.de || null, para: inverte ? c.de : c.para || null, bairro: c.bairro || null,
-        praia: !!c.praia, rodovia: !!c.rodovia, sentido: c.idaVolta ? (inverte ? 'volta' : 'ida') : 'fixo',
-        km: r1(s.lengthInMeters / 1000), min: Math.round(s.travelTimeInSeconds / 60), livre_min: Math.round(livre / 60),
-        usual_min: s.historicTrafficTravelTimeInSeconds ? Math.round(s.historicTrafficTravelTimeInSeconds / 60) : null,
-        atraso_min: Math.round((s.trafficDelayInSeconds || 0) / 60),
-        estado: lentos.some((x) => x.tipo === 'fechada') ? 'fechado' : razao >= 0.85 ? 'livre' : razao >= 0.6 ? 'moderado' : razao >= 0.35 ? 'pesado' : 'parado',
-        linha: amostrar(P, 40), lentos, lido_em: agora.toISOString(),
-      };
-    } catch (e) { return { id: c.id, erro: String(e.message || e) }; }
-    })());
+      for (const v of await ler(cadeia)) {
+        if (v.desvio) reler.push(cadeia.find((c) => c.id === v.id)); else res.push(v);
+      }
+    } catch (e) { for (const c of cadeia) res.push({ id: c.id, erro: String(e.message || e) }); }
+  }
+  // a via que fugiu da distância de referência na cadeia é relida sozinha (se ainda houver tempo); sem tempo, fica a anterior
+  for (const c of reler) {
+    if (Date.now() > prazo) { parcial = true; break; }
+    await pausa(260);
+    try { res.push(...await ler([c])); } catch (e) { res.push({ id: c.id, erro: String(e.message || e) }); }
   }
   const ok = res.filter((x) => !x.erro);
   if (!ok.length) throw new Error(parcial ? 'TomTom Routing (corredores): prazo da rodada esgotado' : 'TomTom Routing (corredores) sem resposta');
@@ -471,7 +519,7 @@ async function lerCorredores(E, hora, { metade = 0, anteriores = [], agora = new
   const novas = new Map(ok.map((v) => [v.id, v]));
   const velhas = new Map(anteriores.map((v) => [v.id, v]));
   const vias = CORREDORES.map((c) => novas.get(c.id) || velhas.get(c.id)).filter(Boolean);
-  return { vias, metade, falharam: res.filter((x) => x.erro).map((x) => x.id), ...(parcial ? { parcial: true } : {}) };
+  return { vias, metade, chamadas, relidas: reler.map((c) => c.id), falharam: res.filter((x) => x.erro).map((x) => x.id), ...(parcial ? { parcial: true } : {}) };
 }
 
 const COR_INMET = { 'Perigo Potencial': 'amarelo', 'Perigo': 'laranja', 'Grande Perigo': 'vermelho' };
@@ -507,10 +555,10 @@ function sb(E) {
 // Cadência adaptativa. Cota grátis da TomTom é MENSAL e por API (docs.tomtom.com/pricing, conferido em 05/12/2026):
 // Flow 20 mil, Incidents 2,5 mil, Routing 20 mil. Com 14 trechos: trânsito a cada 24 min das 9 h às 19 h, a cada 36 min
 // no resto do dia e a cada 3 h de madrugada (~16,8 mil Flow e ~1,2 mil Incidents por mês); rotas a cada 36 min de dia
-// (~4,6 mil, a cada 48 min de dia desde 07/12); corredores (47 vias desde 09/12, também Routing, METADE por rodada,
-// alternando) a cada 36 min das 9 h às 19 h e a cada 48 min das 7 h às 9 h e das 19 h às 22 h, nunca junto com as rotas
-// (Routing somado em 30 dias, simulado com planoDaRodada a cada 12 min: 44 vias = 17.160; 47 vias = 18.015 de 20 mil,
-// em 09/12/2026; cada via fica no máximo ~84 min sem leitura no pico — refazer a conta ao mudar o número de vias).
+// (~4,6 mil, a cada 48 min de dia desde 07/12); corredores (95 vias desde 16/12, também Routing, ENCADEADAS: ~40 chamadas
+// de manhã e ~49 à tarde cobrem todas; METADE das cadeias por rodada, alternando) a cada 36 min das 9 h às 19 h e a cada
+// 48 min das 7 h às 9 h e das 19 h às 22 h, nunca junto com as rotas. Routing somado em 30 dias (scripts/simular-cota.mjs):
+// 47 vias avulsas = 18.015 (09/12); 95 vias encadeadas = ~17,8 mil de 20 mil (16/12). Refazer a conta ao mudar as vias.
 // Cada `npm run coletar` local também gasta (até 29 chamadas de Routing). Câmbio de hora em hora.
 // A função roda a cada 12 min: o limiar decide quem lê de novo.
 const idade = (sec, agora) => (sec?.lido_em ? (agora - new Date(sec.lido_em)) / 6e4 : Infinity);

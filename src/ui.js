@@ -44,3 +44,5 @@ export const chips = (nome, opcoes, atual) => `<div class="chips">${opcoes.map((
 
 // Link "Cómo llegar" (Google Maps pela busca do nome, sem coordenada inventada).
 export const comoChegar = (nome, cidade = 'Florianópolis') => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${nome}, ${cidade}, SC`)}`;
+// Link do Google Maps de um lugar do catálogo (ficha exata, auditoria de 16/12/2026): mora em src/conteudo/gmaps.js
+export { linkMapa } from './conteudo/gmaps.js';

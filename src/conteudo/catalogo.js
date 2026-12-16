@@ -6,10 +6,11 @@ import { ESCONDIDOS, FAMILIA, BATE_VOLTA } from './passeios.js';
 import { NOVOS } from './lugares-2026-12.js';
 import { PRAIAS_GCR, TRILHAS_GCR, LUGARES_GCR } from './gcr-2026-12.js';
 import { cidadeDe } from '../motor/geo.js';
+import { INATIVOS } from './gmaps.js';
 
-// Zonas do Explorar e dos roteiros: as regiões das praias + o continente (São José, Biguaçu e o Estreito/Coqueiros).
-// O mapa e a tela de praias seguem com REGIOES (o continente não tem praia na base).
-export const ZONAS = { ...REGIOES, continente: { es: 'Continente', pt: 'Continente', en: 'Mainland' } };
+// Zonas do Explorar e dos roteiros: as mesmas regiões das praias. O continente (São José, Biguaçu e o Estreito/Coqueiros)
+// virou região de praia em 16/12/2026 (Coqueiros, Itaguaçu, Bom Abrigo).
+export const ZONAS = { ...REGIOES };
 export const CIDADES = ['Florianópolis', 'São José', 'Palhoça', 'Biguaçu', 'Gov. Celso Ramos'];
 
 export const CAT = {
@@ -71,7 +72,8 @@ export const CATALOGO = [
 // ids únicos (o primeiro vence) e grupos sem repetição
 {
   const vistos = new Set();
-  const unicos = CATALOGO.filter((x) => (vistos.has(x.id) ? false : vistos.add(x.id)));
+  // INATIVOS: fechado (permanente ou temporário) ou que não existe mais no Google Maps (auditoria de 16/12/2026, gmaps.js)
+  const unicos = CATALOGO.filter((x) => !INATIVOS[x.id] && (vistos.has(x.id) ? false : vistos.add(x.id)));
   // cidade pelo contorno do IBGE (offline); as escapadas ficam sem cidade
   CATALOGO.length = 0; CATALOGO.push(...unicos.map((x) => ({ ...x, grupos: [...new Set(x.grupos)], cidade: x.regiao === 'fora' ? null : cidadeDe(x) })));
 }

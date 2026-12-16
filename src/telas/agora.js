@@ -1,7 +1,7 @@
 // "¿Adónde voy ahora?": as 3 melhores praias para este momento, com os motivos, e o Plano B de cada uma.
 import { t, tx, num, hh } from '../i18n.js';
 import { prefs } from '../prefs.js';
-import { ic, img, link, esc, lot, cab, chips, seg, comoChegar } from '../ui.js';
+import { ic, img, link, esc, lot, cab, chips, seg, linkMapa } from '../ui.js';
 import { REGIOES } from '../conteudo/lugares.js';
 import { decidir, planoB } from '../motor/decisor.js';
 import { seloDado } from './comum.js';
@@ -23,7 +23,7 @@ function cardPraia(estado, r, i, perfil) {
     <ul class="dec-mot">${r.motivos.map((m) => `<li>${ic('check')}${esc(frase(m))}</li>`).join('')}${r.contras.map((m) => `<li class="contra">${ic('alerta')}${esc(frase(m))}</li>`).join('')}</ul>
     ${horario ? `<p class="dec-hor">${ic('relogio')}${horario}</p>` : ''}
     ${alt ? `<p class="dec-b">${ic('rota')}<span>${t('Plan B si está llena')}: ${link(`/playa/${alt.praia.id}`, `<b>${esc(alt.praia.nome)}</b>`)} · ${num(alt.d, 0)} km · ${t(alt.nivel === 'baixa' ? 'Baja' : alt.nivel === 'media' ? 'Media' : 'Alta')}</span></p>` : ''}
-    <div class="dec-acoes">${link(`/playa/${p.id}`, `${ic('info')}${t('Ver playa')}`, 'btn-sec')}<a class="btn-sec" href="${comoChegar(p.nome)}" target="_blank" rel="noopener">${ic('navegar')}${t('Cómo llegar')}</a></div>
+    <div class="dec-acoes">${link(`/playa/${p.id}`, `${ic('info')}${t('Ver playa')}`, 'btn-sec')}<a class="btn-sec" href="${linkMapa(p)}" target="_blank" rel="noopener">${ic('navegar')}${t('Cómo llegar')}</a></div>
   </article>`;
 }
 

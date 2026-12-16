@@ -6,7 +6,7 @@ import webpush from 'web-push';
 import { origemOk, quem, quemIp } from '../api/_lib/base.mjs';
 import { endpointOk, POST as inscreverPOST, DELETE as inscreverDELETE, MAX_POR_CONTA } from '../api/inscrever.mjs';
 import { enviarAvisos, avisosDaRodada, horaLocal, TIMEOUT_PUSH_MS } from '../api/_lib/push.mjs';
-import { planoDaRodada, coletar, lerCambioErApi, montarEstado } from '../api/_lib/coletor.mjs';
+import { planoDaRodada, coletar, lerCambioErApi, montarEstado, montarCadeias, cadeiasDaVez, viasDaRota, distanciaConfere, CORREDORES, JUNTOS, CADEIA_MAX_VIAS } from '../api/_lib/coletor.mjs';
 
 const pedido = (url, { method = 'POST', headers = {}, body } = {}) => new Request(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
 const json = (status, corpo) => new Response(corpo === undefined ? null : JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
@@ -156,6 +156,115 @@ test('câmbio plano B (ExchangeRate-API): reais por unidade = 1/taxa', () => com
   assert.equal(c.ars, +(1 / 284.025169).toPrecision(5));
   assert.equal(c.cotado_em, new Date(1796601751000).toISOString());
 }));
+
+// ---------- vias encadeadas (16/12/2026): uma chamada de Routing lê várias vias ----------
+// perna falsa da TomTom: `n` pontos, metros e segundos
+const perna = (n, metros, seg, livre = seg, lat0 = -27.6) => ({
+  summary: { lengthInMeters: metros, travelTimeInSeconds: seg, noTrafficTravelTimeInSeconds: livre, historicTrafficTravelTimeInSeconds: seg, trafficDelayInSeconds: seg - livre },
+  points: Array.from({ length: n }, (_, i) => ({ latitude: lat0 + i * 1e-3, longitude: -48.6 })),
+});
+
+test('montarCadeias: toda via em exatamente uma cadeia, no máximo CADEIA_MAX_VIAS, e o par de JUNTOS na mesma paridade', () => {
+  const cads = montarCadeias();
+  const ids = cads.flat().map((c) => c.id);
+  assert.equal(ids.length, CORREDORES.length);
+  assert.equal(new Set(ids).size, CORREDORES.length);
+  assert.ok(cads.every((c) => c.length >= 1 && c.length <= CADEIA_MAX_VIAS));
+  for (const par of JUNTOS) {
+    const [i, j] = par.map((id) => cads.findIndex((c) => c.some((x) => x.id === id)));
+    assert.ok(i >= 0 && j >= 0, par.join('+'));
+    assert.equal(i % 2, j % 2, `${par.join(' e ')} são lidos na mesma rodada`);
+  }
+  assert.ok(cads.length < CORREDORES.length, 'encadear reduz o número de chamadas');
+  assert.deepEqual(montarCadeias().map((c) => c.map((x) => x.id)), cads.map((c) => c.map((x) => x.id)), 'determinístico');
+});
+
+test('cadeiasDaVez: a via não troca de metade às 15 h (manhã e tarde leem as mesmas vias em cada metade)', () => {
+  for (const m of [0, 1]) {
+    const manha = cadeiasDaVez(m).flat().map((c) => c.id).sort();
+    const tarde = cadeiasDaVez(m, { volta: true }).flat().map((c) => c.id).sort();
+    assert.deepEqual(tarde, manha, `metade ${m}`);
+  }
+  const todas = [...cadeiasDaVez(0), ...cadeiasDaVez(1)].flat().map((c) => c.id);
+  assert.equal(new Set(todas).size, CORREDORES.length);
+  for (const par of JUNTOS) {
+    const em = (id) => [0, 1].find((m) => cadeiasDaVez(m).flat().some((c) => c.id === id));
+    assert.equal(em(par[0]), em(par[1]), `${par.join(' e ')} na mesma metade`);
+  }
+  // à tarde a cadeia liga pelo sentido da volta: idaVolta começa em b
+  for (const cad of cadeiasDaVez(0, { volta: true })) assert.ok(!cad.some((c) => c.soloVolta) || cad.length === 1, 'soloVolta vai sozinha à tarde');
+});
+
+test('viasDaRota: cada via soma só as próprias pernas (a ligação fica de fora) e recorta os trechos lentos', () => {
+  const A = { id: 'A', cidade: 'floripa', via: 'Via A', a: [0, 0], meio: [0, 1], b: [0, 2], m: 1500 };
+  const B = { id: 'B', cidade: 'saojose', via: 'Via B', a: [1, 0], b: [1, 1], m: 800, idaVolta: true, de: 'X', para: 'Praia' };
+  // waypoints: A.a, A.meio, A.b, B.a, B.b → pernas: A1, A2, ligação, B1
+  const r = {
+    legs: [perna(5, 700, 60), perna(5, 800, 90, 60), perna(10, 3000, 400), perna(4, 800, 200, 80)],
+    // índices no flatMap: A = 0..9, ligação = 10..19, B = 20..23
+    sections: [
+      { sectionType: 'TRAFFIC', startPointIndex: 6, endPointIndex: 15, simpleCategory: 'JAM', delayInSeconds: 120, magnitudeOfDelay: 2 }, // A → ligação: recorta em 9
+      { sectionType: 'TRAFFIC', startPointIndex: 12, endPointIndex: 18, simpleCategory: 'JAM' }, // só na ligação: some
+      { sectionType: 'TRAFFIC', startPointIndex: 21, endPointIndex: 23, simpleCategory: 'ROAD_CLOSURE' },
+    ],
+  };
+  const [va, vb] = viasDaRota([A, B], r, { volta: false, agora: new Date('2026-12-16T12:00:00Z') });
+  assert.equal(va.km, 1.5); assert.equal(va.min, 3); assert.equal(va.livre_min, 2);
+  assert.equal(va.lentos.length, 1); assert.equal(va.lentos[0].linha.length, 4, 'pontos 6..9, sem entrar na ligação');
+  assert.equal(va.lentos[0].atraso_min, 1, 'atraso rateado: 3 de 9 intervalos da seção caem na via (120 s × 3/9 = 40 s)');
+  assert.equal(va.linha.length, 10);
+  assert.equal(va.desvio, undefined);
+  assert.equal(vb.km, 0.8); assert.equal(vb.min, 3); assert.equal(vb.estado, 'fechado');
+  assert.equal(vb.sentido, 'ida'); assert.equal(vb.para, 'Praia');
+  assert.equal(vb.linha.length, 4);
+});
+
+test('viasDaRota: distância fora da referência marca desvio (será relida sozinha); via sozinha nunca é desvio', () => {
+  const A = { id: 'A', a: [0, 0], b: [0, 1], m: 1000 };
+  const B = { id: 'B', a: [1, 0], b: [1, 1], m: 1000 };
+  const r = { legs: [perna(3, 1400, 100), perna(3, 500, 50), perna(3, 1050, 100)], sections: [] }; // A com retorno (+40%)
+  const [va, vb] = viasDaRota([A, B], r, { volta: false, agora: new Date() });
+  assert.equal(va.desvio, true);
+  assert.equal(vb.desvio, undefined, '5% de diferença confere');
+  const [so] = viasDaRota([A], { legs: [perna(3, 1400, 100)], sections: [] }, { volta: false, agora: new Date() });
+  assert.equal(so.desvio, undefined);
+  assert.equal(distanciaConfere({ m: 400 }, 540), true, 'via curta: folga mínima de 150 m');
+  assert.equal(distanciaConfere({ m: 400 }, 600), false);
+});
+
+test('montarEstado: via com desvio na cadeia é relida sozinha na mesma rodada', async () => {
+  const agora = new Date('2026-12-07T15:00:00Z'); // 12h em Floripa (pico)
+  const anterior = { rotas: { lido_em: agora.toISOString() }, corredores: { lido_em: '2026-12-07T13:00:00Z', metade: 1, vias: [] }, transito: { lido_em: agora.toISOString() }, cambio: { lido_em: agora.toISOString() } };
+  const cads = montarCadeias().filter((_, i) => i % 2 === 0);
+  const longa = cads.find((c) => c.length > 1 && c[0].m);
+  assert.ok(longa, 'há cadeia com mais de uma via e referência de distância');
+  // lista de pontos (como vai na URL, sentido da manhã) → cadeia; cada via sozinha também (a releitura)
+  const chave = (cad) => cad.flatMap((x) => [x.a, x.meio, x.b].filter(Boolean)).map((p) => `${p[0]},${p[1]}`).join(':');
+  const porPontos = new Map([...CORREDORES.map((c) => [chave([c]), [c]]), ...cads.map((c) => [chave(c), c])]);
+  await comFetch(async (u) => {
+    const url = String(u);
+    if (!url.includes('calculateRoute')) return json(500, {});
+    const cad = porPontos.get(url.split('/calculateRoute/')[1].split('/json')[0]);
+    assert.ok(cad, 'pedido com pontos de uma cadeia conhecida');
+    const legs = [];
+    cad.forEach((c, k) => {
+      const n = [c.a, c.meio, c.b].filter(Boolean).length - 1;
+      // a 1ª via da cadeia "longa" vem com o dobro da distância quando lida em cadeia
+      const fator = cad === longa && k === 0 ? 2 : 1;
+      for (let i = 0; i < n; i++) legs.push(perna(3, ((c.m || 1000) * fator) / n, 60));
+      if (k < cad.length - 1) legs.push(perna(3, 500, 30));
+    });
+    return json(200, { routes: [{ legs, sections: [] }] });
+  }, async () => {
+    const { estado } = await montarEstado({ TOMTOM_KEY: 'x' }, { anterior, agora, prazo: Date.now() + 30e3 });
+    const co = estado.corredores;
+    assert.deepEqual(co.relidas, [longa[0].id]);
+    const v = co.vias.find((x) => x.id === longa[0].id);
+    assert.equal(v.desvio, undefined);
+    assert.equal(v.km, Math.round(longa[0].m / 100) / 10, 'a releitura sozinha vale');
+    assert.equal(co.chamadas, cads.length + 1, 'uma chamada por cadeia + 1 releitura');
+  });
+});
 
 test('montarEstado: prazo da rodada esgotado não chama a TomTom e mantém os corredores anteriores', async () => {
   const agora = new Date('2026-12-07T15:00:00Z'); // 12h em Floripa (pico)

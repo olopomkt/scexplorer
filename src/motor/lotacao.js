@@ -26,8 +26,12 @@ function previsaoDaHora(estado, data, h) {
   return (estado?.clima?.horas || []).find((x) => x.t.slice(0, 10) === data && +x.t.slice(11, 13) === h);
 }
 
+// Praias da região 'continente' (Coqueiros, Itaguaçu): o trecho do Flow com regiao 'continente' é o Contorno Viário, a
+// ~10 km e sem relação com elas; vale a orla de Coqueiros (corredores). Revisão de 16/12/2026.
+const VIAS_DA_REGIAO = { continente: ['fl-pedrosilva', 'fl-beiramarcont'] };
 function fatorTransito(estado, regiao) {
-  const tr = (estado?.transito?.trechos || []).filter((x) => x.regiao === regiao);
+  const ids = VIAS_DA_REGIAO[regiao];
+  const tr = ids ? (estado?.corredores?.vias || []).filter((x) => ids.includes(x.id)) : (estado?.transito?.trechos || []).filter((x) => x.regiao === regiao);
   if (!tr.length) return 1;
   const pesado = tr.some((x) => ['pesado', 'parado'].includes(x.estado));
   const moderado = tr.some((x) => x.estado === 'moderado');

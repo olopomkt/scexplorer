@@ -11,6 +11,7 @@ import { resolve } from 'node:path';
 import { municipioDe } from '../src/dados/municipio.js';
 import FACES from '../src/conteudo/praias-face.js';
 import { vePorDoSol, distRota } from '../src/motor/geo.js';
+import { abertoAs } from '../src/motor/horario.js';
 
 const im = process.argv.indexOf('--motor');
 const SRC = im > 0 ? pathToFileURL(resolve(process.argv[im + 1])).href.replace(/\/?$/, '/') : new URL('../src/', import.meta.url).href;
@@ -86,7 +87,7 @@ const PERFIS = [null, 'familia', 'casal', 'sozinho', 'amigos'];
 const BASES = [null, 'norte', 'leste', 'sul', 'centro', 'continente', 'palhoca', 'gcr'];
 
 const problemas = { idaVolta: 0, pontePico: 0, almocoForaHora: 0, almocoNaoRefeicao: 0, jantarCedo: 0, repetidas: 0, mesmoPontoMesmoPapel: 0,
-  marAbertoVentoSul: 0, porLadoErrado: 0, chuvaAoArLivre: 0, trilhaTarde: 0, pernaLonga: 0, vazios: 0 };
+  marAbertoVentoSul: 0, porLadoErrado: 0, chuvaAoArLivre: 0, trilhaTarde: 0, pernaLonga: 0, vazios: 0, fechado: 0 };
 const exemplos = Object.fromEntries(Object.keys(problemas).map((k) => [k, []]));
 const anota = (k, ex) => { problemas[k]++; if (exemplos[k].length < 4) exemplos[k].push(ex); };
 let nRoteiros = 0, kmTotal = 0, nDiasTotal = 0;
@@ -96,7 +97,7 @@ const faceDe = (l) => FACES[l.id] ?? l.face ?? null;
 const difAng = (a, b) => { const d = Math.abs((((a - b) % 360) + 360) % 360); return d > 180 ? 360 - d : d; };
 const praiaOeste = (l) => { const f = faceDe(l); return f != null && f >= 200 && f <= 340; };
 
-function examinar(r, rotulo, { ventoSul = false } = {}) {
+function examinar(r, rotulo, { ventoSul = false, data = hoje } = {}) {
   nRoteiros++;
   const ps = r.paradas.filter((p) => !p.vazio);
   r.paradas.filter((p) => p.vazio).forEach((p) => anota('vazios', `${rotulo}: ${p.momento} ${p.hora}`));
@@ -132,6 +133,8 @@ function examinar(r, rotulo, { ventoSul = false } = {}) {
     if (p.momento === 'por' && !vePorDoSol(l)) anota('porLadoErrado', `${rotulo}: ${l.nome} (${l.cat}${l.tipo === 'praia' ? `, face ${faceDe(l)}` : ''})`);
     if ((p.chuva ?? r.chuva) && ehAoArLivre(l)) anota('chuvaAoArLivre', `${rotulo}: ${l.nome} (${l.cat})`);
     if (l.cat === 'trilha' && l.dificuldade !== 'facil' && h >= 14 * 60) anota('trilhaTarde', `${rotulo}: ${l.nome} às ${p.hora}`);
+    // horário de funcionamento do catálogo (motor/horario.js): chegar fechado ou a menos de 45 min de fechar
+    if (abertoAs(l, data, h, 45)?.aberto === false) anota('fechado', `${rotulo}: ${p.hora} ${l.nome} (${l.horario?.texto})`);
   });
   kmTotal += km; nDiasTotal++;
 }
@@ -144,6 +147,25 @@ for (const estilo of Object.keys(ESTILOS)) for (const perfil of PERFIS) for (con
   examinar(montarRoteiro({ ...extra, dia: DIA_CHUVA, por: DIA_CHUVA.por }), `chuva ${tag}`);
   examinar(montarRoteiro({ ...extra, dia: DIA_SUL, por: DIA_SUL.por, estado: ESTADO_SUL(hoje) }), `vento sul ${tag}`, { ventoSul: true });
 }
+// semana inteira (seg a dom), com e sem chuva: lugar fechado no dia da semana (museu na segunda, shopping no domingo)
+const SEMANA = ['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15', '2027-01-16', '2027-01-17'];
+for (const data of SEMANA) for (const perfil of PERFIS) for (const base0 of BASES) {
+  const tag = `${data} ${perfil || 'todos'}/${base0 || '-'}`;
+  examinar(montarRoteiro({ dia: { ...DIA_CHUVA, data }, por: DIA_CHUVA.por, perfil, base: base0 }), `semana chuva ${tag}`, { data });
+  examinar(montarRoteiro({ dia: { ...DIA_SOL, data }, por: DIA_SOL.por, perfil, base: base0 }), `semana sol ${tag}`, { data });
+}
+// repetição de um dia para o outro: a pessoa abre "Hoy" (opção A) 7 dias seguidos com o mesmo tempo bom; a tela
+// passa como `recentes` os lugares dos roteiros dos 3 dias anteriores (o motor antigo ignora o parâmetro)
+let repDia = 0, totDia = 0;
+for (const perfil of PERFIS) for (const base0 of BASES) {
+  const hist = [];
+  for (const data of SEMANA) {
+    const r = montarRoteiro({ dia: { ...DIA_SOL, data }, por: DIA_SOL.por, perfil, base: base0, recentes: hist.slice(-3).flat() });
+    const ids = r.paradas.filter((p) => p.lugar).map((p) => p.lugar.id);
+    if (hist.length) { repDia += ids.filter((x) => hist.at(-1).includes(x)).length; totDia += ids.length; }
+    hist.push(ids);
+  }
+}
 // viagens de vários dias: repetição entre dias e mesmo ponto em dias diferentes
 let repetidasViagem = 0; const exViagem = [];
 for (const estilo of Object.keys(ESTILOS)) for (const perfil of PERFIS) for (const carro of [true, false]) for (const nDias of [3, 5]) for (const v of [0, 1, 2].slice(0, NV)) {
@@ -151,7 +173,7 @@ for (const estilo of Object.keys(ESTILOS)) for (const perfil of PERFIS) for (con
   const viagem = montarViagem({ nDias, dias, astro: { por: '19:12' }, estilo, perfil, carro, variante: v });
   const vistos = new Map();
   viagem.forEach((r, i) => {
-    examinar(r, `viagem ${nDias}d ${estilo}/${perfil || 'todos'}/${carro ? 'auto' : 'sem auto'}/v${v} dia ${i + 1}`);
+    examinar(r, `viagem ${nDias}d ${estilo}/${perfil || 'todos'}/${carro ? 'auto' : 'sem auto'}/v${v} dia ${i + 1}`, { data: dias[i].data });
     for (const p of r.paradas.filter((x) => !x.vazio)) {
       const chave = `${p.lugar.papel}@${p.lugar.lat.toFixed(3)},${p.lugar.lon.toFixed(3)}`;
       const nm = p.lugar.nome.toLowerCase();
@@ -161,7 +183,8 @@ for (const estilo of Object.keys(ESTILOS)) for (const perfil of PERFIS) for (con
   });
 }
 
-const saida = { base: resumoBase, motor: { roteiros: nRoteiros, kmMedioPorDia: Math.round((kmTotal / nDiasTotal) * 10) / 10, problemas, repetidasEntreDias: repetidasViagem, exemplos: { ...exemplos, repetidasEntreDias: exViagem } } };
+const repeticaoDiaADia = Math.round((repDia / (totDia || 1)) * 100);
+const saida = { base: resumoBase, motor: { roteiros: nRoteiros, kmMedioPorDia: Math.round((kmTotal / nDiasTotal) * 10) / 10, problemas, repetidasEntreDias: repetidasViagem, repeticaoDiaADia, exemplos: { ...exemplos, repetidasEntreDias: exViagem } } };
 const i = process.argv.indexOf('--json');
 if (i > 0) writeFileSync(process.argv[i + 1], JSON.stringify(saida, null, 2));
 const b = resumoBase;
@@ -173,3 +196,4 @@ console.log('  localidades:', JSON.stringify(b.porLocalidadeFora));
 console.log(`  chuva:true mas ao ar livre: ${b.chuvaSimMasAoArLivre.length}`);
 console.log(`MOTOR: ${nRoteiros} dias · ${saida.motor.kmMedioPorDia} km/dia em linha reta`);
 console.log('  problemas:', JSON.stringify({ ...problemas, repetidasEntreDias: repetidasViagem }));
+console.log(`  repetição de um dia para o outro ("Hoy", mesmo tempo): ${repeticaoDiaADia}% das paradas`);

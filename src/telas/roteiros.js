@@ -1,36 +1,81 @@
 // Roteiros por perfil (família, casal, sozinho, amigos), estilo, dias e carro, com várias opções; e o Día de lluvia.
-// O motor (motor/roteiro.js) usa a previsão hora a hora, o vento e o mar do estado; cada parada pode trazer alertas
-// (ponte no pico, vento de frente, chegar cedo, trilha, travessia de rio) e um plano B coberto.
+// O motor (motor/roteiro.js) usa a previsão hora a hora, o vento (da zona, perto de agora) e o mar do estado, o trânsito
+// ao vivo, os horários de funcionamento e o alerta do INMET; cada parada traz o porquê da escolha numa linha, alertas
+// (ponte no pico, vento de frente, chegar cedo, trilha, travessia de rio, trânsito agora) e um plano B coberto.
+// Hoje: o roteiro começa depois de agora. Cada dia muda: os lugares sugeridos nos últimos 3 dias (guardados só no
+// aparelho) pesam contra.
 import { t, tx, hora, diaSemana, partesSP, num } from '../i18n.js';
 import { prefs, salvarEscolha } from '../prefs.js';
-import { ic, img, link, esc, cab, chips } from '../ui.js';
+import { ic, img, link, esc, cab, chips, linkMapa } from '../ui.js';
 import { montarRoteiro, montarViagem, ESTILOS, cobertosPerto } from '../motor/roteiro.js';
 import { CATALOGO, CAT, CATS_COMER, CATS_NOITE, ZONAS } from '../conteudo/catalogo.js';
 import { lotacaoAgora } from '../motor/lotacao.js';
 import { PERFIS } from './agora.js';
 import { optsPerfil, estiloSugerido } from '../motor/perfil.js';
 import { CENTRO_ZONA, distRota, vePorDoSol, estiaAs } from '../motor/geo.js';
+import '../estilo/roteiros.css';
 
 // rótulos por função (e não em mapa) para o conferidor de traduções enxergar cada texto traduzido
 const momento = (m) => ({ manha: t('Mañana|período'), almoco: t('Almuerzo'), tarde: t('Tarde'), fimtarde: t('Fin de tarde'), por: t('Atardecer'), porjanta: t('Atardecer y cena'), noite: t('Noche') }[m] || '');
-const alerta = (a) => ({
-  ponte: t('Cruzás el puente en hora pico: salí antes o esperá a que afloje.'),
-  vento: t('Viento de frente en esta playa: puede haber mar picado y arena volando.'),
-  cedo: t('Fin de semana: llegá temprano, se llena desde media mañana.'),
-  trilha: t('Sendero: calzado cerrado, agua y volvé con luz de día.'),
-  rio: t('Hay que cruzar el río: mirá la marea y la correntada antes.'),
-}[a] || '');
+const alerta = (a, p) => ({
+  ponte: () => t('Cruzás el puente en hora pico: salí antes o esperá a que afloje.'),
+  vento: () => t('Viento de frente en esta playa: puede haber mar picado y arena volando.'),
+  cedo: () => t('Fin de semana: llegá temprano, se llena desde media mañana.'),
+  trilha: () => t('Sendero: calzado cerrado, agua y volvé con luz de día.'),
+  rio: () => t('Hay que cruzar el río: mirá la marea y la correntada antes.'),
+  transito: () => (p.transito ? t('Tránsito ahora: {via} con {n} min de demora. Salí con tiempo.', { via: p.transito.via, n: p.transito.atraso }) : ''),
+}[a]?.() || '');
+// direção de onde vem o vento, em 8 setores (meio da frase "Viento {d}: …")
+const direcao = (g) => [t('del norte|viento'), t('del noreste|viento'), t('del este|viento'), t('del sureste|viento'), t('del sur|viento'), t('del suroeste|viento'), t('del oeste|viento'), t('del noroeste|viento')][Math.round((((g % 360) + 360) % 360) / 45) % 8];
+const doPerfil = (p) => ({ familia: t('Pensado para ir en familia.'), casal: t('Ideal para ir en pareja.'), amigos: t('Para disfrutar con amigos.'), sozinho: t('Ideal para ir solo.') }[p] || '');
+// O porquê da parada (motor → { k, …variáveis }), numa linha curta: o turista confia mais quando vê a razão.
+const porque = (m) => (!m ? '' : ({
+  'por-saida': () => t('Salí a las {h} para llegar antes del atardecer.', { h: hora(m.h) }),
+  'por-oeste': () => t('Mira al oeste: el sol cae sobre el agua.'),
+  porjanta: () => t('Cenás donde ves el atardecer: sin manejar en la hora pico.'),
+  chuva: () => t('Bajo techo: a esa hora se espera lluvia.'),
+  vento: () => t('Viento {d}: esta playa queda protegida.', { d: direcao(m.grau) }),
+  surf: () => t('Olas de {n} m: buen día para surfear.', { n: num(m.n, 1) }),
+  calmo: () => t('Mar calmo, bueno para los chicos.'),
+  cedo: () => t('Temprano todavía hay lugar en la arena.'),
+  aberto: () => t('Abierto a esa hora: cierra a las {h}.', { h: hora(m.h) }),
+  'cena-cerca': () => t('Cerca del atardecer: no manejás lejos de noche.'),
+  caminho: () => t('Queda de camino a la próxima parada.'),
+  cerca: () => t('Cerca de la parada anterior: no perdés tiempo en el auto.'),
+  base: () => t('Cerca de donde te hospedás.'),
+  perfil: () => doPerfil(m.p),
+  secreto: () => t('Un lugar escondido, con menos gente.'),
+  top: () => t('Un clásico de Floripa.'),
+}[m.k]?.() || ''));
 const destino = (l) => (l.tipo === 'praia' ? `/playa/${l.id}` : `/lugar/${l.id}`);
-const comoChegar = (l) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.nome}, ${l.bairro ? `${l.bairro}, ` : ''}${l.cidade || 'Florianópolis'}, SC`)}`;
+// a mesma busca da ficha do lugar (explorar.js): o endereço, quando há, desempata lugares com o mesmo nome
+const comoChegar = (l) => linkMapa(l); // ficha exata do Google (src/conteudo/gmaps.js)
 
 function linhaTempo(r) {
-  return `<ol class="linha-t">${r.paradas.map((p) => p.vazio
-    ? `<li><time>${hora(p.hora)}</time><i></i><span><b>${momento(p.momento)}</b><small>${t('Libre: elegí algo cerca.')}</small></span></li>`
-    : `<li><time>${hora(p.hora)}</time><i></i><span>${link(destino(p.lugar), `<b>${esc(p.lugar.nome)}</b>`)}<small>${momento(p.momento)} · ${esc(tx(CAT[p.lugar.cat]) || '')}${p.lugar.bairro ? ` · ${esc(p.lugar.bairro)}` : ''} · ${esc(tx(p.lugar.txt))}${p.km ? ` · ${p.km} km` : ''}</small>${(p.alertas || []).map((a) => `<small class="rt-alerta">${ic('alerta')}${alerta(a)}</small>`).join('')}${p.planoB ? `<small class="rt-b">${ic('chuva')}${t('Si llueve:')} ${link(destino(p.planoB), esc(p.planoB.nome))}</small>` : ''}</span><a href="${comoChegar(p.lugar)}" target="_blank" rel="noopener" aria-label="${t('Cómo llegar')}">${ic('navegar')}</a></li>`).join('')}</ol>`;
+  if (!r.paradas.length) return `<p class="rt-nota">${ic('lua')}<span>${t('Por hoy ya está: mirá el plan de mañana.')}</span></p>`;
+  return `<ol class="linha-t">${r.paradas.map((p) => {
+    if (p.vazio) return `<li><time>${hora(p.hora)}</time><i></i><span><b>${momento(p.momento)}</b><small>${t('Libre: elegí algo cerca.')}</small></span></li>`;
+    const pq = porque(p.motivo);
+    return `<li><time>${hora(p.hora)}</time><i></i><span>${link(destino(p.lugar), `<b>${esc(p.lugar.nome)}</b>`)}<small>${momento(p.momento)} · ${esc(tx(CAT[p.lugar.cat]) || '')}${p.lugar.bairro ? ` · ${esc(p.lugar.bairro)}` : ''} · ${esc(tx(p.lugar.txt))}${p.km ? ` · ${p.km} km` : ''}</small>${pq ? `<small class="rt-pq">${ic('lampada')}${esc(pq)}</small>` : ''}${(p.alertas || []).map((a) => alerta(a, p)).filter(Boolean).map((a) => `<small class="rt-alerta">${ic('alerta')}${esc(a)}</small>`).join('')}${p.planoB ? `<small class="rt-b">${ic('chuva')}${t('Si llueve:')} ${link(destino(p.planoB), esc(p.planoB.nome))}</small>` : ''}</span><a href="${comoChegar(p.lugar)}" target="_blank" rel="noopener" aria-label="${t('Cómo llegar')}">${ic('navegar')}</a></li>`;
+  }).join('')}</ol>`;
 }
+// Lugares sugeridos nos últimos dias (só neste aparelho): o roteiro de hoje evita repetir. Guarda os últimos 7 dias.
+const HIST = 'sce-roteiros-vistos';
+const lerHist = () => { try { return JSON.parse(localStorage.getItem(HIST) || '{}') || {}; } catch { return {}; } };
+function guardarHist(data, ids) {
+  if (!data || !ids.length) return;
+  try { const h = { ...lerHist(), [data]: ids }; localStorage.setItem(HIST, JSON.stringify(Object.fromEntries(Object.keys(h).sort().slice(-7).map((k) => [k, h[k]])))); } catch { /* modo privado */ }
+}
+const diasAntes = (data, n) => new Date(Date.parse(`${data}T12:00:00Z`) - n * 864e5).toISOString().slice(0, 10);
+const recentesDe = (h, data) => (data ? Object.entries(h).filter(([d]) => d < data && d >= diasAntes(data, 3)).flatMap(([, ids]) => ids) : []);
+const idsLugares = (r) => r.paradas.filter((p) => p.lugar).map((p) => p.lugar.id);
+const relogio = () => { const p = partesSP(); return { data: p.data, min: p.h * 60 + p.m }; };
 // Uma linha de contexto do tempo acima da linha do tempo (vento forte, chance média de chuva, a chuva afloja).
 function notaTempo(r) {
   const n = [];
+  if (r.desde != null && r.paradas.length) n.push(t('Armamos lo que queda del día, desde las {h}.', { h: hora(`${String(Math.floor(r.desde / 60)).padStart(2, '0')}:${String(r.desde % 60).padStart(2, '0')}`) }));
+  if (r.inmet?.chuva) n.push(t('Alerta del INMET para este día: sacamos senderos, cascadas y paseos en barco.'));
+  else if (r.inmet?.vento) n.push(t('Alerta de viento del INMET: preferimos playas de mar calmo.'));
   if (r.talvezChuva) n.push(t('Puede llover: cada parada al aire libre tiene un plan B bajo techo.'));
   if (r.vento?.kmh >= 18 && r.vento.grau != null) n.push(t('Día de viento ({n} km/h): elegimos playas protegidas de él.', { n: r.vento.kmh }));
   if (r.chuva && r.estia != null) n.push(t('Según el pronóstico, la lluvia afloja a eso de las {h}.', { h: hora(`${String(r.estia).padStart(2, '0')}:00`) }));
@@ -63,7 +108,9 @@ export const roteiros = {
     const opc = +(ctx.ui.opc || 0);
     const pf = perfil === 'todos' ? null : perfil;
     const { ritmo, gostos, horario, base, pequenos } = optsPerfil();
-    const extra = { ritmo, gostos, horario, base, pequenos, estado: ctx.estado };
+    const agora = relogio();
+    const hist = lerHist();
+    const extra = { ritmo, gostos, horario, base, pequenos, estado: ctx.estado, agora };
     // Passo a passo curto + filtros em lista suspensa. As opções A, B e C (chips 'opc') seguem como sempre foram.
     const topo = `<ol class="r-passos">
         <li>${t('Elegí quién viaja y el estilo del paseo.')}</li>
@@ -79,10 +126,22 @@ export const roteiros = {
       ${chips('opc', [['0', t('Opción {x}', { x: 'A' })], ['1', t('Opción {x}', { x: 'B' })], ['2', t('Opción {x}', { x: 'C' })]], String(opc))}`;
     let corpo;
     if (nDias === 1) {
-      const di = Math.min(+(ctx.ui.dia ?? 0), Math.max(0, dias.length - 1));
+      // Hoje, amanhã e depois em cadeia: cada dia evita o que os dias anteriores (guardados e desta tela) já sugeriram
+      const porDe = (i) => dias[i]?.por || (i === 0 ? c.astro?.por : c.astro?.amanha?.por || c.astro?.por);
+      const cadeia = [];
+      const roteiroDo = (i) => {
+        const r0 = montarRoteiro({ ...extra, dia: dias[i], estilo, por: porDe(i), perfil: pf, carro, variante: opc * 7, recentes: [...recentesDe(hist, dias[i]?.data), ...cadeia.slice(-3).flat()] });
+        cadeia.push(idsLugares(r0));
+        return r0;
+      };
+      let di = Math.min(+(ctx.ui.dia ?? 0), Math.max(0, dias.length - 1));
+      let r = roteiroDo(0);
+      if (dias[0]?.data === agora.data) guardarHist(dias[0].data, cadeia[0]);
+      // o dia de hoje já acabou (depois do jantar) e a pessoa não escolheu outro: abre no de amanhã
+      if (r.acabou && ctx.ui.dia == null && dias.length > 1) di = 1;
+      for (let i = 1; i <= di; i++) r = roteiroDo(i);
       const dia = dias[di];
-      const por = dia?.por || (di === 0 ? c.astro?.por : c.astro?.amanha?.por || c.astro?.por);
-      const r = montarRoteiro({ ...extra, dia, estilo, por, perfil: pf, carro, variante: opc * 7 + di });
+      const por = porDe(di);
       const ocup = lotacaoAgora(ctx.estado);
       const media = Math.round(ocup.reduce((s, p) => s + p.valor, 0) / ocup.length);
       const titulo = r.chuva ? t('Floripa bajo techo') : t('{e} de Floripa', { e: tx(ESTILOS[estilo]) });
@@ -93,7 +152,7 @@ export const roteiros = {
           ${notaTempo(r)}${linhaTempo(r)}${acoes(r, titulo)}
         </article>`;
     } else {
-      const v = montarViagem({ ...extra, nDias, dias, astro: c.astro || {}, estilo, perfil: pf, carro, variante: opc });
+      const v = montarViagem({ ...extra, nDias, dias, astro: c.astro || {}, estilo, perfil: pf, carro, variante: opc, recentes: recentesDe(hist, dias[0]?.data) });
       corpo = v.map((r, i) => {
         const nome = tx(ZONAS[r.zona]) || '';
         const titulo = t('Día {n} · {z}', { n: i + 1, z: nome });
@@ -101,7 +160,7 @@ export const roteiros = {
       }).join('');
     }
     return `${cab(t('Itinerarios'))}${topo}${corpo}
-      <p class="rodape-m">${t('Armado por reglas con el pronóstico, el viento, tu perfil y el camino entre paradas, sin IA: el atardecer va donde el sol cae sobre el agua y evitamos cruzar el puente en hora pico. Confirmá horarios antes de ir.')}</p>`;
+      <p class="rodape-m">${t('Armado por reglas con el pronóstico, el viento de cada zona, el tránsito de ahora, los horarios de apertura, tu perfil y el camino entre paradas, sin IA: el atardecer va donde el sol cae sobre el agua y evitamos cruzar el puente en hora pico. Confirmá horarios antes de ir.')} ${t('Cambia cada día: no repetimos lo que te sugerimos en los últimos días.')}</p>`;
   },
 };
 
@@ -123,12 +182,12 @@ export const chuva = {
     const tipo = ctx.ui.lltipo || 'todo';
     const dia = c.dias?.[0];
     const r = montarRoteiro({ dia, por: c.astro?.por, chuvaForcada: true, perfil: pf, zona, base: zona, carro: o.carro || ['continente', 'palhoca', 'gcr'].includes(zona),
-      pequenos: o.pequenos, horario: o.horario, gostos: o.gostos, ritmo: o.ritmo, estado: ctx.estado });
+      pequenos: o.pequenos, horario: o.horario, gostos: o.gostos, ritmo: o.ritmo, estado: ctx.estado, agora: relogio() });
     const prob = c.chuva_prob_6h ?? 0;
     const estia = estiaAs(ctx.estado, dia, partesSP().h);
     const centro = CENTRO_ZONA[zona];
     // lista coberta perto da zona, filtrada pelo tipo (e "para chicos" pelo perfil família)
-    const todos = cobertosPerto({ zona, perfil: pf, limite: 80 });
+    const todos = cobertosPerto({ zona, perfil: pf, limite: 80, data: dia?.data }); // sem o que está fechado hoje
     const tipos = [['todo', t('Todo')], ['cultura', t('Museos y cultura')], ['compras', t('Shoppings y cine')], ['comer', t('Comer y cervecerías')], ['diversao', t('Para divertirse')], ['chicos', t('Para chicos')]]
       .filter(([k]) => k === 'todo' || todos.some(({ l }) => (k === 'chicos' ? l.criancas : TIPO_CHUVA(l) === k)));
     const lista = todos.filter(({ l }) => tipo === 'todo' || (tipo === 'chicos' ? l.criancas : TIPO_CHUVA(l) === tipo)).slice(0, 10);

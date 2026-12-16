@@ -132,6 +132,28 @@
 .hb-g-in .hb-bts { justify-content: center; margin-top: 20px; }
 .hb-g-in .hb-b { color: #0A1B2E; background: #EEF2F6; border-color: rgba(10, 27, 46, .14); }
 .hb-g-in .hb-b.pri { color: #FFFFFF; background: linear-gradient(90deg, #0A9A84, #1C7FD1); }
+/* Hablar 12/2026: lista suspensa de temas (topo), combos prontos e detalhes por categoria */
+.hb-tema { margin: 12px 16px 0; padding: 12px 14px; border-radius: 18px; background: var(--a-vidro-forte); border: 1px solid color-mix(in srgb, var(--a-pri) 45%, transparent); box-shadow: var(--a-sombra); }
+.hb-tema-rot { display: flex; align-items: center; gap: 7px; font: 800 12px var(--f-texto); letter-spacing: .06em; text-transform: uppercase; color: var(--a-pri); cursor: pointer; }
+.hb-tema-rot .ic { width: 16px; height: 16px; }
+.hb-tema-caixa { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 8px; }
+.hb-tema-ic { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 13px; background: var(--a-sel); color: var(--a-sobre-sel); }
+.hb-tema-ic .ic { width: 22px; height: 22px; }
+.hb-tema .r-sel select { min-height: 48px; font: 700 15px var(--f-texto); border-color: color-mix(in srgb, var(--a-pri) 55%, transparent); }
+.hb-tema-info { display: block; margin-top: 7px; font-size: 12px; color: var(--a-texto-2); }
+.hb-combos { margin-top: 4px; }
+.hb-combos .hb-passo .ic { width: 18px; height: 18px; color: var(--a-pri); }
+.hb-combos-nota, .hb-ex-nota { margin: -2px 0 8px; font-size: 12px; color: var(--a-texto-3); }
+.hb-ex-nota { margin: 6px 0 0; }
+.hb-combo-l { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.hb-combo { appearance: none; cursor: pointer; flex: 0 0 auto; display: grid; gap: 1px; min-height: 44px; max-width: 190px; padding: 8px 12px; border-radius: 12px; text-align: left; background: color-mix(in srgb, var(--a-coral) 14%, transparent); border: 1px solid color-mix(in srgb, var(--a-coral) 45%, transparent); color: var(--a-texto); }
+.hb-combo b { font: 700 13px/1.25 var(--f-texto); color: var(--a-forte); }
+.hb-combo small { font-size: 11.5px; color: var(--a-texto-3); font-style: italic; }
+.hb-combo.on { background: var(--a-sel); border-color: var(--a-sel); box-shadow: var(--a-sel-sombra); }
+.hb-combo.on b, .hb-combo.on small { color: var(--a-sobre-sel); }
+.hb-it em { font-size: 11px; font-style: normal; color: var(--a-texto-3); line-height: 1.25; }
+.hb-it.on em { color: var(--a-sobre-sel); opacity: .85; }
+.hb-qtd output.med { min-width: 78px; font-size: 15px; }
 
 /* ===== colectivo ===== */
 .bus-pagar { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin: 10px 16px 0; }
