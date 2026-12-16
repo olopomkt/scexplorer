@@ -99,7 +99,10 @@ async function aplicarSessao(sessao, { recuperacao = false } = {}) {
   if (recuperacao) conta.recuperando = true;
   if (!conta.recuperando && provisoriaVencida(conta.usuario)) { await sair({ motivo: 'vencida' }); return; }
   conta.trocarSenha = !!conta.usuario.app_metadata?.trocar_senha;
-  await Promise.all([registrarAparelho(), carregarPasse(), carregarProdutos()]);
+  // O aparelho primeiro: desde a migration 013 o servidor só libera guias e ao vivo para a sessão que ocupa um dos
+  // 2 lugares (antes do registro, meus_produtos viria vazio).
+  await registrarAparelho();
+  await Promise.all([carregarPasse(), carregarProdutos()]);
   sincronizarIdiomaConta();
   conta.pronta = true;
   emitir();
@@ -176,7 +179,7 @@ export async function sair({ motivo = null, todos = false } = {}) {
   limparEstado(); conta.pronta = true; emitir();
 }
 
-// ───────────── aparelhos (até 4) ─────────────
+// ───────────── aparelhos (até 2) ─────────────
 const semFuncao = (error) => /PGRST202|PGRST205|42883|42P01|404/.test(`${error?.code} ${error?.message} ${error?.status}`);
 export async function registrarAparelho() {
   if (!sb || !conta.usuario) return;
@@ -196,7 +199,10 @@ export async function desconectarAparelho(id) {
   const c = await cliente();
   const { data, error } = await c.rpc('desconectar_aparelho', { p_id: id });
   if (error) return { erro: textoErro(error) };
-  if (conta.aparelho.estado === 'limite') await registrarAparelho();
+  if (conta.aparelho.estado === 'limite') {
+    await registrarAparelho();
+    if (conta.aparelho.estado === 'ok') await carregarProdutos(); // lugar liberado: as guias voltam a sair do servidor
+  }
   emitir();
   return { ok: !!data };
 }

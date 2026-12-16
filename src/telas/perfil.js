@@ -18,7 +18,7 @@ function blocoConta() {
   if (!contaDisponivel()) return '';
   if (!conta.pronta) return `<div class="pf-g"><h2>${t('Tu cuenta')}</h2><div class="ct-eu vidro carregando mini">${ic('atualizar')}</div></div>`;
   if (!conta.usuario) {
-    return `<div class="pf-g"><h2>${t('Tu cuenta')}</h2><div class="pv-card vidro destaque ct-entrar-card"><b>${t('Entrá con el e-mail de la compra')}</b><p>${t('Con tu cuenta ves tu pase y usás la app en hasta 4 celulares.')}</p>
+    return `<div class="pf-g"><h2>${t('Tu cuenta')}</h2><div class="pv-card vidro destaque ct-entrar-card"><b>${t('Entrá con el e-mail de la compra')}</b><p>${t('Con tu cuenta ves tu pase y usás la app en hasta 2 celulares.')}</p>
       <div class="ct-acoes-l">${link('/entrar?volver=/perfil', `${t('Entrar')}${ic('seta')}`, 'btn-pri')}${link('/pase', t('Ver pases'), 'btn-sec')}</div></div></div>`;
   }
   return `<div class="pf-g"><h2>${t('Tu cuenta')}</h2>

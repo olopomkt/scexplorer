@@ -26,7 +26,7 @@ const q = async (s, v) => (await c.query(s, v)).rows;
 async function como(papel, sub, sql) {
   await c.query('savepoint como');
   try {
-    const claims = JSON.stringify(sub ? { sub, role: papel } : { role: papel });
+    const claims = JSON.stringify(sub ? { sub, role: papel, ...(SESSAO[sub] ? { session_id: SESSAO[sub] } : {}) } : { role: papel });
     await c.query(`select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)`, [claims, papel]);
     const linhas = await q(sql);
     await c.query('rollback to savepoint como');
@@ -37,6 +37,7 @@ async function como(papel, sub, sql) {
   } finally { await c.query('release savepoint como').catch(() => {}); }
 }
 
+const SESSAO = {}; // sub → session_id do JWT simulado (lugar em aparelhos, migration 013)
 const CAMPOS_INTERNOS = ['falhas', 'push_enviados', 'push_adiados', 'push_dia', 'cambio_tentado_em'];
 
 await c.connect();
@@ -49,6 +50,11 @@ try {
   [comPasse, emailCom, semPasse, `ensaio-estado-${semPasse.slice(0, 8)}@example.com`]);
   await q(`insert into public.compras (stripe_session_id, email, plano, chegada, acesso_de, acesso_ate, moeda, valor_total, modo, teste)
     values ('cs_test_ensaio_estado', $1, 'pase-7', current_date, now() - interval '1 day', now() + interval '6 days', 'usd', 0, 'test', true)`, [emailCom]);
+  // desde a 013 o passe só vale na sessão que ocupa um lugar em aparelhos: a conta com passe tem 1 sessão registrada
+  for (const [uid, s] of [[comPasse, SESSAO[comPasse] = randomUUID()], [semPasse, SESSAO[semPasse] = randomUUID()]]) {
+    await q('insert into auth.sessions (id, user_id, created_at, updated_at) values ($1, $2, now(), now())', [s, uid]);
+    await q(`insert into public.aparelhos (user_id, aparelho, nome, sessao) values ($1, $2, 'ensaio', $3)`, [uid, `ensaio-${s.slice(0, 8)}`, s]);
+  }
   const admin = (await q(`select id from auth.users where raw_app_meta_data ->> 'role' = 'admin' limit 1`))[0]?.id;
 
   const ja012 = (await q("select 1 from public._migrations where nome = '012_estado_fechar_leitura.sql'")).length > 0;

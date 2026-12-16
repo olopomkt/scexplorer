@@ -1,5 +1,5 @@
 // Telas da conta: entrar, esqueci a senha, nova senha (link do e-mail), criar a senha (1º acesso, obrigatória),
-// verificar link, limite de 4 aparelhos, passe (sem passe → compra na landing) e "Mi cuenta".
+// verificar link, limite de 2 aparelhos, passe (sem passe → compra na landing) e "Mi cuenta".
 // Não existe cadastro: a conta nasce na compra e o acesso chega por e-mail.
 import { t, LANG } from '../i18n.js';
 import { prefs } from '../prefs.js';
@@ -72,7 +72,7 @@ export const entrar = {
         <a class="ct-pista vidro" href="${urlCompra()}" rel="noopener">${ic('sacola')}<span><b>${t('¿Todavía no tenés tu pase?')}</b><small>${t('Comprá el pase y te mandamos el acceso por e-mail.')}</small></span>${ic('externo', 'seta')}</a>
         <a class="ct-pista vidro" href="/olvide-clave?compra=1" data-link>${ic('info')}<span><b>${t('Ya compré y no me llegó el e-mail')}</b><small>${t('Pedí una contraseña nueva con el e-mail de la compra.')}</small></span>${ic('seta', 'seta')}</a>
       </div>
-      <p class="ct-rodape">${t('Una cuenta sirve para tu grupo en hasta 4 celulares.')} <a href="${urlTermos()}" rel="noopener">${t('Términos')}</a></p>`)}`;
+      <p class="ct-rodape">${t('Una cuenta sirve para tu grupo en hasta 2 celulares.')} <a href="${urlTermos()}" rel="noopener">${t('Términos')}</a></p>`)}`;
   },
   depois(main, ctx) {
     const form = main.querySelector('[data-form-entrar]'); if (!form) return;
@@ -230,7 +230,7 @@ export const verificar = {
   },
 };
 
-// ───────────────────────── LIMITE DE 4 APARELHOS ─────────────────────────
+// ───────────────────────── LIMITE DE 2 APARELHOS ─────────────────────────
 export const dispositivos = {
   classe: CLASSE, semEstado: true, formulario: true,
   render() {
@@ -238,7 +238,7 @@ export const dispositivos = {
     if (conta.aparelho.estado !== 'limite' || !lista.length) {
       return `${heroi({ titulo: t('Tus celulares'), foto: 'praiaMov' })}${folha(estado({ titulo: t('Todo en orden'), txt: t('Este celular ya está conectado a tu cuenta.'), acoes: `<div class="ct-acoes">${link('/', `${t('Ir a la app')}${ic('seta')}`, 'btn-pri')}</div>` }))}`;
     }
-    return `${heroi({ titulo: t('Llegaste a 4 celulares'), sub: t('Tu pase sirve para hasta 4 celulares a la vez. Elegí uno para desconectar y entrar en este.'), foto: 'praiaMov' })}
+    return `${heroi({ titulo: t('Llegaste a 2 celulares'), sub: t('Tu pase sirve para hasta 2 celulares a la vez. Elegí uno para desconectar y entrar en este.'), foto: 'praiaMov' })}
       ${folha(`<form class="ct-form" data-form-disp>
         ${alerta()}
         <fieldset class="ct-disp"><legend class="sr">${t('Elegí el celular para desconectar')}</legend>
@@ -282,7 +282,7 @@ export const passe = {
         ${EXIGIR_PASSE ? '' : `<div class="ct-acoes">${link('/', `${t('Explorar mientras tanto')}${ic('seta')}`, 'btn-sec')}</div>`}`)}`;
     }
     const inclui = ['Tránsito en vivo en las vías principales', 'Clima, alertas oficiales y estado del mar', 'Cuánta gente hay en cada playa (estimación)', 'Avisos en el celular', 'Guía hablado con frases en portugués', 'Mapa con playas y lugares elegidos'];
-    return `${heroi({ titulo: t(p.estado === 'vencido' ? 'Tu pase terminó' : 'Activá tu pase'), sub: t('Todo Florianópolis en vivo en tu celular, para tu grupo en hasta 4 celulares.'), foto: 'praiaMov' })}
+    return `${heroi({ titulo: t(p.estado === 'vencido' ? 'Tu pase terminó' : 'Activá tu pase'), sub: t('Todo Florianópolis en vivo en tu celular, para tu grupo en hasta 2 celulares.'), foto: 'praiaMov' })}
       ${folha(`${p.estado === 'vencido' ? cartaoPesquisa() : ''}<ul class="ct-inclui">${inclui.map((x) => `<li>${ic('check')}<span>${t(x)}</span></li>`).join('')}</ul>
         <div class="ct-planos">
           <div class="ct-plano vidro"><b>${t('Pase 7 días')}</b><span>US$ 19</span></div>
@@ -344,7 +344,7 @@ export const minhaConta = {
         ${sec('email', ic('globo'), t('Cambiar e-mail'), esc(u.email), `<form class="ct-form" novalidate data-f="email">${alerta()}
           ${campo({ id: 'novoEmail', rot: t('E-mail nuevo'), tipo: 'email', ac: 'email', im: 'email', icone: 'email', ajuda: t('Te mandamos un enlace a cada dirección: confirmá en las dos. Tu pase sigue con vos.') })}
           ${botao(t('Mandar confirmación'))}</form>`)}
-        ${sec('disp', ic('celular'), t('Celulares conectados'), t('Hasta 4 a la vez'), `<div data-disp-lista class="ct-disp-lista"><div class="carregando mini">${ic('atualizar')}</div></div>
+        ${sec('disp', ic('celular'), t('Celulares conectados'), t('Hasta 2 a la vez'), `<div data-disp-lista class="ct-disp-lista"><div class="carregando mini">${ic('atualizar')}</div></div>
           <div class="ct-form">${alerta()}<button type="button" class="btn-sec" data-todos>${t('Salir de todos los celulares')}</button>
           <p class="ct-ajuda">${t('Cierra la sesión en todos, incluido este. Después cada uno entra de nuevo con la contraseña.')}</p></div>`)}
         </div>
@@ -417,7 +417,7 @@ export const minhaConta = {
       if (!itens.length) { lista.innerHTML = `<p class="ct-ajuda">${t('La lista de celulares todavía no está disponible.')}</p>`; return; }
       lista.innerHTML = itens.map((d) => `<div class="ct-disp-l"><span class="ct-disp-i">${ic('celular')}</span><span class="ct-disp-t"><b>${esc(d.nome || t('Celular'))}${d.atual ? ` <em>${t('Este celular')}</em>` : ''}</b><small>${t('último uso {d}', { d: dataLonga(d.visto_em) })}</small></span>
         ${d.atual ? '' : `<button type="button" class="btn-sec mini" data-desc="${esc(d.id)}" aria-label="${t('Desconectar {n}', { n: esc(d.nome) })}">${t('Desconectar')}</button>`}</div>`).join('')
-        + `<p class="ct-ajuda">${t('{n} de 4 celulares', { n: itens.length })}</p>`;
+        + `<p class="ct-ajuda">${t('{n} de 2 celulares', { n: itens.length })}</p>`;
     };
     lista.addEventListener('click', async (e) => {
       const bt = e.target.closest('[data-desc]'); if (!bt) return;
