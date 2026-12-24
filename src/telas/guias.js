@@ -5,6 +5,8 @@ import { prefs } from '../prefs.js';
 import { ic, cab, chips, esc, link } from '../ui.js';
 import { EMERGENCIA, MAR_SEGURO, MOTORISTA, DINHEIRO, PRECOS, TRANSPORTE, FRASES, MULTIDAO, CONFERIDO } from '../conteudo/guias.js';
 import { distKm } from '../conteudo/lugares.js';
+import { CENTRO_ZONA } from '../motor/geo.js';
+import { optsPerfil } from '../motor/perfil.js';
 import { seloDado } from './comum.js';
 import { informarPosicao } from '../dados/cidade.js';
 import { ctaHablar } from './hablar.js';
@@ -18,7 +20,9 @@ const numero = (s) => String(s || '').replace(/[^\d+]/g, '');
 export const sos = {
   render(ctx) {
     const pos = ctx.ui.pos;
-    const saude = EMERGENCIA.saude.map((s) => ({ ...s, d: pos && s.lat ? distKm(pos, s) : null })).sort((a, b) => (a.d ?? 0) - (b.d ?? 0));
+    const perto = pos || CENTRO_ZONA[optsPerfil().base]; // sem GPS, a ordem parte da hospedagem
+    const ordem = (s) => (perto && s.lat ? distKm(perto, s) : 0);
+    const saude = EMERGENCIA.saude.map((s) => ({ ...s, d: pos && s.lat ? distKm(pos, s) : null })).sort((a, b) => ordem(a) - ordem(b));
     const cons = EMERGENCIA.consulados;
     return `${cab(t('SOS y seguridad'))}
       <div class="sos-nums">${EMERGENCIA.numeros.map((n) => `<a class="sos-n vidro${n.n === '193' || n.n === '192' ? ' forte' : ''}" href="tel:${n.n}"><b>${n.n}</b><span>${esc(n[prefs.idioma] || n.es)}</span></a>`).join('')}</div>
@@ -97,7 +101,7 @@ export const guia = {
     const corpo = sec === 'frases'
       ? `${ctaHablar()}<p class="nota-m">${ic('info')}${fala ? t('Tocá el parlante para escuchar la frase en portugués.') : t('Mostrale la frase en portugués a quien te atienda.')}</p>
         <div class="card-lista vidro">${FRASES.map((f) => `<div class="frase"><div><b>${esc(f.pt)}</b>${prefs.idioma === 'pt' ? '' : `<small>${esc(f[prefs.idioma] || f.es)}</small>`}</div>${fala ? `<button type="button" class="btn-c vidro" data-falar="${esc(f.pt)}" aria-label="${t('Escuchar')}">${ic('som')}</button>` : ''}</div>`).join('')}</div>`
-      : sec === 'transporte' ? `${link('/transito?aba=colectivos', `<span class="q">${ic('onibus')}</span><div><b>${t('Colectivo: cómo llegar a cada playa')}</b><small>${t('Líneas, terminales, tarifa y buses a Palhoça, São José, Biguaçu y Gob. Celso Ramos.')}</small></div>${ic('seta', 'seta')}`, 'dec-cta vidro')}
+      : sec === 'transporte' ? `${link('/transito?aba=colectivos', `<span class="q">${ic('onibus')}</span><div><b>${t('Colectivo: cómo llegar a cada playa')}</b><small>${t('Líneas, terminales, tarifas y buses a las otras ciudades, de Palhoça a Bombinhas.')}</small></div>${ic('seta', 'seta')}`, 'dec-cta vidro')}
         <div class="card-lista vidro">${TRANSPORTE.map((x) => `<div class="g-item"><b>${esc(tx(x.titulo))}</b><p>${esc(tx(x.texto))}</p>${fonte(x.fonte)}</div>`).join('')}</div>`
       : `<div class="card-lista vidro">${(lista || []).map((x) => `<div class="g-item">${x.cor ? `<i class="band ${esc(x.cor)}"></i>` : ''}<b>${esc(tx(x.titulo))}</b><p>${esc(tx(x.texto))}</p>${fonte(x.fonte)}</div>`).join('')}</div>
         ${sec === 'multidao' ? `<div class="g-links">${link('/ahora', `${ic('alvo')}${t('¿Adónde voy ahora?')}`, 'btn-sec')}${link('/transito', `${ic('carro')}${t('Tránsito y tramos')}`, 'btn-sec')}</div>` : ''}`;

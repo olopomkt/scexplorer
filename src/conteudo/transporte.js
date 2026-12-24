@@ -1,9 +1,10 @@
-// Transporte público da Grande Florianópolis. Pesquisa de 06/12/2026, cada item com fonte. conferido:false até o dono revisar.
+// Transporte público da Grande Florianópolis. Pesquisa de 06/12/2026, revista em 24/12/2026 (quadros do Consórcio Fênix lidos linha a linha), cada item com fonte. conferido:false até o dono revisar.
 // Números de linha exatamente como a fonte mostra (consulta 06/12/2026). antigo:true = fonte anterior a 2024.
 // Fora deste arquivo de propósito (já existem no app): fim do dinheiro a bordo, Pix R$ 7,70, cartão R$ 6,20,
 // linhas do aeroporto 431/477/V-468, Uber/táxi, barco da Costa da Lagoa, Tembici.
 
 const CONSULTA = '2026-12-06';
+const REVISTO = '2026-12-24';
 
 // Fontes usadas mais de uma vez
 const FENIX_HORARIOS = 'https://www.consorciofenix.com.br/horarios'; // lista oficial de linhas por terminal (Alimentadora TICAN, TISAN...)
@@ -65,9 +66,9 @@ export const TERMINAIS = [
     nome: 'TISAN',
     onde: { es: 'Santo Antônio de Lisboa, costa oeste de la isla.', pt: 'Santo Antônio de Lisboa, costa oeste da Ilha.', en: 'Santo Antônio de Lisboa, west coast of the island.' },
     atende: {
-      es: 'Jurerê, Daniela, Sambaqui y Santo Antônio de Lisboa. Desde el Centro: 212 TISAN / TICEN Direto.',
-      pt: 'Jurerê, Daniela, Sambaqui e Santo Antônio de Lisboa. Do Centro: 212 TISAN / TICEN Direto.',
-      en: 'Jurerê, Daniela, Sambaqui and Santo Antônio de Lisboa. From downtown: 212 TISAN / TICEN Direto.',
+      es: 'Jurerê, Daniela, Sambaqui y Santo Antônio de Lisboa. Desde el Centro: 332 o 331 (lunes a sábado) o 221 (todos los días). La 212 solo hace la vuelta, en días hábiles.',
+      pt: 'Jurerê, Daniela, Sambaqui e Santo Antônio de Lisboa. Do Centro: 332 ou 331 (segunda a sábado) ou 221 (todos os dias). A 212 só faz a volta, em dia útil.',
+      en: 'Jurerê, Daniela, Sambaqui and Santo Antônio de Lisboa. From downtown: 332 or 331 (Mon to Sat) or 221 (every day). The 212 only runs back to downtown, on weekdays.',
     },
     ponto: null,
     fonte: FENIX_HORARIOS,
@@ -103,9 +104,9 @@ export const TERMINAIS = [
     nome: 'TITRI',
     onde: { es: 'Trindade, cerca de la UFSC.', pt: 'Trindade, perto da UFSC.', en: 'Trindade, near UFSC university.' },
     atende: {
-      es: 'Barrios del centro-norte (Saco Grande, Cacupé, Pantanal). Poco uso para playas. Desde el Centro: 110 TITRI / TICEN Direto.',
-      pt: 'Bairros do centro-norte (Saco Grande, Cacupé, Pantanal). Pouco uso para praia. Do Centro: 110 TITRI / TICEN Direto.',
-      en: 'Neighborhoods such as Saco Grande, Cacupé and Pantanal. Rarely needed for beaches. From downtown: 110 TITRI / TICEN Direto.',
+      es: 'Barrios del centro-norte (Saco Grande, Cacupé, Pantanal). Poco uso para playas. Desde el Centro: 110 en días hábiles; 131 el fin de semana.',
+      pt: 'Bairros do centro-norte (Saco Grande, Cacupé, Pantanal). Pouco uso para praia. Do Centro: 110 em dia útil; 131 no fim de semana.',
+      en: 'Neighborhoods such as Saco Grande, Cacupé and Pantanal. Rarely needed for beaches. From downtown: 110 on weekdays; 131 on weekends.',
     },
     ponto: null,
     fonte: FENIX_HORARIOS,
@@ -132,9 +133,9 @@ export const ONIBUS_PRAIA = {
     linhas: ['272', '940', '1123'],
     troca: 'tisan',
     texto: {
-      es: 'Tomás la 212 hasta el TISAN y ahí la 272 Jurerê. Sin trasbordo: el Executivo 1123 sale del Terminal Cidade de Florianópolis (lunes a sábado).',
-      pt: 'Pegue a 212 até o TISAN e lá a 272 Jurerê. Sem troca: o Executivo 1123 sai do Terminal Cidade de Florianópolis (segunda a sábado).',
-      en: 'Take the 212 to TISAN, then the 272 Jurerê. No transfer: Executivo 1123 leaves from Terminal Cidade de Florianópolis (Mon to Sat).',
+      es: 'Tomás la 332 o la 331 hasta el TISAN (domingos, la 221) y ahí la 272 Jurerê. Sin trasbordo: el Executivo 1123 sale del Terminal Cidade de Florianópolis (lunes a sábado).',
+      pt: 'Pegue a 332 ou a 331 até o TISAN (domingo, a 221) e lá a 272 Jurerê. Sem troca: o Executivo 1123 sai do Terminal Cidade de Florianópolis (segunda a sábado).',
+      en: 'Take the 332 or 331 to TISAN (Sundays, the 221), then the 272 Jurerê. No transfer: Executivo 1123 leaves from Terminal Cidade de Florianópolis (Mon to Sat).',
     },
     fonte: FENIX_HORARIOS,
     fonte_extra: 'https://www.consorciofenix.com.br/horarios/executivo-jurere,1123',
@@ -156,9 +157,9 @@ export const ONIBUS_PRAIA = {
     linhas: ['264', '277', 'D-264', '1121'],
     troca: 'tican',
     texto: {
-      es: 'Del TICAN salen la 264 y la 277 Balneário Ingleses. En días hábiles la D-264 va directo desde el TICEN; también está el Executivo 1121.',
-      pt: 'Do TICAN saem a 264 e a 277 Balneário Ingleses. Em dias úteis a D-264 vai direto do TICEN; há também o Executivo 1121.',
-      en: 'From TICAN take the 264 or 277 Balneário Ingleses. On weekdays the D-264 runs direct from TICEN; there is also Executivo 1121.',
+      es: 'Del TICAN, la 264 sale todos los días y la 277 Balneário Ingleses en días hábiles. En días hábiles la D-264 va directo desde el TICEN; también está el Executivo 1121.',
+      pt: 'Do TICAN, a 264 sai todos os dias e a 277 Balneário Ingleses em dia útil. Em dias úteis a D-264 vai direto do TICEN; há também o Executivo 1121.',
+      en: 'From TICAN, the 264 runs every day and the 277 Balneário Ingleses on weekdays. On weekdays the D-264 runs direct from TICEN; there is also Executivo 1121.',
     },
     fonte: FENIX_HORARIOS,
     fonte_extra: NSC_PRAIAS_2025,
@@ -192,9 +193,9 @@ export const ONIBUS_PRAIA = {
     linhas: ['271'],
     troca: 'tisan',
     texto: {
-      es: 'Tomás la 212 hasta el TISAN y ahí la 271 Daniela. Agua calma, ideal para familias.',
-      pt: 'Pegue a 212 até o TISAN e lá a 271 Daniela. Água calma, boa para famílias.',
-      en: 'Take the 212 to TISAN, then the 271 Daniela. Calm water, good for families.',
+      es: 'Tomás la 332 o la 331 hasta el TISAN (domingos, la 221) y ahí la 271 Daniela. Agua calma, ideal para familias.',
+      pt: 'Pegue a 332 ou a 331 até o TISAN (domingo, a 221) e lá a 271 Daniela. Água calma, boa para famílias.',
+      en: 'Take the 332 or 331 to TISAN (Sundays, the 221), then the 271 Daniela. Calm water, good for families.',
     },
     fonte: FENIX_HORARIOS,
     fonte_extra: NSC_PRAIAS_2025,
@@ -204,9 +205,9 @@ export const ONIBUS_PRAIA = {
     linhas: ['265'],
     troca: 'tican',
     texto: {
-      es: 'Tomás la 210 hasta el TICAN y ahí la 265 Ponta das Canas.',
-      pt: 'Pegue a 210 até o TICAN e lá a 265 Ponta das Canas.',
-      en: 'Take the 210 to TICAN, then the 265 Ponta das Canas.',
+      es: 'Tomás la 210 hasta el TICAN y ahí la 265 Ponta das Canas: solo en días hábiles y con 4 horarios. Mirá la hora antes de salir.',
+      pt: 'Pegue a 210 até o TICAN e lá a 265 Ponta das Canas: só em dia útil e com 4 horários. Veja a hora antes de sair.',
+      en: 'Take the 210 to TICAN, then the 265 Ponta das Canas: weekdays only, with 4 trips. Check the time before you go.',
     },
     fonte: FENIX_HORARIOS,
     consultado: CONSULTA,
@@ -215,9 +216,9 @@ export const ONIBUS_PRAIA = {
     linhas: ['260', 'D-260', '1126'],
     troca: 'tican',
     texto: {
-      es: 'Del TICAN, la 260 Cachoeira do Bom Jesus. Desde el TICEN también está la D-260 (via Mauro Ramos) y el Executivo 1126 Cachoeira.',
-      pt: 'Do TICAN, a 260 Cachoeira do Bom Jesus. Do TICEN há também a D-260 (via Mauro Ramos) e o Executivo 1126 Cachoeira.',
-      en: 'From TICAN, the 260 Cachoeira do Bom Jesus. From TICEN there is also the D-260 (via Mauro Ramos) and Executivo 1126 Cachoeira.',
+      es: 'Del TICAN, la 260 Cachoeira do Bom Jesus, todos los días. Solo en días hábiles: la D-260 desde el TICEN (un horario) y el Executivo 1126 Cachoeira.',
+      pt: 'Do TICAN, a 260 Cachoeira do Bom Jesus, todos os dias. Só em dia útil: a D-260 do TICEN (um horário) e o Executivo 1126 Cachoeira.',
+      en: 'From TICAN, the 260 Cachoeira do Bom Jesus, every day. Weekdays only: the D-260 from TICEN (one trip) and Executivo 1126 Cachoeira.',
     },
     fonte: FENIX_HORARIOS,
     consultado: CONSULTA,
@@ -240,9 +241,9 @@ export const ONIBUS_PRAIA = {
     linhas: ['281', '284', '1128'],
     troca: 'tican',
     texto: {
-      es: 'Del TICAN, la 281 Costa do Moçambique o la 284 (via Vargem Grande). Executivo: 1128 Costa do Moçambique.',
-      pt: 'Do TICAN, a 281 Costa do Moçambique ou a 284 (via Vargem Grande). Executivo: 1128 Costa do Moçambique.',
-      en: 'From TICAN, the 281 Costa do Moçambique or the 284 (via Vargem Grande). Executivo: 1128 Costa do Moçambique.',
+      es: 'Del TICAN, la 281 Costa do Moçambique, todos los días, o la 284 (días hábiles, 4 horarios). Executivo: 1128 Costa do Moçambique.',
+      pt: 'Do TICAN, a 281 Costa do Moçambique, todos os dias, ou a 284 (dia útil, 4 horários). Executivo: 1128 Costa do Moçambique.',
+      en: 'From TICAN, the 281 Costa do Moçambique, every day, or the 284 (weekdays, 4 trips). Executivo: 1128 Costa do Moçambique.',
     },
     fonte: FENIX_HORARIOS,
     consultado: CONSULTA,
@@ -310,36 +311,36 @@ export const ONIBUS_PRAIA = {
     consultado: CONSULTA,
   },
   armacao: {
-    linhas: ['563', 'V-563', 'D-564'],
+    linhas: ['563', 'V-563', '560', 'D-564'],
     troca: 'tirio',
     texto: {
-      es: 'Del TIRIO, la 563 Costa de Dentro pasa por la Armação (también el fin de semana). En días hábiles la D-564 va directo desde el TICEN.',
-      pt: 'Do TIRIO, a 563 Costa de Dentro passa pela Armação (também no fim de semana). Em dias úteis a D-564 vai direto do TICEN.',
-      en: 'From TIRIO, the 563 Costa de Dentro passes through Armação (weekends too). On weekdays the D-564 runs direct from TICEN.',
+      es: 'Del TIRIO, la 563 Costa de Dentro pasa por la Armação (también el fin de semana, cuando además corre la 560). En días hábiles la D-564 va directo desde el TICEN.',
+      pt: 'Do TIRIO, a 563 Costa de Dentro passa pela Armação (também no fim de semana, quando roda ainda a 560). Em dias úteis a D-564 vai direto do TICEN.',
+      en: 'From TIRIO, the 563 Costa de Dentro passes through Armação (weekends too, when the 560 also runs). On weekdays the D-564 runs direct from TICEN.',
     },
     fonte: NSC_PRAIAS_2025,
     fonte_extra: 'https://www.consorciofenix.com.br/horarios/costa-de-dentro,563',
     consultado: CONSULTA,
   },
   pantano: {
-    linhas: ['564', 'D-564', '4120', '4125'],
+    linhas: ['564', '563', 'D-564', '4125', '4120'],
     troca: 'tirio',
     texto: {
-      es: 'Del TIRIO, la 564 Pântano do Sul. En días hábiles la D-564 sale directo del TICEN; Executivo: 4120 o 4125.',
-      pt: 'Do TIRIO, a 564 Pântano do Sul. Em dias úteis a D-564 sai direto do TICEN; Executivo: 4120 ou 4125.',
-      en: 'From TIRIO, the 564 Pântano do Sul. On weekdays the D-564 runs direct from TICEN; Executivo: 4120 or 4125.',
+      es: 'Del TIRIO: en días hábiles la 564 Pântano do Sul; el fin de semana la 563. En días hábiles la D-564 sale directo del TICEN. Executivo: 4125 (días hábiles) y 4120 (sábado).',
+      pt: 'Do TIRIO: em dia útil a 564 Pântano do Sul; no fim de semana a 563. Em dias úteis a D-564 sai direto do TICEN. Executivo: 4125 (dia útil) e 4120 (sábado).',
+      en: 'From TIRIO: on weekdays the 564 Pântano do Sul; on weekends the 563. On weekdays the D-564 runs direct from TICEN. Executivo: 4125 (weekdays) and 4120 (Saturday).',
     },
     fonte: FENIX_HORARIOS,
     fonte_extra: NSC_PRAIAS_2025,
     consultado: CONSULTA,
   },
   ribeirao: {
-    linhas: ['565', 'D-565', '4123'],
+    linhas: ['565', '561', 'D-565', '4123'],
     troca: 'tirio',
     texto: {
-      es: 'Del TIRIO, la 565 Ribeirão da Ilha. Desde el Centro también están la D-565 y el Executivo 4123.',
-      pt: 'Do TIRIO, a 565 Ribeirão da Ilha. Do Centro há também a D-565 e o Executivo 4123.',
-      en: 'From TIRIO, the 565 Ribeirão da Ilha. From downtown there is also the D-565 and Executivo 4123.',
+      es: 'Del TIRIO: la 565 Ribeirão da Ilha en días hábiles y la 561 Caieira da Barra do Sul todos los días. Desde el Centro, en días hábiles: D-565 y Executivo 4123.',
+      pt: 'Do TIRIO: a 565 Ribeirão da Ilha em dia útil e a 561 Caieira da Barra do Sul todos os dias. Do Centro, em dia útil: D-565 e Executivo 4123.',
+      en: 'From TIRIO: the 565 Ribeirão da Ilha on weekdays and the 561 Caieira da Barra do Sul every day. From downtown, on weekdays: D-565 and Executivo 4123.',
     },
     fonte: FENIX_HORARIOS,
     consultado: CONSULTA,
@@ -348,12 +349,12 @@ export const ONIBUS_PRAIA = {
 
   // ---------- Baías ----------
   santoantonio: {
-    linhas: ['212'],
+    linhas: ['332', '331', '221'],
     troca: null,
     texto: {
-      es: 'La 212 TISAN / TICEN Direto te deja en el TISAN, que está en Santo Antônio de Lisboa.',
-      pt: 'A 212 TISAN / TICEN Direto deixa você no TISAN, que fica em Santo Antônio de Lisboa.',
-      en: 'The 212 TISAN / TICEN Direto drops you at TISAN, which is in Santo Antônio de Lisboa.',
+      es: 'La 332 y la 331 (lunes a sábado) o la 221 (todos los días) te dejan en el TISAN, que está en Santo Antônio de Lisboa. Para volver, en días hábiles también está la 212 directa.',
+      pt: 'A 332 e a 331 (segunda a sábado) ou a 221 (todos os dias) deixam você no TISAN, que fica em Santo Antônio de Lisboa. Na volta, em dia útil, há também a 212 direta.',
+      en: 'The 332 and 331 (Mon to Sat) or the 221 (every day) drop you at TISAN, which is in Santo Antônio de Lisboa. Going back on weekdays, there is also the direct 212.',
     },
     fonte: FENIX_HORARIOS,
     fonte_extra: NSC_PRAIAS_2025,
@@ -363,9 +364,9 @@ export const ONIBUS_PRAIA = {
     linhas: ['365', '366'],
     troca: 'tisan',
     texto: {
-      es: 'Tomás la 212 hasta el TISAN y ahí la 365 Sambaqui (o la 366 Barra do Sambaqui).',
-      pt: 'Pegue a 212 até o TISAN e lá a 365 Sambaqui (ou a 366 Barra do Sambaqui).',
-      en: 'Take the 212 to TISAN, then the 365 Sambaqui (or the 366 Barra do Sambaqui).',
+      es: 'Tomás la 332 o la 331 hasta el TISAN (domingos, la 221) y ahí la 365 Sambaqui (o la 366 Barra do Sambaqui).',
+      pt: 'Pegue a 332 ou a 331 até o TISAN (domingo, a 221) e lá a 365 Sambaqui (ou a 366 Barra do Sambaqui).',
+      en: 'Take the 332 or 331 to TISAN (Sundays, the 221), then the 365 Sambaqui (or the 366 Barra do Sambaqui).',
     },
     fonte: FENIX_HORARIOS,
     consultado: CONSULTA,
@@ -500,19 +501,73 @@ export const INTERMUNICIPAL = [
     fonte: BIGUACU_HORARIOS,
     consultado: CONSULTA,
   },
+  // 24/12/2026: linhas que faltavam em Palhoça e GCR, e as cidades novas
+  {"id":"palhoca-06","destino":{"es":"Pinheira y Guarda do Embaú, desde Palhoça","pt":"Pinheira e Guarda do Embaú, saindo de Palhoça","en":"Pinheira and Guarda do Embaú, from Palhoça"},"empresa":"Jotur (municipal)","linhas":["06"],"sai_de":{"es":"Ponte do Imaruim, en Palhoça","pt":"Ponte do Imaruim, em Palhoça","en":"Ponte do Imaruim, in Palhoça"},"pagamento":{"es":"Cartão (más barato) o efectivo. 18 salidas en días hábiles, de 6:50 a 23:35, también por Praia do Sonho.","pt":"Cartão (mais barato) ou dinheiro. 18 saídas em dia útil, das 6:50 às 23:35, também pela Praia do Sonho.","en":"Card (cheaper) or cash. 18 weekday trips, 6:50 am to 11:35 pm, also via Praia do Sonho."},"tarifa":"R$ 6,66 (cartão) / R$ 7,00 (dinheiro)","praias":["sonho"],"fonte":"https://www2.jotur.com.br/map-v2/api.php/v2/route?service_id=dia_util&route_short_name=06&start=centro-de-palhoca&end=guarda-do-embau&route_id=1177","consultado":"2026-12-24"},
+  {"id":"gcr-ganchos","destino":{"es":"Governador Celso Ramos: Ganchos","pt":"Governador Celso Ramos: Ganchos","en":"Governador Celso Ramos: Ganchos"},"empresa":"Biguaçu Transportes Coletivos","linhas":["44700","44600"],"sai_de":{"es":"TICEN, Plataforma D","pt":"TICEN, Plataforma D","en":"TICEN, Platform D"},"pagamento":{"es":"Cartão o efectivo. Cerca de 1 h 30. Todos los días: 13 salidas en días hábiles, 7 el sábado y 6 el domingo.","pt":"Cartão ou dinheiro. Cerca de 1 h 30. Todos os dias: 13 saídas em dia útil, 7 no sábado e 6 no domingo.","en":"Card or cash. About 1 h 30. Every day: 13 weekday trips, 7 on Saturday, 6 on Sunday."},"tarifa":"R$ 12,18 (cartão) / R$ 12,50 (dinheiro)","praias":["cantodosganchos"],"fonte":"https://www.tcbiguacu.com.br/horarios","consultado":"2026-12-24"},
+  {"id":"gcr-circular","destino":{"es":"Dentro de Governador Celso Ramos: Circular gratis","pt":"Dentro de Governador Celso Ramos: Circular grátis","en":"Within Governador Celso Ramos: free Circular"},"empresa":"Biguaçu Transportes Coletivos","linhas":["80001"],"sai_de":{"es":"Areias de Cima; sentido norte (por Jordão) y sentido sur (por Armação)","pt":"Areias de Cima; sentido norte (via Jordão) e sentido sul (via Armação)","en":"Areias de Cima; northbound (via Jordão) and southbound (via Armação)"},"pagamento":{"es":"Gratis para todos, sin registro ni documento. Todos los días, de 5:30 a 22:00; la vuelta dura unos 55 minutos.","pt":"Grátis para todos, sem cadastro nem documento. Todos os dias, das 5:30 às 22:00; a volta dura uns 55 minutos.","en":"Free for everyone, no sign-up or ID. Every day, 5:30 am to 10 pm; the loop takes about 55 minutes."},"tarifa":"R$ 0,00","praias":[],"fonte":"https://www.tcbiguacu.com.br/horarios","consultado":"2026-12-24"},
+  {"id":"tijucas-rita-maria","destino":{"es":"Tijucas","pt":"Tijucas","en":"Tijucas"},"empresa":"Catarinense / Reunidas","linhas":[],"sai_de":{"es":"Terminal Rita Maria, Florianópolis (rodoviaria)","pt":"Rodoviária Rita Maria, Florianópolis","en":"Rita Maria long-distance station, Florianópolis"},"pagamento":{"es":"Se compra online o en boletería. De 50 min a 1 h 15; unos 20 horarios por día. El precio cambia según la fecha.","pt":"Compra on-line ou no guichê. De 50 min a 1 h 15; cerca de 20 horários por dia. O preço muda com a data.","en":"Buy online or at the counter. 50 min to 1 h 15; about 20 trips a day. Prices vary by date."},"tarifa":"R$ 27,69 a R$ 38,89","praias":[],"fonte":"https://queropassagem.com.br/onibus/florianopolis-sc-para-tijucas-sc","consultado":"2026-12-24"},
+  {"id":"itapema-rita-maria","destino":{"es":"Itapema (para seguir a Porto Belo y Bombinhas)","pt":"Itapema (para seguir a Porto Belo e Bombinhas)","en":"Itapema (to continue to Porto Belo and Bombinhas)"},"empresa":"Catarinense","linhas":[],"sai_de":{"es":"Terminal Rita Maria, Florianópolis (rodoviaria)","pt":"Rodoviária Rita Maria, Florianópolis","en":"Rita Maria long-distance station, Florianópolis"},"pagamento":{"es":"Se compra online o en boletería. Es el camino con más horarios: de Itapema seguís a Porto Belo con Praiana.","pt":"Compra on-line ou no guichê. É o caminho com mais horários: de Itapema siga a Porto Belo pela Praiana.","en":"Buy online or at the counter. The route with the most trips: from Itapema continue to Porto Belo with Praiana."},"tarifa":"desde R$ 36,42","praias":[],"fonte":"https://queropassagem.com.br/onibus/florianopolis-sc-para-itapema-sc","consultado":"2026-12-24"},
+  {"id":"portobelo-praiana","destino":{"es":"Porto Belo, desde Itapema, Balneário Camboriú o Tijucas","pt":"Porto Belo, saindo de Itapema, Balneário Camboriú ou Tijucas","en":"Porto Belo, from Itapema, Balneário Camboriú or Tijucas"},"empresa":"Viação Praiana","linhas":["0052-01","0052-03"],"sai_de":{"es":"Terminal José Carlos Moreira, en Porto Belo","pt":"Terminal José Carlos Moreira, em Porto Belo","en":"José Carlos Moreira terminal, in Porto Belo"},"pagamento":{"es":"De lunes a sábado. Itapema R$ 4,80, Tijucas R$ 8,10, Balneário Camboriú R$ 8,45. Mirá los horarios en el sitio de Praiana.","pt":"De segunda a sábado. Itapema R$ 4,80, Tijucas R$ 8,10, Balneário Camboriú R$ 8,45. Veja os horários no site da Praiana.","en":"Monday to Saturday. Itapema R$ 4.80, Tijucas R$ 8.10, Balneário Camboriú R$ 8.45. See the timetable on Praiana’s site."},"tarifa":"R$ 4,80 a R$ 8,45","praias":[],"fonte":"https://praiana.com.br/wp-content/uploads/2026/09/Informativo-de-Tarifas-Viacao-Praiana.pdf","consultado":"2026-12-24"},
+  {"id":"portobelo-circular","destino":{"es":"Dentro de Porto Belo: Circular gratis","pt":"Dentro de Porto Belo: Circular grátis","en":"Within Porto Belo: free Circular"},"empresa":"Viação Praiana","linhas":["0600"],"sai_de":{"es":"Araçá y Sertão do Valongo; pasa por la terminal, el Centro y Perequê","pt":"Araçá e Sertão do Valongo; passa pela rodoviária, Centro e Perequê","en":"Araçá and Sertão do Valongo; via the terminal, downtown and Perequê"},"pagamento":{"es":"Gratis para todos en 2026, de lunes a sábado. Para 2027 todavía no hay confirmación.","pt":"Grátis para todos em 2026, de segunda a sábado. Para 2027 ainda não há confirmação.","en":"Free for everyone in 2026, Monday to Saturday. Not yet confirmed for 2027."},"tarifa":"R$ 0,00","praias":["araca"],"fonte":"https://www.portalitapema.com/governo-de-porto-belo-amplia-itinerarios-do-circular-praiana-tarifa-zero/","consultado":"2026-12-24"},
+  {"id":"bombinhas-gratis","destino":{"es":"Dentro de Bombinhas: colectivo gratis","pt":"Dentro de Bombinhas: ônibus grátis","en":"Within Bombinhas: free bus"},"empresa":"Prefeitura de Bombinhas","linhas":[],"sai_de":{"es":"Costão de Bombas","pt":"Costão de Bombas","en":"Costão de Bombas"},"pagamento":{"es":"Gratis, también para turistas, sin registro. Pasa cada mucho tiempo y no llega a todas las playas: pedí el horario en Información Turística, (47) 3393-7320. De lunes a viernes hay otro, también gratis, a la terminal de Porto Belo.","pt":"Grátis, também para turistas, sem cadastro. Tem intervalos longos e não chega a todas as praias: peça o horário na Informação Turística, (47) 3393-7320. De segunda a sexta há outro, também grátis, até a rodoviária de Porto Belo.","en":"Free, for visitors too, no sign-up. It runs far apart and does not reach every beach: ask Tourist Information for times, +55 47 3393-7320. Monday to Friday there is another free bus to the Porto Belo terminal."},"tarifa":"R$ 0,00","praias":["praiabombas"],"fonte":"https://vivabombinhas.com/blog/como-se-locomover-em-bombinhas-sem-carro-o-onibus-gratuito-e-as-outras-opcoes/","consultado":"2026-12-24"},
   // ganchosdefora: sem fonte que ligue uma linha a Ganchos de Fora.
+];
+
+// Avisos com prazo: `ate` = último dia em que aparecem (data de Brasília). A tela mostra no topo e tira sozinha.
+export const AVISOS_ONIBUS = [
+  {
+    id: 'greve-jan-2027', ate: '2027-01-10', revisto: REVISTO,
+    titulo: { es: 'Paro de colectivos: suspendido hasta el 4/1', pt: 'Greve de ônibus: suspensa até 4/1', en: 'Bus strike: suspended until Jan 4' },
+    texto: {
+      es: 'Hubo paro en la Grande Florianópolis del 21 al 23/12. Quedó suspendido hasta el 4/1/2027 y puede volver si no hay acuerdo. Desde esa fecha, confirmá antes de salir.',
+      pt: 'Houve greve na Grande Florianópolis de 21 a 23/12. Ela foi suspensa até 4/1/2027 e pode voltar se não houver acordo. A partir dessa data, confirme antes de sair.',
+      en: 'There was a strike in Greater Florianópolis from Dec 21 to 23. It is suspended until Jan 4, 2027 and may resume without a deal. From then on, check before you go.',
+    },
+    fonte: 'https://diariodotransporte.com.br/2026/12/23/rodoviarios-suspendem-greve-de-onibus-na-grande-florianopolis-ate-4-de-janeiro-de-2027/',
+  },
+  {
+    id: 'fim-de-ano-2026', ate: '2027-01-03', revisto: REVISTO,
+    titulo: { es: 'Horarios de fin de año (Florianópolis)', pt: 'Horários de fim de ano (Florianópolis)', en: 'Holiday timetables (Florianópolis)' },
+    texto: {
+      es: '24/12 y 31/12: horario de sábado. 25/12 y 1/1: horario de domingo. 26 al 30/12: normal. 2/1: sábado. 3/1: domingo.',
+      pt: '24/12 e 31/12: horário de sábado. 25/12 e 1/1: horário de domingo. 26 a 30/12: normal. 2/1: sábado. 3/1: domingo.',
+      en: 'Dec 24 and 31: Saturday timetable. Dec 25 and Jan 1: Sunday timetable. Dec 26 to 30: regular. Jan 2: Saturday. Jan 3: Sunday.',
+    },
+    fonte: 'https://www.consorciofenix.com.br/noticias/operacao-de-final-de-ano-do-transporte-coletivo-de-florianopolis,815',
+  },
+  {
+    id: 'passe-rapido-fim-de-ano', ate: '2027-01-03', revisto: REVISTO,
+    titulo: { es: 'Oficina del cartão Turista: cierra en las fiestas', pt: 'Sede do cartão Turista: fecha nas festas', en: 'Tourist card office: holiday closures' },
+    texto: {
+      es: '24/12 hasta las 12h, cerrada del 25 al 27/12; 31/12 hasta las 11h, cerrada del 1 al 3/1. La carga se sigue vendiendo en la Plataforma B del TICEN.',
+      pt: '24/12 até as 12h, fechada de 25 a 27/12; 31/12 até as 11h, fechada de 1 a 3/1. O crédito segue à venda na Plataforma B do TICEN.',
+      en: 'Dec 24 until noon, closed Dec 25 to 27; Dec 31 until 11am, closed Jan 1 to 3. Top-ups are still sold at TICEN Platform B.',
+    },
+    fonte: 'https://www.consorciofenix.com.br/noticias/horario-de-atendimento-do-passe-rapido-durante-o-final-do-ano,896',
+  },
 ];
 
 export const DICAS_ONIBUS = [
   {
+    id: 'interpraias',
+    titulo: { es: 'Entre playas del norte: 294 Interpraias', pt: 'Entre praias do norte: 294 Interpraias', en: 'Between northern beaches: 294 Interpraias' },
+    texto: {
+      es: 'La 294 Interpraias une Forte con Santinho todos los días, sin pasar por el Centro. Son unas 6 salidas por sentido: mirá el horario.',
+      pt: 'A 294 Interpraias liga o Forte ao Santinho todos os dias, sem passar pelo Centro. São cerca de 6 saídas por sentido: veja o horário.',
+      en: 'The 294 Interpraias links Forte and Santinho every day without going downtown. About 6 trips each way: check the timetable.',
+    },
+    fonte: 'https://www.consorciofenix.com.br/horarios/interpraias,294',
+  },
+  {
     id: 'integracao-3h',
     titulo: { es: 'Pagás una vez, cambiás de ómnibus', pt: 'Paga uma vez, troca de ônibus', en: 'Pay once, change buses' },
     texto: {
-      es: 'El sistema es integrado: pagás un pasaje y podés hacer varios trasbordos en los terminales o paradas dentro de 3 horas.',
-      pt: 'O sistema é integrado: você paga uma passagem e pode fazer várias trocas nos terminais ou pontos em até 3 horas.',
-      en: 'The network is integrated: one fare lets you transfer at terminals or stops for up to 3 hours.',
+      es: 'Con el cartão (también el de turista) pagás un pasaje y hacés varios trasbordos en terminales o paradas dentro de 3 horas. El pasaje suelto comprado en el terminal o en la app no incluye integración.',
+      pt: 'Com o cartão (também o de turista) você paga uma passagem e faz várias trocas nos terminais ou pontos em até 3 horas. A passagem avulsa comprada no terminal ou no app não inclui integração.',
+      en: 'With the transit card (the Tourist one too) one fare covers several transfers at terminals or stops for up to 3 hours. Single tickets bought at the terminal or in the app do not include transfers.',
     },
-    fonte: NSC_PRAIAS_2025,
+    fonte: 'https://www.nsctotal.com.br/?p=7768892', // 02/01/2026: integração é dos cartões
+    fonte_extra: 'https://www.nsctotal.com.br/?p=7737635',
   },
   {
     id: 'ir-ao-terminal',
@@ -611,9 +666,9 @@ export const DICAS_ONIBUS = [
     id: 'integracao-metropolitana',
     titulo: { es: 'Intermunicipal: 120 minutos', pt: 'Intermunicipal: 120 minutos', en: 'Intercity: 120 minutes' },
     texto: {
-      es: 'Con el cartão de Jotur podés combinar ómnibus entre Palhoça, Florianópolis, São José y Biguaçu pagando un solo pasaje intermunicipal, dentro de 120 minutos.',
-      pt: 'Com o cartão da Jotur você combina ônibus entre Palhoça, Florianópolis, São José e Biguaçu pagando uma só tarifa intermunicipal, em até 120 minutos.',
-      en: 'With the Jotur card you can combine buses between Palhoça, Florianópolis, São José and Biguaçu for one intercity fare, within 120 minutes.',
+      es: 'Con el cartão de Jotur podés combinar dos ómnibus entre Palhoça, Florianópolis, São José y Biguaçu pagando un solo pasaje intermunicipal, dentro de 120 minutos. El tercero se paga aparte y no vale en los ejecutivos.',
+      pt: 'Com o cartão da Jotur você combina dois ônibus entre Palhoça, Florianópolis, São José e Biguaçu pagando uma só tarifa intermunicipal, em até 120 minutos. O terceiro é pago à parte e não vale nos executivos.',
+      en: 'With the Jotur card you can combine two buses between Palhoça, Florianópolis, São José and Biguaçu for one intercity fare, within 120 minutes. A third ride is paid separately and executive buses are excluded.',
     },
     fonte: 'https://www.jotur.com.br/',
   },

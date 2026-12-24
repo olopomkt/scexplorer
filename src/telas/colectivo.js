@@ -4,7 +4,7 @@ import { t, tx } from '../i18n.js';
 import { ic, cab, seg, chips, esc, link } from '../ui.js';
 import { PRAIAS, REGIOES } from '../conteudo/lugares.js';
 import { TRANSPORTE } from '../conteudo/guias.js';
-import { TERMINAIS, INTERMUNICIPAL, DICAS_ONIBUS, APPS_ONIBUS, CONFERIDO } from '../conteudo/transporte.js';
+import { TERMINAIS, INTERMUNICIPAL, AVISOS_ONIBUS, DICAS_ONIBUS, APPS_ONIBUS, CONFERIDO } from '../conteudo/transporte.js';
 import { onibusDaPraia, temOnibus } from '../motor/onibus.js';
 import { optsPerfil } from '../motor/perfil.js';
 
@@ -26,6 +26,10 @@ const pagar = () => {
   return `<div class="bus-pagar">${l.map((x) => `<div class="vidro"><b>${esc(tx(x.titulo))}</b><p>${esc(tx(x.texto))}</p>${fonte(x.fonte)}</div>`).join('')}</div>`;
 };
 
+// avisos com prazo (greve, horário de festas): saem sozinhos no dia seguinte ao `ate` (data de Brasília)
+export const avisosOnibus = (agora = new Date()) => { const hoje = agora.toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }); return AVISOS_ONIBUS.filter((x) => x.ate >= hoje); };
+const avisos = () => { const l = avisosOnibus(); return l.length ? `<div class="card-lista vidro">${l.map((x) => `<div class="g-item"><b>${ic('alerta')} ${esc(tx(x.titulo))}</b><p>${esc(tx(x.texto))}</p>${fonte(x.fonte)}</div>`).join('')}</div>` : ''; };
+
 export const colectivo = {
   render(ctx) {
     const aba = ctx.ui.aba || 'praias';
@@ -40,12 +44,12 @@ export const colectivo = {
           <div class="bus-linhas">${linhas(o.linhas)}${tr ? `<span class="bus-troca">${ic('rota')}${t('cambiás en')} <b>${esc(tr.nome)}</b></span>` : ''}</div>
           <p>${esc(tx(o.texto))}</p>${fonte(o.fonte)}</div>`; }).join('') || `<p class="nota-m">${t('Sin datos para esta zona todavía.')}</p>`}</div>`;
     } else if (aba === 'terminais') {
-      corpo = `<p class="nota-m">${ic('info')}${t('Con la integración pagás una vez y cambiás de colectivo dentro de la terminal.')}</p>
+      corpo = `<p class="nota-m">${ic('info')}${t('Con el cartão pagás una vez y cambiás de colectivo en la terminal, dentro de 3 horas.')}</p>
         <div class="card-lista vidro">${TERMINAIS.map((x) => `<div class="bus-item"><div class="bus-cab"><b>${esc(x.nome)}</b><small>${esc(tx(x.onde))}</small></div><p>${esc(tx(x.atende))}</p>${fonte(x.fonte)}</div>`).join('')}</div>`;
     } else if (aba === 'cidades') {
-      corpo = `<p class="nota-m">${ic('info')}${t('Palhoça, São José, Biguaçu y Gob. Celso Ramos tienen sus propias empresas de colectivo, con otra tarifa.')}</p>
+      corpo = `<p class="nota-m">${ic('info')}${t('Cada ciudad tiene sus propias empresas de colectivo, con otra tarifa. En Gob. Celso Ramos, Porto Belo y Bombinhas hay líneas gratis.')}</p>
         <div class="card-lista vidro">${INTERMUNICIPAL.map((x) => `<div class="bus-item"><div class="bus-cab"><b>${esc(tx(x.destino))}</b><small>${esc(x.empresa)}${x.tarifa ? ` · ${esc(x.tarifa)}` : ''}</small></div>
-          <p>${ic('pino')}${esc(tx(x.sai_de))}</p>${x.pagamento ? `<p>${ic('carteira')}${esc(tx(x.pagamento))}</p>` : ''}${fonte(x.fonte)}</div>`).join('')}</div>`;
+          ${x.linhas?.length ? `<div class="bus-linhas">${linhas(x.linhas)}</div>` : ''}${x.sai_de ? `<p>${ic('pino')}${esc(tx(x.sai_de))}</p>` : ''}${x.pagamento ? `<p>${ic('carteira')}${esc(tx(x.pagamento))}</p>` : ''}${fonte(x.fonte)}</div>`).join('')}</div>`;
     } else {
       corpo = `<h2 class="sec-t">${ic('lampada')}${t('Consejos')}</h2><div class="card-lista vidro">${DICAS_ONIBUS.map((x) => `<div class="g-item"><b>${esc(tx(x.titulo))}</b><p>${esc(tx(x.texto))}</p>${fonte(x.fonte)}</div>`).join('')}</div>
         <h2 class="sec-t">${ic('celular')}${t('Apps para ver el colectivo')}</h2><div class="card-lista vidro">${APPS_ONIBUS.map((x) => `<div class="g-item"><b>${esc(x.nome)}</b><p>${esc(tx(x.texto))}</p>${fonte(x.fonte)}</div>`).join('')}</div>`;
@@ -53,6 +57,7 @@ export const colectivo = {
     const semCarro = optsPerfil().transporte === 'onibus';
     return `${cab(t('Colectivo'))}
       ${semCarro ? `<p class="nota-m destaque">${ic('pessoa')}${t('Te movés en colectivo: en "¿Adónde voy ahora?" priorizamos playas con línea directa.')}</p>` : ''}
+      ${avisos()}
       <h2 class="sec-t">${ic('carteira')}${t('Cómo pagar')}</h2>${pagar()}
       ${seg('aba', [['praias', t('Por playa')], ['terminais', t('Terminales')], ['cidades', t('Otras ciudades')], ['dicas', t('Consejos')]], aba)}
       ${corpo}

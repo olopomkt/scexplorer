@@ -1,5 +1,12 @@
 # CHECKPOINT — SC Explorer (24/12/2026)
 
+## 24/12/2026 (2ª entrega) · BR-101 e litoral norte, ônibus e custos
+- **Trânsito: 134 vias** (32 no litoral norte: Tijucas 5, Porto Belo 16, Bombinhas 11). BR-101 sem buraco de Biguaçu a Itapema nos 2 sentidos; alternativas por Santa Luzia e Pedro da Téia. Cadeia limitada a 38 km (`CADEIA_MAX_KM`) para caber na cota (~18,6 mil/mês).
+- **Ônibus** (`src/conteudo/transporte.js`): revisto com os quadros do Consórcio Fênix. A 212 só faz TISAN → TICEN; a ida é 332/331/221. Linhas de dia útil marcadas. `AVISOS_ONIBUS` tem prazo (`ate`) e some sozinho. Linhas novas: Palhoça 06, Ganchos, circular grátis de GCR, Tijucas, Itapema, Porto Belo e Bombinhas.
+- **Dados úteis** por cidade em `src/conteudo/cidades-norte.js` (TPA, pedágio, barco, ônibus, saúde). SOS com UPA de Bombinhas e Porto Belo e hospital de Tijucas, ordenado pela hospedagem quando não há GPS.
+- Reconferir: greve pode voltar após 4/1; tarifas de 2027 (29/12 a 2/1); ônibus grátis de Porto Belo em 2027; horários do ônibus de Bombinhas (site da prefeitura bloqueia leitura); Zona Azul de Bombinhas sem fonte oficial.
+- 2 contas de presente com passe vitalício, sem admin.
+
 ## 24/12/2026 · Alta temporada: lotação, 121 vias, litoral norte e cena animada
 - **Lotação** recalibrada (`src/motor/lotacao.js`, `docs/LOTACAO-2026-12.md`): calendário por data, clima da zona, via de acesso de cada praia e relatos. A tela da praia mostra o porquê.
 - **Trânsito**: 95 → 121 vias e 9 destinos (Porto Belo e Bombinhas numa chamada só). Routing ~18,9 mil de 20 mil/mês (`scripts/simular-cota.mjs`). **A cota está no limite**: via nova só com outra saindo ou com plano pago.

@@ -121,6 +121,7 @@
 .ex-palmas summary .seta { transform: rotate(90deg); transition: transform .2s; color: var(--a-texto-3); }
 .ex-palmas[open] summary .seta { transform: rotate(-90deg); }
 .ex-palmas p { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: var(--a-texto-2); }
+.ex-palmas p > .ic { width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; color: var(--a-sec); } .ex-palmas p .fonte { display: inline-flex; align-items: center; gap: 3px; min-height: 0; font-size: 12px; } .g-item b > .ic { width: 16px; height: 16px; vertical-align: -3px; color: var(--a-media); }
 .ex-palmas .alt-f { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-bottom: 12px; font-size: 12px; }
 .ex-palmas .alt-f a { display: inline-flex; align-items: center; gap: 3px; color: var(--a-sec); min-height: 24px; }
 .ex-palmas .alt-f .ic { width: 12px; height: 12px; }

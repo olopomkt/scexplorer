@@ -7,7 +7,7 @@ export function onibusDaPraia(id) {
   if (ONIBUS_PRAIA[id]) return ONIBUS_PRAIA[id];
   const x = INTERMUNICIPAL.find((i) => (i.praias || []).includes(id));
   if (!x) return null;
-  const sai = { es: 'Sale de', pt: 'Sai do', en: 'Leaves from' };
+  const sai = { es: 'Salida:', pt: 'Saída:', en: 'Departs from:' };
   const txt = (l) => [juntar(x.empresa, x.sai_de?.[l] && `${sai[l]} ${x.sai_de[l]}`, x.tarifa) + '.', x.pagamento?.[l], x.nota?.[l]].filter(Boolean).join(' ');
   return { linhas: x.linhas || [], troca: null, empresa: x.empresa, texto: { es: txt('es'), pt: txt('pt'), en: txt('en') }, fonte: x.fonte, intermunicipal: true };
 }

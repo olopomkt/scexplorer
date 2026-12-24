@@ -35,4 +35,9 @@ export const DCE = {
   'Marginal de la BR-101': ['Marginal da BR-101', 'BR-101 frontage road'],
   'São José': ['São José', 'São José'],
   'Biguaçu': ['Biguaçu', 'Biguaçu'],
+  // ônibus e dados das cidades (24/12/2026)
+  'Cada ciudad tiene sus propias empresas de colectivo, con otra tarifa. En Gob. Celso Ramos, Porto Belo y Bombinhas hay líneas gratis.': ['Cada cidade tem suas próprias empresas de ônibus, com outra tarifa. Em Gov. Celso Ramos, Porto Belo e Bombinhas há linhas grátis.', 'Each city has its own bus companies and fares. Gov. Celso Ramos, Porto Belo and Bombinhas have free lines.'],
+  'Con el cartão pagás una vez y cambiás de colectivo en la terminal, dentro de 3 horas.': ['Com o cartão você paga uma vez e troca de ônibus no terminal, em até 3 horas.', 'With the transit card you pay once and change buses at the terminal within 3 hours.'],
+  'Líneas, terminales, tarifas y buses a las otras ciudades, de Palhoça a Bombinhas.': ['Linhas, terminais, tarifas e ônibus para as outras cidades, de Palhoça a Bombinhas.', 'Lines, terminals, fares and buses to other cities, from Palhoça to Bombinhas.'],
+  'Datos útiles de {c}': ['Dados úteis de {c}', 'Useful info: {c}'],
 };

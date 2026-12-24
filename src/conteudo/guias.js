@@ -33,6 +33,13 @@ export const EMERGENCIA = {
       h24: true, lat: -27.597379, lon: -48.5180616, fonte: 'https://www.gov.br/ebserh/pt-br/hospitais-universitarios/regiao-sul/hu-ufsc/acesso-a-informacao/institucional/endereco-e-horario-de-atendimento' },
     { nome: 'Hospital Infantil Joana de Gusmão (estadual, pediátrico)', bairro: 'Agronômica', endereco: 'Rua Rui Barbosa, 152', tel: '+55 48 3664-3200',
       h24: null, lat: -27.5768867, lon: -48.5352922, fonte: 'https://www.saude.sc.gov.br/index.php/pt/ses-sc/unidades-de-saude/hospital-infantil-joana-de-gusmao' },
+    // 24/12/2026: litoral norte (coordenadas do OSM)
+    { nome: 'UPA 24h de Bombinhas', bairro: 'Bombas, Bombinhas', endereco: 'Av. Falcão, 755', tel: '+55 47 3240-0950',
+      h24: true, lat: -27.15088, lon: -48.50657, fonte: 'https://turismo.bombinhas.sc.gov.br/advert/unidade-de-pronto-atendimento-upa-24h/' },
+    { nome: 'UPA 24h de Porto Belo', bairro: 'Alto Perequê, Porto Belo', endereco: 'Av. Governador Celso Ramos', tel: '+55 47 3369-5378',
+      h24: true, lat: -27.15782, lon: -48.59274, fonte: 'https://www.lancamentosportobelo.com.br/blog/postos-de-saude-upa-porto-belo/' },
+    { nome: 'Hospital São José (Tijucas)', bairro: 'Centro, Tijucas', endereco: 'Rua Marechal Deodoro, 2', tel: '+55 48 3263-0197',
+      h24: null, lat: -27.24091, lon: -48.63416, fonte: 'https://www.hagah.com.br/hospital-sao-jose-mal-deodoro-2' },
   ],
 };
 
@@ -215,6 +222,13 @@ export const MOTORISTA = [
       pt: 'De Garuva a Palhoça a BR-101 é da Arteris Litoral Sul. Segundo a ANTT, aceita Pix, cartões, dinheiro e tag.',
       en: 'From Garuva to Palhoça, BR-101 is run by Arteris Litoral Sul. Per ANTT it takes Pix, cards, cash (reais) and toll tags.' },
     fonte: 'https://agenciagov.ebc.com.br/noticias/202512/vai-viajar-saiba-como-pagar-o-pedagio-em-todas-as-rodovias-federais-concedidas' },
+  { id: 'pedagio-porto-belo',
+    titulo: { es: 'Peaje rumbo a Porto Belo y Bombinhas', pt: 'Pedágio rumo a Porto Belo e Bombinhas', en: 'Toll on the way to Porto Belo and Bombinhas' },
+    texto: {
+      es: 'La cabina de la BR-101 queda entre Tijucas y Porto Belo: auto R$ 5,90 y moto R$ 2,95 por pasada, desde el 14/9/2026. La de Palhoça cobra lo mismo. En Bombinhas, además, se paga la tasa ambiental (TPA).',
+      pt: 'A praça da BR-101 fica entre Tijucas e Porto Belo: carro R$ 5,90 e moto R$ 2,95 por passagem, desde 14/9/2026. A de Palhoça cobra o mesmo. Em Bombinhas, além disso, há a taxa ambiental (TPA).',
+      en: 'The BR-101 toll plaza is between Tijucas and Porto Belo: car R$ 5.90 and motorcycle R$ 2.95 per pass, since Sep 14, 2026. The Palhoça plaza charges the same. Bombinhas also has an environmental fee (TPA).' },
+    fonte: 'https://clickpetroleoegas.com.br/motoristas-que-passam-pelas-brs-101-116-e-376-comecam-a-pagar-pedagio-mais-caro-nesta-segunda-feira-com-tarifa-de-r-590-para-automoveis-e-reajuste-em-cinco-pracas-entre-parana-e-santa-btl96/' },
   { id: 'pedagio-sul',
     titulo: { es: 'Peaje BR-101 (sur, Motiva Costeira)', pt: 'Pedágio BR-101 (sul, Motiva Costeira)', en: 'BR-101 tolls (south, Motiva Costeira)' },
     texto: {

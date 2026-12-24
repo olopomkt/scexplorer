@@ -6,10 +6,14 @@ import { ic, img, link, esc, cab, chips, lot, linkMapa } from '../ui.js';
 import { distKm } from '../conteudo/lugares.js';
 import { CATALOGO, CAT, CATS_COMER, CATS_NOITE, ZONAS, CIDADES, lugar } from '../conteudo/catalogo.js';
 import { NOITE_PALMAS } from '../conteudo/gcr-2026-12.js';
+import { DADOS_CIDADE } from '../conteudo/cidades-norte.js';
 
 // Explorar › Gob. Celso Ramos (comer/noite/todo): como é a noite e o verão em Palmas, só com o que as fontes dizem
 const blocoPalmas = () => (NOITE_PALMAS ? `<details class="vidro ex-palmas"><summary>${ic('lua')}<b>${t('Palmas de noche y en verano')}</b>${ic('seta', 'seta')}</summary>
   <p>${esc(tx(NOITE_PALMAS))}</p><span class="alt-f">${NOITE_PALMAS.fontes.map((f, i) => `<a href="${esc(f)}" target="_blank" rel="noopener">${t('Fuente')} ${i + 1} ${ic('externo')}</a>`).join(' ')}</span></details>` : '');
+// Explorar › Tijucas, Porto Belo e Bombinhas: entrada, ônibus, barco, saúde e informação turística
+const blocoCidade = (c) => (DADOS_CIDADE[c] ? `<details class="vidro ex-palmas"><summary>${ic('info')}<b>${t('Datos útiles de {c}', { c })}</b>${ic('seta', 'seta')}</summary>
+  ${DADOS_CIDADE[c].map((x) => `<p>${ic(x.ic)} ${esc(tx(x.texto))} <a class="fonte" href="${esc(x.fonte)}" target="_blank" rel="noopener">${t('Fuente')} ${ic('externo')}</a></p>`).join('')}</details>` : '');
 import { vePorDoSol, CENTRO_ZONA, distRota } from '../motor/geo.js';
 import { noEntorno } from '../motor/decisor.js';
 import { optsPerfil } from '../motor/perfil.js';
@@ -97,6 +101,7 @@ export const explorar = {
       </div>
       <div class="filtros">${chips('filtro', [['nada', t('Sin filtro')], ['chicos', t('Para chicos')], ['lluvia', t('Bajo techo')], ['top', t('Los más elegidos')]], filtro)}<button type="button" class="btn-sec" data-perto>${ic('alvo')}${pos ? t('Ordenado por distancia') : t('Cerca de mí')}</button></div>
       ${cid === 'Gov. Celso Ramos' && ['todo', 'comer', 'noite'].includes(grupo) ? blocoPalmas() : ''}
+      ${blocoCidade(cid)}
       <p class="nota-m">${ic('info')}${t('{n} lugares', { n: l.length })}${grupo === 'escapada' ? ` · ${t('Distancias y tiempos aproximados desde Florianópolis.')}` : ''}</p>
       <div class="mlista">${l.length ? l.map(linha).join('') : vazio(grupo === 'favs' ? t('Todavía no tenés favoritos. Tocá el corazón en una playa o lugar.') : t('Nada encontrado. Probá con otra palabra.'))}</div>
       <p class="rodape-m">${t('Lugares con fuente pública. Lo marcado como nuevo todavía no fue revisado en el lugar: confirmá horarios antes de ir.')}</p>`;
