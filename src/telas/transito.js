@@ -84,7 +84,7 @@ export const transito = {
       corpo = `${sit.replace('sit vidro', 'sit vidro solto')}${lista.length ? grupos.map(([nome, i, l]) => `<h2 class="sec-t">${ic(i)}${t(nome)}<span class="cont-t">${l.length}</span></h2><div class="card-lista vidro">${l.map(linhaTrecho).join('')}</div>`).join('') : `<div class="card-lista vidro">${vazio(t('Sin datos de tránsito por ahora.'))}</div>`}
         <p class="nota-m">${ic('info')}${t('Rutas y avenidas: tiempo para recorrer la vía ahora, comparado con la vía libre. Los caminos a las playas se miden hacia la playa a la mañana y de vuelta desde las 15h.')}</p>`;
     } else if (modo === 'incidentes') {
-      corpo = `<p class="nota-m">${t('Accidentes, obras, vías cerradas y embotellamientos entre Palhoça y Gob. Celso Ramos, informados por TomTom.')}</p>
+      corpo = `<p class="nota-m">${t('Accidentes, obras, vías cerradas y embotellamientos entre Palhoça y Bombinhas, informados por TomTom.')}</p>
         <div class="card-lista vidro">${inc.length ? inc.map(linhaIncidente).join('') : vazio(e?.transito?.incidentes_erro ? t('No pudimos leer los incidentes ahora.') : t('Sin incidentes importantes ahora.'))}</div>`;
     } else {
       const l = ro?.rotas || [];

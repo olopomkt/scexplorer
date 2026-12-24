@@ -222,13 +222,6 @@ export const BATE_VOLTA = [
     cuidado: { es: 'Salí temprano: en verano la BR-101 puede duplicar el tiempo de viaje.', pt: 'Saia cedo: no verão a BR-101 pode dobrar o tempo de viagem.', en: 'Leave early: in summer the BR-101 can double travel time.' },
     fonte: 'https://grupodicas.com/passeios-bate-e-volta-saindo-de-florianopolis', conferido: false },
 
-  { id: 'bombinhas', nome: 'Bombinhas', tipo: 'passeio', regiao: 'fora',
-    lat: -27.15192, lon: -48.48757, segredo: false, top: true, dificuldade: null, duracao: 'dia inteiro', km: 75, tempo: '1h15',
-    perfis: ['familia', 'casal', 'amigos', 'sozinho'], criancas: true, chuva: false, momentos: ['manha', 'tarde'],
-    txt: { es: 'Península de playas y buceo al norte de Floripa, a poco más de una hora.', pt: 'Península de praias e mergulho ao norte de Floripa, a pouco mais de 1 hora.', en: 'Beach and diving peninsula north of Floripa, just over an hour away.' },
-    cuidado: { es: 'En temporada alta se cobra una tasa ambiental por vehículo.', pt: 'Na alta temporada há taxa de preservação ambiental por veículo.', en: 'In high season there’s an environmental fee per vehicle.' },
-    fonte: 'https://grupodicas.com/passeios-bate-e-volta-saindo-de-florianopolis', conferido: false },
-
   { id: 'guardadoembau', nome: 'Guarda do Embaú (Palhoça)', tipo: 'passeio', regiao: 'fora',
     lat: -27.90212, lon: -48.59237, segredo: false, top: true, dificuldade: null, duracao: 'dia inteiro', km: 45, tempo: '45 min',
     perfis: ['casal', 'amigos', 'sozinho', 'familia'], criancas: true, chuva: false, momentos: ['manha', 'tarde'],

@@ -13,7 +13,7 @@ import { PRAIAS } from '../src/conteudo/lugares.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
-const BBOX = '-28.00,-48.70,-27.25,-48.35'; // 05/12: Palhoça (Guarda do Embaú) até Gov. Celso Ramos
+const BBOX = '-28.00,-48.70,-27.08,-48.35'; // 24/12: Palhoça (Guarda do Embaú) até Porto Belo e Bombinhas
 
 // Praia → elemento do OSM (conferido pelo nome em 05/12/2026). null = não existe contorno no OSM:
 // usa a linha da costa, `meio` metros para cada lado do ponto da praia.
@@ -31,7 +31,7 @@ const OSM = {
 async function overpass(q) {
   // servidor principal e um espelho; a Overpass às vezes devolve 502/504 em horário de pico
   let erro;
-  for (const url of [OVERPASS, 'https://overpass.private.coffee/api/interpreter', OVERPASS]) {
+  for (const url of [OVERPASS, 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', OVERPASS]) {
     try {
       const r = await fetch(url, { method: 'POST', headers: { 'User-Agent': 'sc-explorer-build/1.0', 'Content-Type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent(q)}` });
       const txt = await r.text();

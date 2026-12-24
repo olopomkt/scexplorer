@@ -8,7 +8,7 @@ import webpush from 'web-push';
 import { avisosDaRodada, enviarAvisos, corpoNotificacao } from '../api/_lib/push.mjs';
 import { tratar as testePush, INTERVALO_TESTE_MS } from '../api/avisos-teste.mjs';
 import { POST as inscreverPOST } from '../api/inscrever.mjs';
-import { cidadeDoPonto, cidadesValidas, emSilencio, rotaTransito } from '../src/dados/avisos-regras.js';
+import { cidadeDoPonto, cidadeInteressa, cidadesValidas, emSilencio, rotaTransito } from '../src/dados/avisos-regras.js';
 
 const VAPID = webpush.generateVAPIDKeys();
 const E = { VAPID_PUBLIC_KEY: VAPID.publicKey, VAPID_PRIVATE_KEY: VAPID.privateKey };
@@ -44,7 +44,11 @@ function envio() {
 test('regras: silêncio das 22h às 7h e lista de cidades válida', () => {
   assert.deepEqual([21, 22, 23, 0, 6, 7].map(emSilencio), [false, true, true, true, true, false]);
   assert.equal(cidadesValidas(undefined), null, 'sem escolha = todas');
-  assert.equal(cidadesValidas(['floripa', 'saojose', 'palhoca', 'biguacu', 'gcr']), null, 'as 5 = todas');
+  assert.equal(cidadesValidas([]), null, 'vazia = padrão');
+  assert.equal(cidadeInteressa(null, 'floripa'), true, 'padrão recebe a Grande Florianópolis');
+  assert.equal(cidadeInteressa(null, null), true, 'padrão recebe incidente sem cidade');
+  assert.equal(cidadeInteressa(null, 'bombinhas'), false, 'litoral norte só para quem escolhe');
+  assert.equal(cidadeInteressa(cidadesValidas(['bombinhas', 'gcr']), 'bombinhas'), true);
   assert.deepEqual(cidadesValidas(['saojose', 'x', 'saojose']), ['saojose']);
   assert.equal(rotaTransito('saojose', 'incidentes'), '/transito?modo=incidentes&cidade=saojose');
   assert.equal(rotaTransito(null), '/transito');

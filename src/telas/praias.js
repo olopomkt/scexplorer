@@ -1,18 +1,20 @@
 // Praias: lista com lotação estimada, detalhe de cada praia e mapa de ocupação.
-import { t, tx, num, hh, hora, rumo } from '../i18n.js';
+import { t, tn, tx, num, hh, hora, rumo } from '../i18n.js';
 import { prefs } from '../prefs.js';
 import { ic, img, link, esc, lot, cab, seg, chips, linkMapa, foto, nivelUV } from '../ui.js';
 import { PRAIAS, REGIOES, praia as acharPraia } from '../conteudo/lugares.js';
-import { lotacaoAgora, curvaDoDia, nivel } from '../motor/lotacao.js';
+import { lotacaoAgora, curvaDoDia, nivel, motivosLotacao } from '../motor/lotacao.js';
 import { mapaVivo, legendaOcup } from '../mapa.js';
 import { seloDado, vazio, selosLugar, ROT_VIBE } from './comum.js';
 import { partesSP } from '../i18n.js';
-import { zonaDe, ventoNa, relacaoVento, planoB } from '../motor/decisor.js';
+import { optsPerfil } from '../motor/perfil.js';
+import { ceu, mar } from './cena.js';
+import { zonaMar, ventoNa, relacaoVento, planoB, noEntorno } from '../motor/decisor.js';
 import { blocoOnibus } from './colectivo.js';
 
 const VENTO_REL = { abrigada: ['ok', 'Protegida del viento'], frente: ['mid', 'Viento de frente'], lado: ['inf', 'Viento de costado'] };
 // "Cómo llegar" busca o nome na cidade certa (antes ia tudo com ", Florianópolis": Praia Grande de GCR caía errado)
-const CIDADE_REG = { gcr: 'Governador Celso Ramos', palhoca: 'Palhoça' };
+const CIDADE_REG = { gcr: 'Governador Celso Ramos', palhoca: 'Palhoça', tijucas: 'Tijucas', portobelo: 'Porto Belo', bombinhas: 'Bombinhas' };
 const ACESSO = { trilha: 'Se llega por sendero', barco: 'Se llega en barco', rio: 'Hay que cruzar el río' };
 
 // Plano B + horários + cuidados e origem do dado, no detalhe da praia.
@@ -79,6 +81,7 @@ function blocoInfo(p) {
     ROT_VIBE[p.vibe] ? [ic('gente'), t(ROT_VIBE[p.vibe])] : null,
     ESTRUTURA[p.estrutura] ? [ic('loja'), t(ESTRUTURA[p.estrutura])] : null,
     p.cuidado ? [ic('alerta'), esc(tx(p.cuidado))] : null,
+    p.regiao === 'bombinhas' && partesSP().data <= '2027-04-15' ? [ic('carteira'), link('/consejos#bombinhas-tpa', t('Entrar a Bombinhas en auto cuesta R$ 40 (tasa ambiental, vale 24 h). Ver cómo se paga.'))] : null,
   ].filter(Boolean);
   const origem = p.conferido === false ? `<p class="det-pico">${t('Información nueva, todavía no revisada en el lugar.')}${p.fonte ? ` <a href="${esc(p.fonte)}" target="_blank" rel="noopener">${t('Fuente')} ${ic('externo')}</a>` : ''}</p>` : '';
   if (!itens.length && !origem) return '';
@@ -90,7 +93,7 @@ const OPC_REG = () => [['todas', t('Todas')], ['secretas', t('Secretas')], ...Ob
 
 function marPraia(estado, p) {
   if (p.mar === 'baia') return t('bahía · agua calma');
-  const o = estado?.mar?.regioes?.[zonaDe(p)]?.onda_m ?? estado?.mar?.onda_m;
+  const o = estado?.mar?.regioes?.[zonaMar(p)]?.onda_m ?? estado?.mar?.onda_m;
   return o != null ? t('olas {m} m', { m: num(o) }) : t('mar abierto');
 }
 function aguaIMA(estado, p) {
@@ -106,7 +109,9 @@ function lista(ctx) {
   else if (reg === 'secretas') ps = ps.filter((p) => p.segredo);
   else if (reg !== 'todas') ps = ps.filter((p) => p.regiao === reg);
   const soLista = reg === 'favs' || reg === 'secretas'; // no mapa, só os pinos da lista
-  ps.sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome));
+  const base = optsPerfil().base;
+  // em "Todas", primeiro as praias da região de quem usa (Bombinhas fica a mais de 1 h de Floripa)
+  ps.sort((a, b) => (reg === 'todas' ? noEntorno(b, base) - noEntorno(a, base) : 0) || b.valor - a.valor || a.nome.localeCompare(b.nome));
   const noite = partesSP().h >= 20 || partesSP().h < 7;
   const notaSec = reg === 'secretas' ? `<p class="nota-m">${ic('alvo')}${t('Playas secretas: se llega por sendero o en barco, o casi nadie las conoce. Llevá agua y bajá tu basura.')}</p>` : '';
   const corpo = modo === 'mapa'
@@ -124,6 +129,13 @@ function lista(ctx) {
     ${notaSec}${corpo}${seloDado(ctx.estado, 'baixo')}`;
 }
 
+// Por que a estimativa está assim: época, tempo na zona, via de acesso e avisos de quem está lá.
+const IC_MOTIVO = { calendario: 'calendario', chuva: 'chuva', nuvem: 'gota', vento: 'vento', carro: 'carro', gente: 'gente' };
+function porQue(estado, p) {
+  const l = motivosLotacao(estado, p);
+  return l.length ? `<ul class="lot-pq" aria-label="${t('Por qué esta estimación')}">${l.map(([i, txt, v]) => `<li>${ic(IC_MOTIVO[i])}<span>${esc(t(txt, v?.v ? { ...v, v: tn(v.v) } : v))}</span></li>`).join('')}</ul>` : '';
+}
+
 function detalhe(ctx) {
   const p = acharPraia(ctx.params.id);
   if (!p) return `${cab(t('Playa'))}${vazio(t('No encontramos esta playa.'))}`;
@@ -132,12 +144,12 @@ function detalhe(ctx) {
   const agoraH = partesSP().h;
   const pico = curva.reduce((a, b) => (b.v > a.v ? b : a), curva[0]);
   const agora = curva.find((x) => x.h === agoraH);
-  const regMar = m.regioes?.[zonaDe(p)] || {};
+  const regMar = m.regioes?.[zonaMar(p)] || {};
   const vt = ventoNa(e, p), rv = relacaoVento(e, p);
   const fav = prefs.favs.includes(p.id);
   const ima = e?.balneabilidade?.pontos?.[p.id];
   return `
-  <div class="det-foto foto escuro-fixo"><img src="${foto(p.foto, 1200)}" alt="">
+  <div class="det-foto foto escuro-fixo"><img src="${foto(p.foto, 1200)}" alt="">${ceu(e)}${mar(p.mar === 'baia' ? 0.2 : regMar.onda_m ?? m.onda_m)}
     <div class="det-bt"><button type="button" class="btn-c vidro" data-voltar aria-label="${t('Volver')}">${ic('voltar')}</button>
       <span class="det-bt-d"><button type="button" class="btn-c vidro" data-compartilhar="/playa/${p.id}" data-titulo="${esc(p.nome)}" aria-label="${t('Compartir')}">${ic('externo')}</button>
       <button type="button" class="btn-c vidro${fav ? ' fav' : ''}" data-fav="${p.id}" aria-pressed="${fav}" aria-label="${t('Favorita')}">${ic('coracao')}</button></span></div>
@@ -150,6 +162,7 @@ function detalhe(ctx) {
       <div class="horas">${curva.map((x) => `<i class="${x.h > agoraH ? 'fut' : ''} ${x.h === agoraH ? 'ag' : ''}" style="height:${Math.max(4, x.v)}%;background:var(--a-${nivel(x.v)})" title="${hh(x.h)}: ${x.v}%"></i>`).join('')}</div>
       <div class="eixo"><span>${hh(8)}</span><span>${hh(11)}</span><span>${hh(14)}</span><span>${hh(17)}</span><span>${hh(20)}</span></div>
       <p class="det-pico">${pico.v ? t('Pico estimado a las {h}', { h: hh(pico.h) }) : ''}</p>
+      ${porQue(e, p)}
     </div>
     <div class="det-dados">
       <div class="vidro">${ic('ondas')}<b>${p.mar === 'baia' ? t('Calmo') : `${num(regMar.onda_m ?? m.onda_m)} m`}</b><small>${t('Olas')}</small></div>

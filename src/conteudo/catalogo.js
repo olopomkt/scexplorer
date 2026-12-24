@@ -5,13 +5,14 @@ import { COMER } from './comer.js';
 import { ESCONDIDOS, FAMILIA, BATE_VOLTA } from './passeios.js';
 import { NOVOS } from './lugares-2026-12.js';
 import { PRAIAS_GCR, TRILHAS_GCR, LUGARES_GCR } from './gcr-2026-12.js';
+import { LUGARES_NORTE, REFORCO } from './norte-2026-12.js';
 import { cidadeDe } from '../motor/geo.js';
 import { INATIVOS } from './gmaps.js';
 
 // Zonas do Explorar e dos roteiros: as mesmas regiões das praias. O continente (São José, Biguaçu e o Estreito/Coqueiros)
 // virou região de praia em 16/12/2026 (Coqueiros, Itaguaçu, Bom Abrigo).
 export const ZONAS = { ...REGIOES };
-export const CIDADES = ['Florianópolis', 'São José', 'Palhoça', 'Biguaçu', 'Gov. Celso Ramos'];
+export const CIDADES = ['Florianópolis', 'São José', 'Palhoça', 'Biguaçu', 'Gov. Celso Ramos', 'Tijucas', 'Porto Belo', 'Bombinhas'];
 
 export const CAT = {
   // comer
@@ -68,6 +69,8 @@ export const CATALOGO = [
   // Gov. Celso Ramos 12/2026 (gcr-2026-12.js): trilhas como os escondidos; comer, noite e barco com grupos explícitos
   ...TRILHAS_GCR.map((x) => norm(x, { cat: x.tipo, grupos: ['secreto', ...(x.criancas ? ['familia'] : [])] })),
   ...LUGARES_GCR.map((x) => norm(x, { grupos: [...x.grupos, ...(x.criancas && x.grupos.includes('comer') ? ['familia'] : [])] })),
+  // 24/12/2026 (norte-2026-12.js): Tijucas, Porto Belo e Bombinhas, e reforço das cidades que já estavam
+  ...[...LUGARES_NORTE, ...REFORCO].map((x) => norm(x, { grupos: [CATS_NOITE.includes(x.cat) ? 'noite' : x.tipo === 'gastronomia' ? 'comer' : 'passeio', ...(x.noite ? ['noite'] : []), ...(x.segredo ? ['secreto'] : []), ...(x.criancas ? ['familia'] : [])] })),
 ];
 // ids únicos (o primeiro vence) e grupos sem repetição
 {

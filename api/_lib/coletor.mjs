@@ -30,7 +30,7 @@ export const TRECHOS = [
   { id: 'sc410gcr', via: 'Rod. Francisco Wollinger', de: 'BR-101', para: 'Gob. Celso Ramos', regiao: 'gcr', ponto: [-27.37245, -48.61079] },
 ];
 
-// Vias lidas pela TomTom Routing: lista em corredores.mjs (95 vias desde 16/12/2026, com a distância de referência).
+// Vias lidas pela TomTom Routing: lista em corredores.mjs (121 vias desde 24/12/2026, com a distância de referência).
 export { CORREDORES };
 
 // Tempo de viagem a partir do Centro (ida de manhã, volta à tarde). TomTom Routing com trânsito.
@@ -42,12 +42,16 @@ export const ROTAS = [
   { id: 'aeroporto', nome: 'Aeropuerto', ponto: [-27.6700, -48.5470] },
   { id: 'guarda', nome: 'Guarda do Embaú', ponto: [-27.9000, -48.5900] },
   { id: 'gcr', nome: 'Gob. Celso Ramos', ponto: [-27.3260, -48.5400] },
+  { id: 'portobelo', nome: 'Porto Belo', ponto: [-27.15782, -48.55445] },
+  { id: 'bombinhas', nome: 'Bombinhas', ponto: [-27.14744, -48.49916] },
 ];
+// Destinos no mesmo caminho saem numa chamada só: Centro → Porto Belo → Bombinhas (a 1ª perna é Porto Belo; as duas, Bombinhas).
+export const GRUPOS_ROTAS = [...ROTAS.filter((r) => !['portobelo', 'bombinhas'].includes(r.id)).map((r) => [r]), ROTAS.filter((r) => ['portobelo', 'bombinhas'].includes(r.id))];
 const ORIGEM_ROTAS = [-27.5970, -48.5530]; // Centro (Praça XV)
 
-const PONTOS_MAR = { norte: '-27.43,-48.39', leste: '-27.62,-48.42', sul: '-27.70,-48.48', palhoca: '-27.90,-48.57', gcr: '-27.33,-48.52' };
+const PONTOS_MAR = { norte: '-27.43,-48.39', leste: '-27.62,-48.42', sul: '-27.70,-48.48', palhoca: '-27.90,-48.57', gcr: '-27.33,-48.52', bombinhas: '-27.15,-48.46' };
 // Clima por zona (vento e chuva mudam muito entre o norte, o sul e o continente).
-const PONTOS_CLIMA = { norte: '-27.45,-48.45', leste: '-27.60,-48.45', sul: '-27.73,-48.50', palhoca: '-27.85,-48.61', gcr: '-27.32,-48.56' };
+const PONTOS_CLIMA = { norte: '-27.45,-48.45', leste: '-27.60,-48.45', sul: '-27.73,-48.50', palhoca: '-27.85,-48.61', gcr: '-27.32,-48.56', portobelo: '-27.16,-48.57', bombinhas: '-27.16,-48.49' };
 const CIDADE = '-27.59,-48.55';
 const GEOCODE_FLORIPA = '4205407';
 const TZ = '-03:00'; // Brasil sem horário de verão desde 2019
@@ -306,7 +310,7 @@ async function lerTransito(E) {
 
 // Incidentes (TomTom v5). A API não aceita pt-BR: o texto vem em inglês e o app traduz pela categoria.
 const CAT_INC = { 1: 'acidente', 3: 'perigo', 6: 'congestionamento', 7: 'faixa', 8: 'fechada', 9: 'obras', 11: 'alagamento', 14: 'quebrado' };
-const BBOX_INC = '-48.75,-27.95,-48.35,-27.25'; // Grande Florianópolis: Palhoça a Gov. Celso Ramos
+const BBOX_INC = '-48.75,-27.95,-48.35,-27.08'; // Palhoça a Porto Belo e Bombinhas (até a divisa com Itapema)
 async function lerIncidentes(E) {
   const campos = '{incidents{type,geometry{type,coordinates},properties{iconCategory,magnitudeOfDelay,events{description,code},startTime,endTime,from,to,length,delay,roadNumbers}}}';
   const j = await json(`https://api.tomtom.com/traffic/services/5/incidentDetails?key=${E.TOMTOM_KEY}&bbox=${BBOX_INC}&fields=${encodeURIComponent(campos)}&language=en-GB&timeValidityFilter=present`, 9000);
@@ -334,27 +338,33 @@ async function lerIncidentes(E) {
 
 // Rotas a partir do Centro: de manhã a ida (Centro → praia), depois das 15 h a volta (praia → Centro).
 // prazo = hora (ms) em que a rodada para de pedir rotas novas (orçamento de tempo da função, ver montarEstado).
+// Uma rota por destino: soma as pernas entre o Centro e ele (na volta a rota começa no destino mais distante).
+export function rotasDoGrupo(grupo, r, volta) {
+  return grupo.map((d, k) => {
+    const pernas = grupo.length === 1 ? [{ summary: r.summary }] : volta ? r.legs.slice(grupo.length - 1 - k) : r.legs.slice(0, k + 1);
+    const soma = (f) => pernas.reduce((a, l) => a + (l.summary[f] || 0), 0);
+    const usual = pernas.every((l) => l.summary.historicTrafficTravelTimeInSeconds) ? soma('historicTrafficTravelTimeInSeconds') : 0;
+    return {
+      id: d.id, nome: d.nome, km: r1(soma('lengthInMeters') / 1000),
+      min: Math.round(soma('travelTimeInSeconds') / 60), livre_min: Math.round(soma('noTrafficTravelTimeInSeconds') / 60),
+      usual_min: usual ? Math.round(usual / 60) : null, atraso_min: Math.round(soma('trafficDelayInSeconds') / 60),
+    };
+  });
+}
 async function lerRotas(E, hora, { prazo = Infinity, anteriores = [] } = {}) {
   const volta = hora >= 15;
   const fmt = (p) => `${p[0]},${p[1]}`;
   // Em série: a cota grátis do Routing limita requisições por segundo (7 em paralelo dava 429 em 2).
   const res = [];
   let parcial = false;
-  for (const r of ROTAS) {
+  for (const grupo of GRUPOS_ROTAS) {
     if (Date.now() > prazo) { parcial = true; break; }
-    res.push(await (async () => {
     try {
-      const [a, b] = volta ? [r.ponto, ORIGEM_ROTAS] : [ORIGEM_ROTAS, r.ponto];
-      const j = await json(`https://api.tomtom.com/routing/1/calculateRoute/${fmt(a)}:${fmt(b)}/json?key=${E.TOMTOM_KEY}&traffic=true&computeTravelTimeFor=all&routeType=fastest`, 9000);
-      const s = j.routes[0].summary;
-      return {
-        id: r.id, nome: r.nome, km: r1(s.lengthInMeters / 1000),
-        min: Math.round(s.travelTimeInSeconds / 60), livre_min: Math.round(s.noTrafficTravelTimeInSeconds / 60),
-        usual_min: s.historicTrafficTravelTimeInSeconds ? Math.round(s.historicTrafficTravelTimeInSeconds / 60) : null,
-        atraso_min: Math.round((s.trafficDelayInSeconds || 0) / 60),
-      };
-    } catch (e) { return { id: r.id, erro: String(e.message || e) }; }
-    })());
+      const pontos = [ORIGEM_ROTAS, ...grupo.map((r) => r.ponto)];
+      if (volta) pontos.reverse();
+      const j = await json(`https://api.tomtom.com/routing/1/calculateRoute/${pontos.map(fmt).join(':')}/json?key=${E.TOMTOM_KEY}&traffic=true&computeTravelTimeFor=all&routeType=fastest`, 9000);
+      res.push(...rotasDoGrupo(grupo, j.routes[0], volta));
+    } catch (e) { for (const r of grupo) res.push({ id: r.id, erro: String(e.message || e) }); }
   }
   const ok = res.filter((x) => !x.erro);
   if (!ok.length) throw new Error(parcial ? 'TomTom Routing: prazo da rodada esgotado' : 'TomTom Routing sem resposta');
@@ -380,8 +390,8 @@ const CAT_LENTO = { JAM: 'congestionamento', ROAD_WORK: 'obras', ROAD_CLOSURE: '
 // trânsito previsto). Medido em 16/12/2026 às 10h, em 3 cadeias de 42 a 51 min de rota: o tempo de cada via encadeada
 // bateu com a leitura avulsa (0 a 1 min de diferença); as diferenças grandes vieram só de retorno na ligação, que a
 // conferência de distância pega. Teto por distância: vias + ligações em linha reta × 1,4.
-export const CADEIA_MAX_VIAS = 6;
-export const CADEIA_MAX_KM = 24;
+export const CADEIA_MAX_VIAS = 8;
+export const CADEIA_MAX_KM = 30;
 const SOLO_KM = 15; // via longa (Contorno, BR-101 até GCR) vai sempre sozinha
 // pares que precisam ser lidos na MESMA rodada (comparação ao vivo do bloco "Vías alternativas" de GCR)
 export const JUNTOS = [['sj-contorno', 'sj-br101gcr']];
@@ -391,28 +401,27 @@ const kmEntre = (p, q) => {
   return 2 * R * Math.asin(Math.sqrt(h));
 };
 const kmVia = (c) => (c.m ? c.m / 1000 : kmEntre(c.a, c.meio || c.b) + (c.meio ? kmEntre(c.meio, c.b) : 0));
-// Agrupa as vias em cadeias pelo vizinho mais próximo (fim de uma → início da próxima, no sentido em que a via é lida:
+// Agrupa as vias em cadeias pela ligação mais curta (fim de uma → início da próxima, no sentido em que a via é lida:
 // à tarde as idaVolta vão de b para a). À tarde (volta) as vias soloVolta saem das cadeias e vão sozinhas. Determinístico:
 // a mesma lista dá sempre as mesmas cadeias, e o par de JUNTOS cai na mesma paridade (lido na mesma rodada).
 export function montarCadeias(lista = CORREDORES, { volta = false } = {}) {
   const ini = (c) => (volta && c.idaVolta ? c.b : c.a), fimDe = (c) => (volta && c.idaVolta ? c.a : c.b);
   const sozinhas = lista.filter((c) => c.solo || (volta && c.soloVolta) || kmVia(c) > SOLO_KM);
+  // Fusão pela menor ligação (24/12/2026): cada via começa como uma cadeia; as ligações (fim de uma → início de outra) são
+  // testadas da mais curta para a mais longa e unem duas cadeias enquanto couber no teto. Contra o "vizinho mais próximo"
+  // de antes, dá menos chamadas e rotas mais curtas (o trânsito das últimas vias fica mais perto do de agora).
   const resto = lista.filter((c) => !sozinhas.includes(c));
-  const cadeias = [];
-  while (resto.length) {
-    const cad = [resto.shift()];
-    let km = kmVia(cad[0]);
-    while (cad.length < CADEIA_MAX_VIAS && resto.length) {
-      const fim = fimDe(cad.at(-1));
-      let mi = -1, md = Infinity;
-      resto.forEach((c, i) => { const d = kmEntre(fim, ini(c)); if (d < md) { md = d; mi = i; } });
-      const custo = md * 1.4 + kmVia(resto[mi]);
-      if (km + custo > CADEIA_MAX_KM) break;
-      km += custo;
-      cad.push(resto.splice(mi, 1)[0]);
-    }
-    cadeias.push(cad);
+  const cad = new Map(resto.map((c) => [c, { vias: [c], km: kmVia(c) }]));
+  const pares = resto.flatMap((x, p) => resto.map((y, q) => ({ x, y, p, q, d: x === y ? Infinity : kmEntre(fimDe(x), ini(y)) * 1.4 })))
+    .filter((l) => l.d < CADEIA_MAX_KM).sort((u, v) => u.d - v.d || u.p - v.p || u.q - v.q);
+  for (const { x, y, d } of pares) {
+    const A = cad.get(x), B = cad.get(y);
+    if (A === B || A.vias.at(-1) !== x || B.vias[0] !== y) continue;
+    if (A.vias.length + B.vias.length > CADEIA_MAX_VIAS || A.km + d + B.km > CADEIA_MAX_KM) continue;
+    A.vias.push(...B.vias); A.km += d + B.km;
+    for (const v of B.vias) cad.set(v, A);
   }
+  const cadeias = [...new Set(cad.values())].map((g) => g.vias);
   for (const c of sozinhas) cadeias.push([c]);
   // JUNTOS: a 2ª via do par vai para uma posição de mesma paridade da 1ª (troca com a cadeia que estava lá)
   for (const [x, y] of JUNTOS) {
@@ -428,10 +437,15 @@ export function montarCadeias(lista = CORREDORES, { volta = false } = {}) {
 // metade: uma via nunca troca de metade às 15 h (antes, o reagrupamento da tarde deixava 15 vias até 144 min sem leitura,
 // e o app descarta via com mais de 120 min — achado da revisão de 16/12/2026).
 const metadeFixa = (lista) => new Map(montarCadeias(lista).flatMap((cad, i) => cad.map((c) => [c.id, i % 2])));
-export function cadeiasDaVez(metade, { volta = false, lista = CORREDORES } = {}) {
+// Vias `raro` (rua de bairro que só dá para ler avulsa: 1 chamada inteira cada) entram em ciclos alternados: metade delas
+// por ciclo (24/12/2026, para caber Tijucas, Porto Belo e Bombinhas na cota). ciclo = null devolve todas.
+export function cadeiasDaVez(metade, { volta = false, lista = CORREDORES, ciclo = null } = {}) {
   const M = metadeFixa(lista);
   const daMetade = lista.filter((c) => M.get(c.id) === metade);
-  return volta ? montarCadeias(daMetade, { volta }) : montarCadeias(lista).filter((_, i) => i % 2 === metade);
+  const cads = volta ? montarCadeias(daMetade, { volta }) : montarCadeias(lista).filter((_, i) => i % 2 === metade);
+  if (ciclo == null) return cads;
+  const raras = lista.filter((c) => c.raro).map((c) => c.id);
+  return cads.filter((cd) => !(cd.length === 1 && cd[0].raro) || raras.indexOf(cd[0].id) % 2 === ciclo);
 }
 // a via lida na cadeia vale se a distância bate com a leitura avulsa (sem referência, não há como conferir: vale).
 // `mv` = referência da VOLTA das vias idaVolta (o caminho de volta pode ser outro: binário, mão única).
@@ -475,7 +489,7 @@ export function viasDaRota(cadeia, r, { volta, agora }) {
       usual_min: usual ? Math.round(usual / 60) : null,
       atraso_min: Math.round(Math.max(0, soma('trafficDelayInSeconds')) / 60),
       estado: lentos.some((x) => x.tipo === 'fechada') ? 'fechado' : razao >= 0.85 ? 'livre' : razao >= 0.6 ? 'moderado' : razao >= 0.35 ? 'pesado' : 'parado',
-      linha: amostrar(P.slice(i0, i1 + 1), 40), lentos, lido_em: agora.toISOString(),
+      linha: amostrar(P.slice(i0, i1 + 1), 40), lentos, lido_em: agora.toISOString(), ...(c.raro ? { raro: true } : {}),
       ...(cadeia.length > 1 && !distanciaConfere(c, metros, inverte) ? { desvio: true } : {}),
     };
   });
@@ -483,7 +497,7 @@ export function viasDaRota(cadeia, r, { volta, agora }) {
 
 // Cada rodada lê só METADE das cadeias (pares ou ímpares, alternando) e guarda a outra metade da rodada anterior:
 // cabe na cota de Routing e no tempo da função. Cada via leva o próprio `lido_em`.
-async function lerCorredores(E, hora, { metade = 0, anteriores = [], agora = new Date(), prazo = Infinity } = {}) {
+async function lerCorredores(E, hora, { metade = 0, ciclo = null, anteriores = [], agora = new Date(), prazo = Infinity } = {}) {
   const volta = hora >= 15;
   const fmt = (p) => `${p[0]},${p[1]}`;
   const res = [];
@@ -496,7 +510,7 @@ async function lerCorredores(E, hora, { metade = 0, anteriores = [], agora = new
     const j = await pedir(`https://api.tomtom.com/routing/1/calculateRoute/${pts}/json?key=${E.TOMTOM_KEY}&traffic=true&computeTravelTimeFor=all&routeType=fastest&sectionType=traffic`);
     return viasDaRota(cadeia, j.routes[0], { volta, agora });
   };
-  const daVez = cadeiasDaVez(metade, { volta });
+  const daVez = cadeiasDaVez(metade, { volta, ciclo });
   const reler = [];
   for (const cadeia of daVez) {
     if (Date.now() > prazo) { parcial = true; break; } // orçamento de tempo da rodada: grava o que já leu
@@ -519,12 +533,12 @@ async function lerCorredores(E, hora, { metade = 0, anteriores = [], agora = new
   const novas = new Map(ok.map((v) => [v.id, v]));
   const velhas = new Map(anteriores.map((v) => [v.id, v]));
   const vias = CORREDORES.map((c) => novas.get(c.id) || velhas.get(c.id)).filter(Boolean);
-  return { vias, metade, chamadas, relidas: reler.map((c) => c.id), falharam: res.filter((x) => x.erro).map((x) => x.id), ...(parcial ? { parcial: true } : {}) };
+  return { vias, metade, ciclo, chamadas, relidas: reler.map((c) => c.id), falharam: res.filter((x) => x.erro).map((x) => x.id), ...(parcial ? { parcial: true } : {}) };
 }
 
 const COR_INMET = { 'Perigo Potencial': 'amarelo', 'Perigo': 'laranja', 'Grande Perigo': 'vermelho' };
 async function lerInmet(agora) {
-  const a = await json('https://apiprevmet3.inmet.gov.br/avisos/ativos', 10000);
+  const a = await json('https://apiprevmet3.inmet.gov.br/avisos/ativos', 6000);
   const lista = [...(a.hoje || []), ...(a.futuro || [])].filter((x) => String(x.geocodes || '').split(',').includes(GEOCODE_FLORIPA));
   const vistos = new Set();
   return lista.map((x) => ({
@@ -555,10 +569,10 @@ function sb(E) {
 // Cadência adaptativa. Cota grátis da TomTom é MENSAL e por API (docs.tomtom.com/pricing, conferido em 05/12/2026):
 // Flow 20 mil, Incidents 2,5 mil, Routing 20 mil. Com 14 trechos: trânsito a cada 24 min das 9 h às 19 h, a cada 36 min
 // no resto do dia e a cada 3 h de madrugada (~16,8 mil Flow e ~1,2 mil Incidents por mês); rotas a cada 36 min de dia
-// (~4,6 mil, a cada 48 min de dia desde 07/12); corredores (95 vias desde 16/12, também Routing, ENCADEADAS: ~40 chamadas
+// (~4,6 mil, a cada 48 min de dia desde 07/12); corredores (121 vias desde 24/12, também Routing, ENCADEADAS: ~50 chamadas
 // de manhã e ~49 à tarde cobrem todas; METADE das cadeias por rodada, alternando) a cada 36 min das 9 h às 19 h e a cada
 // 48 min das 7 h às 9 h e das 19 h às 22 h, nunca junto com as rotas. Routing somado em 30 dias (scripts/simular-cota.mjs):
-// 47 vias avulsas = 18.015 (09/12); 95 vias encadeadas = ~17,8 mil de 20 mil (16/12). Refazer a conta ao mudar as vias.
+// 47 vias avulsas = 18.015 (09/12); 121 vias + 9 rotas = ~18,9 mil de 20 mil (24/12). Refazer a conta ao mudar as vias.
 // Cada `npm run coletar` local também gasta (até 29 chamadas de Routing). Câmbio de hora em hora.
 // A função roda a cada 12 min: o limiar decide quem lê de novo.
 const idade = (sec, agora) => (sec?.lido_em ? (agora - new Date(sec.lido_em)) / 6e4 : Infinity);
@@ -569,7 +583,8 @@ export const PRAZO_RODADA_MS = 40e3;
 export function planoDaRodada(anterior, agora) {
   const local = new Date(agora.getTime() - 3 * 36e5); const h = local.getUTCHours();
   const madrugada = h >= 23 || h < 6, pico = h >= 9 && h < 19;
-  const rotas = !madrugada && idade(anterior?.rotas, agora) >= 46;
+  // 24/12/2026: cedo (6–8 h) e à noite (20–23 h) os tempos de viagem são relidos a cada 96 min; no resto do dia, a cada 48
+  const rotas = !madrugada && idade(anterior?.rotas, agora) >= (h < 8 || h >= 20 ? 94 : 46);
   return {
     hora: h,
     transito: idade(anterior?.transito, agora) >= (madrugada ? 175 : pico ? 22 : 34),
@@ -591,7 +606,8 @@ export async function montarEstado(E, { anterior = null, agora = new Date(), pra
     const rotasAnt = anterior?.rotas?.sentido === sentido ? anterior.rotas.rotas || [] : [];
     const ro = plano.rotas ? await lerRotas(E, plano.hora, { prazo, anteriores: rotasAnt }).then((v) => ({ v }), (e) => ({ e })) : { v: null };
     const metade = ((anterior?.corredores?.metade ?? 1) + 1) % 2;
-    const co = plano.corredores ? await lerCorredores(E, plano.hora, { metade, anteriores: anterior?.corredores?.vias || [], agora, prazo }).then((v) => ({ v }), (e) => ({ e })) : { v: null };
+    const ciclo = metade === 0 ? ((anterior?.corredores?.ciclo ?? 1) + 1) % 2 : anterior?.corredores?.ciclo ?? 0; // vira a cada 2 rodadas
+    const co = plano.corredores ? await lerCorredores(E, plano.hora, { metade, ciclo, anteriores: anterior?.corredores?.vias || [], agora, prazo }).then((v) => ({ v }), (e) => ({ e })) : { v: null };
     return { ro, co };
   })();
   const [clima, mar, transito, inmet, zonas, cambio, rt] = await Promise.allSettled([

@@ -42,8 +42,9 @@ import { ligarPainelAvisos, painelAposRender } from './telas/painel-avisos.js';
 import { meusDados, encuesta } from './telas/metricas.js';
 import { carregarMetricas, adiar } from './dados/metricas.js';
 import './estilo/metricas.css';
+import './estilo/cena.css';
+import { ligarCenas } from './telas/cena.js';
 import { naoLidos } from './dados/avisos-locais.js';
-import { CIDADES_AVISO } from './dados/avisos-regras.js';
 
 document.body.insertAdjacentHTML('afterbegin', sprite);
 
@@ -188,7 +189,7 @@ function render({ manterScroll = false } = {}) {
   const y = window.scrollY;
   aplicarTema();
   const classe = tela.hub ? tela.classeDe(ctx.query) : tela.classe || '';
-  app.className = `app${app.classList.contains('claro') ? ' claro' : ''} ${classe} ${ctx.desktop ? 'desk' : 'cel'}`.trim();
+  app.className = `app${app.classList.contains('claro') ? ' claro' : ''} ${classe} ${ctx.desktop ? 'desk' : 'cel'}${manterScroll ? '' : ' entra'}`.trim();
   app.innerHTML = casca(caminho);
   const main = app.querySelector('#tela');
   const pode = (estado || tela.semEstado) && d !== 'espera';
@@ -197,7 +198,7 @@ function render({ manterScroll = false } = {}) {
     : estadoFalhou && d !== 'espera' ? `<div class="sem-dados" role="status">${ic('alerta')}<h2>${t('Sin datos en vivo ahora')}</h2><p>${t('No pudimos traer clima, mar y tránsito. Las guías, Hablar y tu cuenta siguen funcionando.')}</p><button type="button" class="btn-pri" data-recarregar>${ic('atualizar')}${t('Probar de nuevo')}</button></div>`
       : `<div class="carregando" role="status">${ic('atualizar')}<span>${t('Cargando…')}</span></div>`;
   document.title = caminho === '/' ? `SC Explorer · ${nomeLugar()}` : `${t(nome)} · SC Explorer`;
-  if (pode) { tela.depois?.(main, ctx); if (estado) montarMapa(main, ctx); }
+  if (pode) { tela.depois?.(main, ctx); if (estado) montarMapa(main, ctx); ligarCenas(main); }
   painelAposRender(); // painel do sino: fecha se trocou de tela, redesenha aberto se é a mesma
   // âncoras de seção vindas de link (#instalar; #ajustes-avisos da tela Avisos e das notificações)
   // (só na chegada: redesenho que mantém o scroll, como ligar um interruptor, não pula de volta para a âncora)
@@ -245,10 +246,10 @@ app.addEventListener('click', (ev) => {
   else if (b.dataset.recarregar !== undefined) { estadoFalhou = false; render({ manterScroll: true }); atualizar(); }
   else if (b.dataset.fav) { alternarFav(b.dataset.fav); render({ manterScroll: true }); }
   else if (b.dataset.aviso) { salvarAviso(b.dataset.aviso, prefs.avisos[b.dataset.aviso] === false); sincronizarPush(); render({ manterScroll: true }); }
-  else if (b.dataset.avisoCidade) { // trânsito no celular: "todas" ou liga/desliga uma cidade (todas marcadas = todas)
+  else if (b.dataset.avisoCidade) { // trânsito no celular: "todas" = a Grande Florianópolis (padrão), ou liga/desliga uma cidade
     const c = b.dataset.avisoCidade, atual = prefs.avisoCidades;
     const l = c === 'todas' ? null : !atual ? [c] : atual.includes(c) ? atual.filter((x) => x !== c) : [...atual, c];
-    salvarCidadesAviso(l && l.length < CIDADES_AVISO.length ? l : null); sincronizarPush(); render({ manterScroll: true });
+    salvarCidadesAviso(l); sincronizarPush(); render({ manterScroll: true });
   }
   else if (b.dataset.avisoSilencio !== undefined) { salvarSilencio(!prefs.avisoSilencio); sincronizarPush(); render({ manterScroll: true }); }
   else if (b.dataset.comecar !== undefined) { salvarIdioma(prefs.idioma); if (!prefs.tema) salvarTema('escuro'); ir(prefs.viagem?.feito ? '/' : '/mi-perfil?paso=1', { substituir: true }); }

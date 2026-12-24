@@ -1,18 +1,21 @@
 // "¿Adónde voy ahora?": escolhe praias por REGRAS (sem IA) com os dados do momento.
 // Pesa lotação estimada, vento × orientação da praia, ondas da região, chuva da zona, perfil, carro e trânsito.
 // Também monta o Plano B (praia parecida e mais vazia por perto) e a lista de praias abrigadas do vento.
-import { PRAIAS, distKm } from '../conteudo/lugares.js';
+import { PRAIAS, FORA_DA_ILHA, LITORAL_NORTE } from '../conteudo/lugares.js';
+import { distRota as distKm } from './geo.js';
 import FACES from '../conteudo/praias-face.js';
-import { estimar, curvaDoDia, nivel } from './lotacao.js';
+import { estimar, curvaDoDia, nivel, zonaClima } from './lotacao.js';
 import { partesSP } from '../i18n.js';
 import { CENTRO_ZONA } from './perfil.js';
 import { temOnibus } from './onibus.js';
 
 export const faceDe = (p) => FACES[p.id] ?? p.face ?? null;
 // zona do clima/mar de cada região (as baías do "centro" e do continente ficam a norte ou a sul da ponte)
-export const zonaDe = (p) => (p.regiao === 'centro' || p.regiao === 'continente' ? (p.lat > -27.6 ? 'norte' : 'sul') : p.regiao);
+export const zonaDe = zonaClima;
+// zona do MAR: o litoral norte tem um ponto só, em frente a Bombinhas
+export const zonaMar = (p) => (LITORAL_NORTE.includes(p.regiao) ? 'bombinhas' : zonaClima(p));
 const difAng = (a, b) => { const d = Math.abs((((a - b) % 360) + 360) % 360); return d > 180 ? 360 - d : d; };
-const ROTA_REGIAO = { norte: 'jurere', leste: 'lagoa', sul: 'campeche', palhoca: 'guarda', gcr: 'gcr' };
+const ROTA_REGIAO = { norte: 'jurere', leste: 'lagoa', sul: 'campeche', palhoca: 'guarda', gcr: 'gcr', portobelo: 'portobelo', bombinhas: 'bombinhas' };
 
 export function ventoNa(estado, p) {
   const z = estado?.zonas?.[zonaDe(p)] || estado?.clima || {};
@@ -27,7 +30,7 @@ export function relacaoVento(estado, p) {
 }
 
 export function ondaNa(estado, p) {
-  const r = estado?.mar?.regioes?.[zonaDe(p)] || estado?.mar?.regioes?.leste;
+  const r = estado?.mar?.regioes?.[zonaMar(p)] || estado?.mar?.regioes?.leste;
   return r?.onda_m ?? estado?.mar?.onda_m ?? null;
 }
 
@@ -42,8 +45,12 @@ export function avaliar(estado, p, opts = {}) {
   // lotação (estimativa)
   if (quer === 'vazio') s += (60 - v) * 0.8; else s += (60 - v) * 0.35;
   // "o melhor" também considera a fama da praia (estrutura, acesso): senão só ganham as praias minúsculas
-  if (quer !== 'vazio') s += (p.pop ?? 0.5) * 22;
+  if (quer !== 'vazio') s += (p.pop ?? 0.5) * 34;
+  // baías do centro (Santo Antônio, Sambaqui, Ribeirão, Tapera…) valem pelo pôr do sol e pela mesa, não como praia do meio-dia
+  if (p.regiao === 'centro' && quer !== 'vazio' && h < 16) s -= 14;
   if (v < 40) motivos.push(['Poca gente ahora (estimación)']); else if (v >= 70) contras.push(['Muy llena a esta hora (estimación)']);
+
+  if (v > 78 && quer !== 'vazio') s -= (v - 78) * 1.2; // no pico, a famosa lotada cede para a parecida mais vazia
 
   // vento × orientação
   const rv = relacaoVento(estado, p), vt = ventoNa(estado, p);
@@ -89,14 +96,17 @@ export function avaliar(estado, p, opts = {}) {
   if (gostos.has('gastronomia') && tg.has('gastronomico')) s += 5;
   if (base && CENTRO_ZONA[base]) {
     const d = distKm(CENTRO_ZONA[base], p);
-    s -= d * (carro ? 0.25 : transporte === 'pe' ? 1.2 : 0.6);
+    s -= d * (carro ? 0.4 : transporte === 'pe' ? 1.2 : 0.6);
     if (d <= 8) motivos.push(['Cerca de donde te hospedás']);
   }
+  // sem hospedagem informada, a pergunta é "de Floripa": Porto Belo e Bombinhas ficam a mais de 1 h do Centro
+  if (!base && LITORAL_NORTE.includes(p.regiao)) s -= 28;
+  else if (!base && FORA_DA_ILHA.includes(p.regiao)) s -= 6;
   if (transporte === 'onibus') { if (temOnibus(p.id)) { s += 6; motivos.push(['Llegás en colectivo']); } else s -= 8; }
 
   // acesso e trânsito
   if (!carro) {
-    if (p.regiao === 'palhoca' || p.regiao === 'gcr') s -= 30;
+    if (p.regiao !== 'continente' && FORA_DA_ILHA.includes(p.regiao) && base !== p.regiao) s -= 30;
     if (p.acesso === 'trilha') s -= 6;
   }
   if (p.acesso === 'trilha' && h >= 16) { s -= 15; contras.push(['Se llega por sendero: tarde para ir hoy']); }
@@ -130,7 +140,7 @@ export function planoB(estado, p, { h = partesSP().h, perfil = null } = {}) {
   const tg = new Set(p.tags || []);
   const familia = perfil === 'familia' || p.criancas;
   // mesmo lado do canal: da Ilha para a Ilha, do continente para o continente (perto em linha reta não é perto de carro)
-  const lado = (x) => (['palhoca', 'gcr', 'continente'].includes(x.regiao) ? x.regiao : 'ilha');
+  const lado = (x) => (LITORAL_NORTE.includes(x.regiao) ? 'norte-sc' : FORA_DA_ILHA.includes(x.regiao) ? x.regiao : 'ilha');
   // praia de passeio só vira plano B de outra praia de passeio (não se troca uma praia de banho por elas)
   const cands = PRAIAS.filter((q) => q.id !== p.id && lado(q) === lado(p) && !(q.tags || []).includes('naturista') && q.acesso !== 'barco' && !(familia && q.acesso === 'trilha') && (!q.soPasseio || p.soPasseio))
     .map((q) => {
@@ -149,7 +159,10 @@ export function planoB(estado, p, { h = partesSP().h, perfil = null } = {}) {
 }
 
 // Praias abrigadas do vento agora (vento forte = 18 km/h ou mais), as mais conhecidas primeiro.
-export function abrigadas(estado, limite = 6) {
-  return PRAIAS.filter((p) => relacaoVento(estado, p) === 'abrigada' && ventoNa(estado, p).kmh >= 18 && p.acesso !== 'barco' && !p.soPasseio)
+// Praias do entorno de quem usa: o litoral norte só entra nas listas gerais de quem se hospeda lá (e vice-versa).
+export const noEntorno = (p, base) => LITORAL_NORTE.includes(p.regiao) === LITORAL_NORTE.includes(base);
+
+export function abrigadas(estado, limite = 6, base = null) {
+  return PRAIAS.filter((p) => noEntorno(p, base) && relacaoVento(estado, p) === 'abrigada' && ventoNa(estado, p).kmh >= 18 && p.acesso !== 'barco' && !p.soPasseio)
     .sort((a, b) => b.pop - a.pop).slice(0, limite);
 }

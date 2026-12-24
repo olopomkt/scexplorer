@@ -3,6 +3,7 @@ import { t, tn, num, hh, hora, horaData, rumo, diaSemana, haTempo } from '../i18
 import { ic, icTempo, link, esc, COND, nivelUV, TAG_TRANSITO, COR_TRANSITO } from '../ui.js';
 import { idadeMin } from '../dados/estado.js';
 import { vias, ordenarVias, ruim } from '../motor/vias.js';
+import { calor, tempoVivo, fluxo } from './cena.js';
 import { climaEmFloripa } from '../dados/cidade.js';
 
 // Selo da origem do dado: exemplo, sem sinal ou atrasado. Real e em dia = nada.
@@ -39,8 +40,8 @@ export function linhaTrecho(tr) {
   const medida = tr.fonte === 'corredor'
     ? `${num(tr.km)} km · ${t('{n} min', { n: tr.min })}${tr.livre_min != null && tr.min > tr.livre_min ? ` (${t('libre')} ${tr.livre_min})` : ''}${tr.lentos?.length ? ` · ${tr.lentos.length === 1 ? t('1 punto lento') : t('{n} puntos lentos', { n: tr.lentos.length })}` : ''}`
     : `${num(tr.km)} km · ${tr.vel} km/h`;
-  return `<div class="trecho via-l${tr.rodovia ? ' rod' : ''}"><span class="q" style="--c:${COR_TRANSITO[tr.estado]}">${tr.ref ? placaVia(tr.ref) : ic(tr.praia ? 'guarda' : 'carro')}</span>
-    <div><b>${nome ? esc(nome) : esc(tr.ref)}</b><small>${[onde, medida].filter(Boolean).join(' · ')}</small></div><span class="tag ${cls}">${tag}</span></div>`;
+  return `<div class="trecho via-l${tr.rodovia ? ' rod' : ''}" style="--c:${COR_TRANSITO[tr.estado]}"><span class="q" style="--c:${COR_TRANSITO[tr.estado]}">${tr.ref ? placaVia(tr.ref) : ic(tr.praia ? 'guarda' : 'carro')}</span>
+    <div><b>${nome ? esc(nome) : esc(tr.ref)}</b><small>${[onde, medida].filter(Boolean).join(' · ')}</small></div><span class="tag ${cls}">${tag}</span>${fluxo(tr.estado)}</div>`;
 }
 
 export function cardClima(estado, { compacto = false } = {}) {
@@ -50,14 +51,14 @@ export function cardClima(estado, { compacto = false } = {}) {
   const uvRot = c.dia ? 'UV' : t('UV máx.');
   return link('/clima', `
     <div><div class="ag">${climaEmFloripa() ? t('Ahora en Florianópolis') : t('Ahora en la Gran Florianópolis')}</div>
-      <div class="tt"><div class="t">${c.temp}°</div>${icTempo(c.icone)}</div>
+      <div class="tt"><div class="t">${c.temp}°</div>${tempoVivo(c.icone)}</div>
       <div class="d">${t(COND[c.cond] || 'Nublado')}${compacto ? '' : ` · ${t('máx.')} ${c.max}° ${t('mín.')} ${c.min}°`}</div></div>
     <ul>
       <li>${ic('termo')}${t('Sensación')} <b>${c.sensacao}°</b></li>
       <li>${ic('sol')}${uvRot} <b class="${uv >= 6 ? 'alto' : ''}">${num(uv, 0)} · ${t(nivelUV(uv))}</b></li>
       <li>${ic('vento')}${t('Viento')} <b>${c.vento_kmh} km/h ${esc(rumo(c.vento_dir))}</b></li>
       <li>${ic('gota')}${t('Humedad')} <b>${c.umidade}%</b></li>
-    </ul>`, 'clima-m vidro');
+    </ul>${calor(estado)}`, 'clima-m vidro');
 }
 
 export function previsaoDias(estado) {

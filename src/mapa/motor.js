@@ -15,9 +15,10 @@ setWorkerUrl(new URL(urlWorker, location.href).href);
 
 // Ilha + continente próximo; o mapa não sai daqui. Largo na horizontal de propósito: com limite estreito,
 // numa tela larga o MapLibre aumenta o zoom até caber e corta o norte e o sul da Ilha.
-const LIMITE = [[-49.15, -28.0], [-47.85, -27.2]];
+const LIMITE = [[-49.15, -28.0], [-47.85, -26.98]];
 const ILHA = [[-48.575, -27.84], [-48.355, -27.38]];
-const ZONAS_FIXAS = { palhoca: [[-48.66, -27.96], [-48.55, -27.78]], gcr: [[-48.60, -27.42], [-48.50, -27.28]], continente: [[-48.61, -27.63], [-48.57, -27.60]] };
+const ZONAS_FIXAS = { palhoca: [[-48.66, -27.96], [-48.55, -27.78]], gcr: [[-48.60, -27.42], [-48.50, -27.28]], continente: [[-48.61, -27.63], [-48.57, -27.60]],
+  tijucas: [[-48.66, -27.29], [-48.57, -27.20]], portobelo: [[-48.62, -27.19], [-48.51, -27.11]], bombinhas: [[-48.53, -27.22], [-48.46, -27.12]] };
 const ABERTA = 7, FECHA = 20; // janela da estimativa de lotação
 
 let mapa = null, host = null, tema = null, geo = null, geoP = null, pronto = false;

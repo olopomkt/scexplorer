@@ -30,7 +30,8 @@ varrer(raiz);
   }
 }
 // Textos que chegam ao t() por variável (mapas de rótulos).
-const EXTRAS = ['Despejado', 'Parcialmente nublado', 'Nublado', 'Neblina', 'Lluvia débil', 'Lluvia', 'Tormenta', 'Extremo', 'Muy alto', 'Alto', 'Moderado', 'Bajo',
+const { DCE } = await import('../src/conteudo/textos-cena.js');
+const EXTRAS = [...Object.keys(DCE), 'Despejado', 'Parcialmente nublado', 'Nublado', 'Neblina', 'Lluvia débil', 'Lluvia', 'Tormenta', 'Extremo', 'Muy alto', 'Alto', 'Moderado', 'Bajo',
   'Baja', 'Media', 'Alta', 'Libre', 'Lento', 'Detenido', 'Cerrado', 'Peligro potencial', 'Peligro', 'Gran peligro',
   'Nueva', 'Creciente', 'Cuarto creciente', 'Gibosa creciente', 'Llena', 'Gibosa menguante', 'Cuarto menguante', 'Menguante',
   'Mañana', 'Almuerzo', 'Tarde', 'Atardecer', 'Noche', 'Calmo', 'Agitado', 'Pleamar', 'Bajamar', 'Apta', 'No apta',

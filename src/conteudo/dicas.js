@@ -214,6 +214,23 @@ export const DICAS = [
     pt: 'Canasvieiras tem mar calmo e raso, boa para crianças.',
     en: 'Canasvieiras has calm, shallow water, great for kids.',
     titulo: { es: 'Playa para chicos', pt: 'Praia para crianças', en: 'A beach for kids' } },
+
+  // Bombinhas e Porto Belo (24/12/2026; valores da TPA: portaltela.com, 15/11/2026; regras: Setur Bombinhas)
+  { id: 'bombinhas-tpa', cat: 'dinheiro', prio: 3, status: 'confirmada', regiao: 'bombinhas', quando: null, fonte: 'Portal Tela y Setur Bombinhas',
+    es: 'Hasta el 15/4/2027 los vehículos pagan la tasa ambiental (TPA) al entrar a Bombinhas: auto R$ 40, moto R$ 5, camioneta R$ 60. Vale 24 horas y no hay barrera: leen la patente. Pagás en tpabombinhas.com.br, en la app o en los puestos de Bombas y Zimbros, abiertos las 24 horas.',
+    pt: 'Até 15/4/2027 os veículos pagam a taxa ambiental (TPA) ao entrar em Bombinhas: carro R$ 40, moto R$ 5, caminhonete R$ 60. Vale 24 horas e não há cancela: a placa é lida. Pague em tpabombinhas.com.br, no app ou nos postos de Bombas e Zimbros, abertos 24 horas.',
+    en: 'Until April 15, 2027 vehicles pay an environmental fee (TPA) to enter Bombinhas: car R$ 40, motorcycle R$ 5, pickup R$ 60. It lasts 24 hours and there is no gate: cameras read your plate. Pay at tpabombinhas.com.br, in the app or at the 24-hour booths in Bombas and Zimbros.',
+    titulo: { es: 'Bombinhas cobra entrada por vehículo', pt: 'Bombinhas cobra entrada por veículo', en: 'Bombinhas charges a vehicle fee' } },
+  { id: 'bombinhas-regras', cat: 'passeio', prio: 4, status: 'confirmada', regiao: 'bombinhas', quando: null, fonte: 'Setur Bombinhas',
+    es: 'En las playas de Bombinhas no se permiten mascotas, fogones ni parlantes que molesten. En Bombas, Bombinhas, Lagoinha y Sepultura tampoco gazebos ni carpas.',
+    pt: 'Nas praias de Bombinhas não são permitidos animais, fogueiras nem caixas de som que incomodem. Em Bombas, Bombinhas, Lagoinha e Sepultura também não pode gazebo nem tenda.',
+    en: 'Bombinhas beaches don’t allow pets, bonfires or loud speakers. Gazebos and tents are also banned at Bombas, Bombinhas, Lagoinha and Sepultura.',
+    titulo: { es: 'Reglas de las playas de Bombinhas', pt: 'Regras das praias de Bombinhas', en: 'Bombinhas beach rules' } },
+  { id: 'bombinhas-acesso', cat: 'transito', prio: 4, status: 'confirmada', regiao: 'bombinhas', quando: null, fonte: 'Viagens e Caminhos',
+    es: 'A Bombinhas se entra por Porto Belo: salida del km 155 de la BR-101 y unos 14 km más. En enero, Año Nuevo y Carnaval se arman filas largas: salí temprano.',
+    pt: 'Para Bombinhas se entra por Porto Belo: saída do km 155 da BR-101 e mais uns 14 km. Em janeiro, no Réveillon e no Carnaval há filas longas: saia cedo.',
+    en: 'You reach Bombinhas through Porto Belo: exit at km 155 of the BR-101, then about 14 km more. Expect long queues in January, at New Year and during Carnival: leave early.',
+    titulo: { es: 'Un solo camino a Bombinhas', pt: 'Um caminho só para Bombinhas', en: 'One way into Bombinhas' } },
 ];
 
 export const CAT_ICONE = { mar: 'ondas', sol: 'sol', agua: 'gota', chuva: 'chuva', vento: 'vento', transito: 'carro', saude: 'saude', dinheiro: 'carteira', transporte: 'onibus', carro: 'carro', comer: 'talher', passeio: 'bussola' };

@@ -44,7 +44,7 @@ export function estadoDemo() {
     },
     mar: {
       onda_m: 1.2, regioes_iguais: false, agua_c: 21, lido_em: agora.toISOString(),
-      regioes: { norte: { onda_m: 0.6, agua_c: 22 }, leste: { onda_m: 1.2, agua_c: 21 }, sul: { onda_m: 1.6, agua_c: 20 } },
+      regioes: { norte: { onda_m: 0.6, agua_c: 22 }, leste: { onda_m: 1.2, agua_c: 21 }, sul: { onda_m: 1.6, agua_c: 20 }, bombinhas: { onda_m: 0.9, agua_c: 22 } },
       mare: { fonte: 'demo', eventos: [
         { t: iso(data, 4, 12), tipo: 'alta', m: 0.8 }, { t: iso(data, 10, 25), tipo: 'baixa', m: 0.2 },
         { t: iso(data, 16, 37), tipo: 'alta', m: 0.8 }, { t: iso(data, 22, 50), tipo: 'baixa', m: 0.3 },
@@ -62,6 +62,8 @@ export function estadoDemo() {
       sul: { temp: 26, cond: 'nublado', icone: 'nuvem', vento_kmh: 20, vento_dir: 'NNE', vento_grau: 22, rajada_kmh: 32, chuva_prob_3h: 40, chuva_mm_3h: 0.4 },
       palhoca: { temp: 27, cond: 'parcial', icone: 'sol-nuvem', vento_kmh: 16, vento_dir: 'NE', vento_grau: 45, rajada_kmh: 27, chuva_prob_3h: 20, chuva_mm_3h: 0 },
       gcr: { temp: 28, cond: 'despejado', icone: 'sol', vento_kmh: 10, vento_dir: 'NE', vento_grau: 45, rajada_kmh: 18, chuva_prob_3h: 10, chuva_mm_3h: 0 },
+      portobelo: { temp: 28, cond: 'parcial', icone: 'sol-nuvem', vento_kmh: 13, vento_dir: 'NE', vento_grau: 45, rajada_kmh: 22, chuva_prob_3h: 20, chuva_mm_3h: 0 },
+      bombinhas: { temp: 27, cond: 'despejado', icone: 'sol', vento_kmh: 17, vento_dir: 'NE', vento_grau: 45, rajada_kmh: 29, chuva_prob_3h: 10, chuva_mm_3h: 0 },
       lido_em: agora.toISOString(),
     },
     rotas: { sentido: h0 >= 15 ? 'volta' : 'ida', origem: 'Centro', lido_em: agora.toISOString(), rotas: [

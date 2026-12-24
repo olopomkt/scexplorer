@@ -13,7 +13,7 @@ export const prefs = {
   tema: ler('sce-tema', null), // 'claro' | 'escuro' | null (automático)
   favs: ler('sce-favs', []),
   avisos: { chuva: true, uv: true, transito: true, mar: true, ...ler('sce-avisos', {}) },
-  avisoCidades: ler('sce-avisos-cidades', null), // trânsito no celular: null = todas as 5 cidades, ou ['saojose', …]
+  avisoCidades: ler('sce-avisos-cidades', null), // trânsito no celular: null = a Grande Florianópolis, ou ['saojose', …]
   avisoSilencio: ler('sce-avisos-silencio', true) !== false, // 22h–7h só alerta grave do INMET (avisos-regras.js)
   vistas: ler('sce-dicas-vistas', {}), // id da dica → quando foi mostrada (rotação de 24 h)
   perfil: ler('sce-perfil', null), // 'familia' | 'casal' | 'sozinho' | 'amigos' | 'todos' (decisor e roteiros)

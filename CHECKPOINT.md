@@ -1,4 +1,14 @@
 # CHECKPOINT — SC Explorer (08/12/2026)
+
+## 24/12/2026 · Alta temporada: lotação, 121 vias, litoral norte e cena animada
+- **Lotação** recalibrada (`src/motor/lotacao.js`, `docs/LOTACAO-2026-12.md`): calendário por data, clima da zona, via de acesso de cada praia e relatos. A tela da praia mostra o porquê.
+- **Trânsito**: 95 → 121 vias e 9 destinos (Porto Belo e Bombinhas numa chamada só). Routing ~18,9 mil de 20 mil/mês (`scripts/simular-cota.mjs`). **A cota está no limite**: via nova só com outra saindo ou com plano pago.
+- **Regiões novas**: `tijucas`, `portobelo`, `bombinhas` (30 praias, 93 lugares e passeios). `LITORAL_NORTE` e `FORA_DA_ILHA` em `lugares.js`; zona de clima ≠ zona de mar (`zonaClima`, `zonaMar`). Listas gerais priorizam a região de quem usa (`noEntorno`).
+- **Reforço** de 44 lugares nas 5 cidades antigas; P12 voltou (reabriu no Maps). Tudo auditado no Google Maps em 24/12.
+- **Avisos**: o padrão é a Grande Florianópolis; trânsito do litoral norte só para quem escolhe.
+- **Cena animada** (`src/telas/cena.js`, `src/estilo/cena.css`): sol, nuvens, chuva, raios, estrelas, ondas pela altura real, nível de calor e fluxo das vias. Para fora da tela e com movimento reduzido.
+- **Migration 014** (pesquisa aceita as 3 cidades): aplicar ANTES do deploy.
+- Pendente: TPA para placa estrangeira sem fonte (confirmar com cobrancatpa@bombinhas.sc.gov.br); balneabilidade do IMA continua sem leitura automática.
 
 ## ✅ 16/12: atualização do app (vias, praias, Maps, lugares, Roteiros, Hablar) — PUBLICADA com o ok do dono (`40055a2` + `bf1f121` `[deploy]`, Vercel success; bundle conferido em app.scexplorer.online)
 - **Trânsito: 47 → 95 vias**, com GCR por dentro (Av. Nézio João Miranda, Rua Victalino Ávila, Papenborg, Tinguá, orla de Palmas e centro de Ganchos), Continente (Centro de São José, Praia Comprida, Kobrasol, Campinas, Barreiros, Estreito, Capoeiras, Coqueiros e Itaguaçu), Carvoeira, Córrego Grande, Lagoa (SC-404 e centrinho), sul (SC-405, aeroporto, Tapera, Caieira, Açores e Rua da Capela), norte (SC-401 em 3 pedaços + volta, SC-403 ida/volta, Cachoeira, Daniela, Brava e Lagoinha) e Palhoça (Praia do Sonho, orla Pinheira–Papagaio, Enseada de Brito, Praia de Fora, Morro dos Cavalos, Centro e Pedra Branca). Lista em `api/_lib/corredores.mjs`; cada via tem `m`/`mv` (metros da leitura avulsa SEM trânsito, ida/volta).

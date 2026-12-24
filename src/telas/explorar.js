@@ -10,7 +10,9 @@ import { NOITE_PALMAS } from '../conteudo/gcr-2026-12.js';
 // Explorar › Gob. Celso Ramos (comer/noite/todo): como é a noite e o verão em Palmas, só com o que as fontes dizem
 const blocoPalmas = () => (NOITE_PALMAS ? `<details class="vidro ex-palmas"><summary>${ic('lua')}<b>${t('Palmas de noche y en verano')}</b>${ic('seta', 'seta')}</summary>
   <p>${esc(tx(NOITE_PALMAS))}</p><span class="alt-f">${NOITE_PALMAS.fontes.map((f, i) => `<a href="${esc(f)}" target="_blank" rel="noopener">${t('Fuente')} ${i + 1} ${ic('externo')}</a>`).join(' ')}</span></details>` : '');
-import { vePorDoSol } from '../motor/geo.js';
+import { vePorDoSol, CENTRO_ZONA, distRota } from '../motor/geo.js';
+import { noEntorno } from '../motor/decisor.js';
+import { optsPerfil } from '../motor/perfil.js';
 
 // Filtro em lista suspensa (o mesmo desenho dos filtros de Itinerarios), com rótulo visível.
 const filtroSel = (nome, rotulo, opcoes, atual) => `<label class="r-filtro"><span>${rotulo}</span><span class="r-sel">
@@ -60,7 +62,11 @@ export const explorar = {
     const h = partesSP().h;
     const momAgora = h < 12 ? 'manha' : h < 15 ? 'almoco' : h < 18 ? 'tarde' : h < 20 ? 'por' : 'noite';
     const serveAgora = (x) => (chuva ? x.chuva && x.cobertura !== 'ar-livre' : true) && (momAgora === 'por' ? vePorDoSol(x) || (x.momentos || []).includes('por') : (x.momentos || (x.tipo === 'praia' ? ['manha', 'tarde'] : [])).includes(momAgora));
-    const rec = (a, b) => (b.top ? 1 : 0) - (a.top ? 1 : 0) || (a.conferido === b.conferido ? 0 : a.conferido ? -1 : 1);
+    // recomendados: primeiro o que fica perto da hospedagem (até 12 km, até 30 km); sem hospedagem, a Grande Florianópolis
+    const base = CENTRO_ZONA[optsPerfil().base];
+    const faixa = (x) => { if (!base) return noEntorno(x, null) ? 1 : 0; const d = distRota(base, x); return d <= 12 ? 2 : d <= 30 ? 1 : 0; };
+    const FAIXA = new Map(l.map((x) => [x.id, faixa(x)]));
+    const rec = (a, b) => FAIXA.get(b.id) - FAIXA.get(a.id) || (b.top ? 1 : 0) - (a.top ? 1 : 0) || (a.conferido === b.conferido ? 0 : a.conferido ? -1 : 1);
     l = l.map((x) => ({ ...x, d: pos && x.lat ? distKm(pos, x) : null, agora: ordem === 'agora' && serveAgora(x) }))
       .sort((a, b) => (pos ? (a.d ?? 99) - (b.d ?? 99) : ordem === 'az' ? a.nome.localeCompare(b.nome) : ordem === 'agora' ? (b.agora ? 1 : 0) - (a.agora ? 1 : 0) || rec(a, b) : rec(a, b)));
 

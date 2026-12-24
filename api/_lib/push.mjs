@@ -8,12 +8,12 @@
 //
 // Onde mora cada preferência da inscrição (decisão de 08/12/2026, para funcionar SEM migration nova):
 // · tipos, cidades do trânsito e silêncio → DENTRO do JSON `avisos` que já existe em push_inscricoes:
-//   { chuva, uv, transito, mar, silencio: true|false, cidades: ['saojose', …] } (sem `cidades` = todas).
+//   { chuva, uv, transito, mar, silencio: true|false, cidades: ['saojose', …] } (sem `cidades` = a Grande Florianópolis).
 // · contador do teto → colunas envios_dia/envios_data (supabase/migrations/008_avisos_teto.sql). Enquanto a migration
 //   não for aplicada, o teto vale pela rodada inteira: estado.push_dia conta as rodadas do dia que entregaram aviso
 //   não grave, que é o máximo que qualquer pessoa pode ter recebido (ninguém passa de 4; quem filtra pode receber menos).
 import webpush from 'web-push';
-import { emSilencio, INMET_GRAVE, TETO_DIA, cidadeDoPonto, nomeDeCidade, cidadesValidas, ROTA, rotaTransito } from '../../src/dados/avisos-regras.js';
+import { emSilencio, INMET_GRAVE, TETO_DIA, cidadeDoPonto, nomeDeCidade, cidadesValidas, cidadeInteressa, ROTA, rotaTransito } from '../../src/dados/avisos-regras.js';
 
 const L3 = (es, pt, en) => ({ es, pt, en });
 const T = {
@@ -222,7 +222,7 @@ export async function enviarAvisos(E, db, estado, anterior, agora = new Date(), 
   const quer = (s, a) => {
     const p = s.avisos || {};
     if (!a.grave && p[a.tipo] === false) return false; // grave do INMET passa mesmo com o tipo desligado
-    if (a.tipo === 'transito') { const cs = cidadesValidas(p.cidades); if (cs && !cs.includes(a.cidade)) return false; }
+    if (a.tipo === 'transito') { if (!cidadeInteressa(cidadesValidas(p.cidades), a.cidade)) return false; }
     return true;
   };
   const silenciosa = (s) => s.avisos?.silencio !== false; // padrão: silêncio ligado

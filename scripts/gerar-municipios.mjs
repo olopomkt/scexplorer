@@ -9,9 +9,10 @@ import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const NOSSAS = { 'Florianópolis': 4205407, 'São José': 4216602, 'Palhoça': 4211900, 'Biguaçu': 4202305, 'Gov. Celso Ramos': 4206009 };
+const NOSSAS = { 'Florianópolis': 4205407, 'São José': 4216602, 'Palhoça': 4211900, 'Biguaçu': 4202305, 'Gov. Celso Ramos': 4206009,
+  'Tijucas': 4218004, 'Porto Belo': 4213500, 'Bombinhas': 4202453 };
 // Vizinhos por terra (códigos conferidos na API de localidades do IBGE em 08/12/2026).
-const VIZINHOS = { 'Tijucas': 4218004, 'Canelinha': 4203709, 'Antônio Carlos': 4201208, 'São Pedro de Alcântara': 4217253,
+const VIZINHOS = { 'Itapema': 4208302, 'Camboriú': 4203204, 'São João Batista': 4216305, 'Canelinha': 4203709, 'Antônio Carlos': 4201208, 'São Pedro de Alcântara': 4217253,
   'Santo Amaro da Imperatriz': 4215703, 'Águas Mornas': 4200606, 'Paulo Lopes': 4212304, 'Garopaba': 4205704 };
 
 const r4 = (n) => Math.round(n * 1e4) / 1e4; // ~11 m

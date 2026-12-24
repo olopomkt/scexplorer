@@ -20,6 +20,7 @@
 //  · cada parada leva um `motivo` (por que foi escolhida) e o pôr do sol, a hora de sair da parada anterior.
 import { CATALOGO, CATS_NOITE } from '../conteudo/catalogo.js';
 import { CENTRO_ZONA, distKm, distRota, naJanelaPraia, ladoDe, naPonteNoPico, faceDe, vePorDoSol, ventoDoDia, relacaoVentoDia, ondaDoDia, chuvaNaJanela, estiaAs } from './geo.js';
+import { FORA_DA_ILHA } from '../conteudo/lugares.js';
 import { abertoAs, fechadoNoDia } from './horario.js';
 import { CORREDORES } from '../../api/_lib/corredores.mjs';
 
@@ -30,7 +31,7 @@ const ACESSOS = Object.fromEntries(CORREDORES.filter((c) => c.praia).map((c) => 
 // se uma rota mudar lá, mudar aqui.
 const DESTINOS_ROTAS = {
   jurere: [-27.4400, -48.4960], ingleses: [-27.4370, -48.3960], lagoa: [-27.6030, -48.4680], campeche: [-27.6800, -48.4850],
-  guarda: [-27.9000, -48.5900], gcr: [-27.3260, -48.5400],
+  guarda: [-27.9000, -48.5900], gcr: [-27.3260, -48.5400], portobelo: [-27.15782, -48.55445], bombinhas: [-27.14744, -48.49916],
 };
 const VIAS_RUINS = new Set(['pesado', 'parado', 'fechado']);
 
@@ -40,7 +41,7 @@ export const ESTILOS = {
   aventura: { es: 'Aventura', pt: 'Aventura', en: 'Adventure', tags: ['aventura', 'surf'] },
   sabores: { es: 'Sabores', pt: 'Sabores', en: 'Flavors', tags: ['gastronomico', 'romantico'] },
 };
-export const ZONAS_DIA = ['norte', 'leste', 'sul', 'centro', 'palhoca', 'gcr', 'continente'];
+export const ZONAS_DIA = ['norte', 'leste', 'sul', 'centro', 'palhoca', 'gcr', 'continente', 'tijucas', 'portobelo', 'bombinhas'];
 
 // papel do lugar no dia
 const papel = (l) => (l.tipo === 'praia' ? 'praia' : l.grupos?.includes('noite') && CATS_NOITE.includes(l.cat) ? 'noite' : l.grupos?.includes('comer') || l.tipo === 'gastronomia' ? 'comer' : 'passeio');
@@ -191,7 +192,7 @@ export function montarRoteiro({ dia, estilo = 'clasico', por = null, chuvaForcad
   // sem hospedagem informada e sem zona de foco, o dia é "de Floripa": lugar fora da Ilha (GCR, Palhoça, Continente) perde
   // pontos. Antes, com carro e sem ponto de partida, o aglomerado mais denso (GCR, 34 praias) levava o "Clásico de Floripa"
   // inteiro para fora da Ilha (QA de 16/12/2026). Partir do Centro resolvia, mas tirava a praia do dia de sol.
-  const foraDaIlha = !inicio && !zona ? (l) => ['gcr', 'palhoca', 'continente'].includes(l.regiao) : () => false;
+  const foraDaIlha = !inicio && !zona ? (l) => FORA_DA_ILHA.includes(l.regiao) : () => false;
   const centroZona = zona && CENTRO_ZONA[zona] ? CENTRO_ZONA[zona] : null;
   const momentosDoDia = agenda({ horario, pequenos, porMin, chuvaSlot: (m) => chuvaSlot(m === 'por' ? 'por' : m) });
   const momentos = aoVivo ? cortarPassado(momentosDoDia, agora.min, porMin) : momentosDoDia;
@@ -201,7 +202,7 @@ export function montarRoteiro({ dia, estilo = 'clasico', por = null, chuvaForcad
 
   // vento que vale para a praia: o da zona dela agora (estado.zonas), se a parada é nas próximas ~2 h; senão o do dia
   const ventoPara = (l, mn) => {
-    const z = estado?.zonas?.[l.regiao];
+    const z = estado?.zonas?.[l.regiao === 'tijucas' ? 'portobelo' : l.regiao];
     if (mn != null && perto(mn) && z && z.vento_grau != null && z.vento_kmh != null && (!estado.zonas.lido_em || fresco(estado.zonas.lido_em))) return { grau: z.vento_grau, kmh: z.vento_kmh, zona: true };
     return vento;
   };
@@ -294,7 +295,7 @@ export function montarRoteiro({ dia, estilo = 'clasico', por = null, chuvaForcad
   };
 
   const livre = (l) => !usados.has(l.id) && !usados.has(l.nome) && !pontos.some((q) => mesmoPonto(q, l) && (q.papel === l.papel || (q.papel !== 'praia' && l.papel !== 'praia')))
-    && !(!carro && (l.regiao === 'palhoca' || l.regiao === 'gcr' || l.regiao === 'continente'));
+    && !(!carro && FORA_DA_ILHA.includes(l.regiao) && l.regiao !== base && l.regiao !== zona);
   // Candidatos de cada momento: os melhores pela nota e os melhores perto da zona/base (para o caminho ter opção).
   const ref = centroZona || inicio;
   const candidatos = momentos.map(([mom, mn]) => {

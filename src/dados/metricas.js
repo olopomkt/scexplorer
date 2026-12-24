@@ -8,7 +8,8 @@ import { prefs } from '../prefs.js';
 export const PAISES = ['AR', 'BO', 'BR', 'CL', 'CO', 'CR', 'CU', 'EC', 'SV', 'GT', 'HN', 'MX', 'NI', 'PA', 'PY', 'PE', 'DO', 'UY', 'VE', 'OUTRO'];
 export const GENEROS = ['homem', 'mulher', 'outro', 'nao_dizer'];
 export const AJUDA = ['nada', 'pouco', 'normal', 'muito'];
-export const CIDADES = [['floripa', 'Florianópolis'], ['saojose', 'São José'], ['palhoca', 'Palhoça'], ['biguacu', 'Biguaçu'], ['gcr', 'Gov. Celso Ramos']];
+export const CIDADES = [['floripa', 'Florianópolis'], ['saojose', 'São José'], ['palhoca', 'Palhoça'], ['biguacu', 'Biguaçu'], ['gcr', 'Gov. Celso Ramos'],
+  ['tijucas', 'Tijucas'], ['portobelo', 'Porto Belo'], ['bombinhas', 'Bombinhas']]; // as 3 últimas exigem a migration 014
 const SLUGS = new Set(CIDADES.map(([s]) => s));
 
 export const metricas = {

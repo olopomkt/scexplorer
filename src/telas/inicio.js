@@ -6,7 +6,7 @@ import { lotacaoAgora, nivelRegiao } from '../motor/lotacao.js';
 import { dicasDoMomento } from '../motor/dicas.js';
 import { sinoAvisos } from './painel-avisos.js';
 import { montarRoteiro } from '../motor/roteiro.js';
-import { decidir } from '../motor/decisor.js';
+import { decidir, noEntorno } from '../motor/decisor.js';
 import { optsPerfil, temPerfil } from '../motor/perfil.js';
 import { ctaHablar } from './hablar.js';
 import { vias, ordenarVias } from '../motor/vias.js';
@@ -15,11 +15,12 @@ import { mapaVivo, legendaOcup } from '../mapa.js';
 import { seloDado, resumoTransito, linhaTrecho, cardClima, previsaoDias } from './comum.js';
 import { botaoInstalar } from './instalar.js';
 import { conviteInicio } from './metricas.js';
+import { ceu, mar } from './cena.js';
 import { cidadeAtual, nomeLugar, climaEmFloripa } from '../dados/cidade.js';
 
-// As 5 cidades da Grande Florianópolis cobertas pelo app. Cada nome não quebra no meio; a linha quebra entre cidades.
-const CIDADES = ['Florianópolis', 'São José', 'Palhoça', 'Biguaçu', 'Gov. Celso Ramos'];
-const linhaCidades = () => `<p class="cidades-l">${CIDADES.map((c) => `<span${c === cidadeAtual() ? ' class="on" aria-current="location"' : ''}>${c}</span>`).join('<i aria-hidden="true">·</i>')}</p>`;
+// As 8 cidades cobertas pelo app. Cada nome não quebra no meio; a linha quebra entre cidades.
+const CIDADES = ['Florianópolis', 'São José', 'Palhoça', 'Biguaçu', 'Gov. Celso Ramos', 'Tijucas', 'Porto Belo', 'Bombinhas'];
+const linhaCidades = () => `<p class="cidades-l">${CIDADES.map((c, i) => `<span${c === cidadeAtual() ? ' class="on" aria-current="location"' : ''}>${c}${i < CIDADES.length - 1 ? '<i aria-hidden="true">·</i>' : ''}</span>`).join('')}</p>`; // o ponto fica com a cidade: nunca começa uma linha
 // "Lo mejor de São José" com a cidade atual; sem ela, a região.
 const subLugar = () => (cidadeAtual() ? t('Planeá, explorá y aprovechá lo mejor de {c}.', { c: cidadeAtual() }) : t('Planeá, explorá y aprovechá lo mejor de la Gran Florianópolis.'));
 
@@ -33,7 +34,9 @@ function ctaDecisor(estado) {
 const marca = () => `<div class="lock"><svg viewBox="0 0 128 72" aria-hidden="true"><use href="#marca"/></svg><div class="wm"><b>SC</b> Explorer</div></div>`;
 
 function regioesHoje(estado) {
-  const R = [['norte', 'Norte de la Isla', 'ensDia'], ['sul', 'Sur de la Isla', 'trilha'], ['leste', 'Este y Lagoa', 'praiaMov']];
+  const base = optsPerfil().base;
+  const FORA = { palhoca: ['Palhoça', 'praiaMov'], gcr: ['Gob. Celso Ramos', 'costao'], tijucas: ['Porto Belo', 'ensDia'], portobelo: ['Porto Belo', 'ensDia'], bombinhas: ['Bombinhas', 'praiaMov'] };
+  const R = [...(FORA[base] ? [[base === 'tijucas' ? 'portobelo' : base, ...FORA[base]]] : []), ['norte', 'Norte de la Isla', 'ensDia'], ['sul', 'Sur de la Isla', 'trilha'], ['leste', 'Este y Lagoa', 'praiaMov']].slice(0, 3); // quem se hospeda fora da Ilha vê primeiro a região dele
   return R.map(([r, nome, f]) => {
     const n = nivelRegiao(estado, r);
     return link(`/playas?regiao=${r}`, `${img(f)}<span class="lotm">${lot(n.nivel, false)}${t('Ocupación')} <b style="color:var(--a-${n.nivel})">${t({ baixa: 'Baja', media: 'Media', alta: 'Alta' }[n.nivel])}</b></span><b>${t(nome)}</b>`, 'c foto escuro-fixo');
@@ -44,7 +47,7 @@ function celular(estado) {
   const dica = dicasDoMomento(estado, { limite: 2 });
   return `
   <div class="heroi foto">
-    <img src="${foto(fotoDoMomento(estado), 1200)}" alt="" fetchpriority="high">
+    <img src="${foto(fotoDoMomento(estado), 1200)}" alt="" fetchpriority="high">${ceu(estado)}${mar(estado?.mar?.onda_m)}
     <div class="cab-cel">
       <button type="button" class="btn-c idi vidro" data-ciclo-idioma aria-label="${t('Cambiar idioma')}">${prefs.idioma.toUpperCase()}</button>
       <div class="marca">${marca()}<small>${esc(nomeLugar())} · SC</small></div>
@@ -76,7 +79,7 @@ function celular(estado) {
 }
 
 function computador(estado) {
-  const lots = lotacaoAgora(estado).sort((a, b) => b.valor - a.valor).slice(0, 5);
+  const lots = lotacaoAgora(estado).filter((p) => noEntorno(p, optsPerfil().base)).sort((a, b) => b.valor - a.valor).slice(0, 5);
   const rt = resumoTransito(estado);
   const dicas = dicasDoMomento(estado, { limite: 4 });
   const dia = estado?.clima?.dias?.[0];
@@ -84,7 +87,7 @@ function computador(estado) {
   const trechos = ordenarVias(vias(estado)).slice(0, 4);
   return `
   <div class="capa foto">
-    <img src="${foto('centro', 1200)}" alt="" fetchpriority="high">
+    <img src="${foto('centro', 1200)}" alt="" fetchpriority="high">${ceu(estado)}${mar(estado?.mar?.onda_m)}
     <div class="topo-dir">${botaoInstalar()}${seloDado(estado, 'vidro')}${sinoAvisos(estado, 'btn redondo vidro')}${link('/perfil', ic('pessoa'), 'btn redondo vidro', ` aria-label="${t('Perfil')}"`)}</div>
     <h1>${t('Explorá la Gran Florianópolis')}</h1>
     ${linhaCidades()}

@@ -16,17 +16,23 @@ export const emSilencio = (h) => h >= SILENCIO_DE || h < SILENCIO_ATE;
 export const INMET_GRAVE = new Set(['laranja', 'vermelho']);
 export const TETO_DIA = 4;
 
-// As 5 cidades da Grande Florianópolis, com o mesmo id (slug) dos corredores do coletor (CORREDORES[].cidade) e do
+// As 8 cidades do app (as 5 da Grande Florianópolis e, desde 24/12/2026, Tijucas, Porto Belo e Bombinhas), com o mesmo id (slug) dos corredores do coletor (CORREDORES[].cidade) e do
 // filtro da tela de Trânsito (src/motor/vias.js CIDADES). O nome é o de src/dados/cidade.js (cidadeAtual()).
-export const CIDADES_AVISO = [['floripa', 'Florianópolis'], ['saojose', 'São José'], ['palhoca', 'Palhoça'], ['biguacu', 'Biguaçu'], ['gcr', 'Gov. Celso Ramos']];
+export const CIDADES_AVISO = [['floripa', 'Florianópolis'], ['saojose', 'São José'], ['palhoca', 'Palhoça'], ['biguacu', 'Biguaçu'], ['gcr', 'Gov. Celso Ramos'],
+  ['tijucas', 'Tijucas'], ['portobelo', 'Porto Belo'], ['bombinhas', 'Bombinhas']];
 const SLUGS = new Set(CIDADES_AVISO.map(([s]) => s));
 export const slugDeCidade = (nome) => CIDADES_AVISO.find(([, n]) => n === nome)?.[0] || null;
 export const nomeDeCidade = (slug) => CIDADES_AVISO.find(([s]) => s === slug)?.[1] || null;
-// Lista de cidades escolhida pela pessoa: null = todas (padrão). Lista vazia, inválida ou com as 5 = todas.
+// Litoral ao norte (Tijucas, Porto Belo, Bombinhas): só recebe aviso de trânsito de lá quem ESCOLHE. O teto é de 4 por
+// dia; a fila de Itapema não pode gastar os avisos de quem está em Canasvieiras.
+export const SO_SE_ESCOLHER = new Set(['tijucas', 'portobelo', 'bombinhas']);
+// O aviso de trânsito daquela cidade interessa? cs = cidadesValidas(...): null = a Grande Florianópolis (padrão).
+export const cidadeInteressa = (cs, cidade) => (cs ? cs.includes(cidade) : !SO_SE_ESCOLHER.has(cidade));
+// Lista de cidades escolhida pela pessoa: null = padrão (a Grande Florianópolis). Lista vazia ou inválida = padrão.
 export function cidadesValidas(l) {
   if (!Array.isArray(l)) return null;
   const ok = [...new Set(l.filter((x) => SLUGS.has(x)))];
-  return ok.length && ok.length < SLUGS.size ? ok : null;
+  return ok.length ? ok : null;
 }
 
 // Cidade de um TRECHO do coletor (TRECHOS em api/_lib/coletor.mjs), mapeamento explícito pelo id:
@@ -37,7 +43,7 @@ export function cidadesValidas(l) {
 export const cidadeDoTrecho = (id) => CIDADE_TRECHO[id] || 'floripa';
 
 // Cidade de um ponto [lat, lon] (incidente da TomTom): 1º o contorno oficial do município (offline, IBGE);
-// fora das 5 (a caixa de incidentes vai de Paulo Lopes a Tijucas), a via monitorada mais perto, até 5 km;
+// fora das 8 (a caixa de incidentes vai de Paulo Lopes à divisa com Itapema), a via monitorada mais perto, até 5 km;
 // longe de tudo → null (só recebe quem escolheu "todas").
 export function cidadeDoPonto(ponto, estado) {
   if (!Array.isArray(ponto) || ponto.length < 2) return null;

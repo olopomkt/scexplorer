@@ -6,7 +6,7 @@ import webpush from 'web-push';
 import { origemOk, quem, quemIp } from '../api/_lib/base.mjs';
 import { endpointOk, POST as inscreverPOST, DELETE as inscreverDELETE, MAX_POR_CONTA } from '../api/inscrever.mjs';
 import { enviarAvisos, avisosDaRodada, horaLocal, TIMEOUT_PUSH_MS } from '../api/_lib/push.mjs';
-import { planoDaRodada, coletar, lerCambioErApi, montarEstado, montarCadeias, cadeiasDaVez, viasDaRota, distanciaConfere, CORREDORES, JUNTOS, CADEIA_MAX_VIAS } from '../api/_lib/coletor.mjs';
+import { planoDaRodada, coletar, lerCambioErApi, montarEstado, montarCadeias, cadeiasDaVez, rotasDoGrupo, GRUPOS_ROTAS, viasDaRota, distanciaConfere, CORREDORES, JUNTOS, CADEIA_MAX_VIAS } from '../api/_lib/coletor.mjs';
 
 const pedido = (url, { method = 'POST', headers = {}, body } = {}) => new Request(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
 const json = (status, corpo) => new Response(corpo === undefined ? null : JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
@@ -235,7 +235,7 @@ test('viasDaRota: distância fora da referência marca desvio (será relida sozi
 test('montarEstado: via com desvio na cadeia é relida sozinha na mesma rodada', async () => {
   const agora = new Date('2026-12-07T15:00:00Z'); // 12h em Floripa (pico)
   const anterior = { rotas: { lido_em: agora.toISOString() }, corredores: { lido_em: '2026-12-07T13:00:00Z', metade: 1, vias: [] }, transito: { lido_em: agora.toISOString() }, cambio: { lido_em: agora.toISOString() } };
-  const cads = montarCadeias().filter((_, i) => i % 2 === 0);
+  const cads = cadeiasDaVez(0, { ciclo: 0 });
   const longa = cads.find((c) => c.length > 1 && c[0].m);
   assert.ok(longa, 'há cadeia com mais de uma via e referência de distância');
   // lista de pontos (como vai na URL, sentido da manhã) → cadeia; cada via sozinha também (a releitura)
@@ -307,4 +307,20 @@ test('coletar: AwesomeAPI 429 cai no plano B, grava estado com cambio_tentado_em
     assert.ok(coleta.body.detalhes.leu);
     assert.equal(estado.falhas.cambio, undefined);
   });
+});
+
+test('rotasDoGrupo: Porto Belo e Bombinhas saem da mesma chamada, na ida e na volta', () => {
+  const grupo = GRUPOS_ROTAS.find((g) => g.length === 2);
+  assert.deepEqual(grupo.map((r) => r.id), ['portobelo', 'bombinhas']);
+  const leg = (min, km) => ({ summary: { lengthInMeters: km * 1000, travelTimeInSeconds: min * 60, noTrafficTravelTimeInSeconds: min * 50, historicTrafficTravelTimeInSeconds: min * 55, trafficDelayInSeconds: 60 } });
+  const ida = rotasDoGrupo(grupo, { legs: [leg(70, 60), leg(20, 9)] }, false);
+  assert.deepEqual(ida.map((r) => [r.min, r.km]), [[70, 60], [90, 69]]);
+  const volta = rotasDoGrupo(grupo, { legs: [leg(25, 9), leg(80, 60)] }, true); // Bombinhas → Porto Belo → Centro
+  assert.deepEqual(volta.map((r) => [r.min, r.km]), [[80, 60], [105, 69]]);
+});
+
+test('vias raras: cada ciclo lê metade e os dois ciclos juntos leem todas', () => {
+  const ids = (ciclo) => [0, 1].flatMap((m) => cadeiasDaVez(m, { ciclo })).flat().map((c) => c.id);
+  assert.equal(new Set([...ids(0), ...ids(1)]).size, CORREDORES.length);
+  assert.ok(ids(0).length < CORREDORES.length);
 });

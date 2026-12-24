@@ -15,11 +15,11 @@ export function t(es, vars) {
   if (l !== 'es') {
     const par = D[es];
     if (par) s = par[l === 'pt' ? 0 : 1];
-    else if (import.meta.env.DEV && !faltando.has(es)) { faltando.add(es); console.warn('[i18n] sem tradução:', es); }
+    else if (import.meta.env?.DEV && !faltando.has(es)) { faltando.add(es); console.warn('[i18n] sem tradução:', es); }
   }
   return vars ? s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`)) : s;
 }
-if (import.meta.env.DEV) window.__faltando = faltando;
+if (import.meta.env?.DEV) window.__faltando = faltando;
 
 // Nome que pode ser próprio (bairro, via): traduz só se o dicionário tiver ("Aeropuerto" → "Airport").
 export const tn = (s) => (D[s] ? t(s) : s);
@@ -57,7 +57,7 @@ export function horaData(iso) {
   return `${d.data === ontem.data ? t('ayer') : dataCurta(d.data)} ${hora(iso)}`;
 }
 // Relógio de teste (só em desenvolvimento): ?agora=2026-12-20T14:00:00-03:00
-const AGORA_TESTE = import.meta.env.DEV ? new URLSearchParams(location.search).get('agora') : null;
+const AGORA_TESTE = import.meta.env?.DEV ? new URLSearchParams(location.search).get('agora') : null;
 // Hora e data no fuso de Florianópolis, qualquer que seja o fuso do aparelho.
 export function partesSP(d = AGORA_TESTE ? new Date(AGORA_TESTE) : new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short' })

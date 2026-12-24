@@ -1,0 +1,95 @@
+/* Cena viva (src/telas/cena.js): só transform e opacity. .parada = fora da tela. O prefers-reduced-motion global
+   (app.css) desliga tudo; aqui embaixo, o que não faz sentido parado some. */
+.parada, .parada * { animation-play-state: paused !important; }
+.heroi > .ceu, .capa > .ceu, .det-foto > .ceu { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.ceu i { position: absolute; display: block; }
+.c-sol { right: -70px; top: -70px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(255,214,120,.75) 0%, rgba(255,190,80,.32) 34%, rgba(255,180,70,0) 70%); animation: cv-pulsa 7s ease-in-out var(--t0) infinite; }
+.c-raios { right: -240px; top: -240px; width: 600px; height: 600px; border-radius: 50%; opacity: .5;
+  background: repeating-conic-gradient(rgba(255,226,150,.20) 0deg 7deg, rgba(255,226,150,0) 13deg 24deg);
+  -webkit-mask: radial-gradient(circle, #000 12%, transparent 66%); mask: radial-gradient(circle, #000 12%, transparent 66%); animation: gira 90s linear var(--t0) infinite; }
+.c-est { width: var(--e); height: var(--e); border-radius: 50%; background: #fff; animation: cv-pisca 4s ease-in-out calc(var(--t0) + var(--k)) infinite; }
+.c-cad { left: 78%; top: 12%; width: 90px; height: 1.5px; opacity: 0; border-radius: 2px; background: linear-gradient(90deg, #fff, rgba(255,255,255,0)); animation: cv-cadente 17s linear var(--t0) infinite; }
+.c-nuv { left: 0; width: var(--w); height: calc(var(--w) * .42); opacity: .62;
+  background: radial-gradient(closest-side at 30% 62%, rgba(255,255,255,.85), rgba(255,255,255,0)), radial-gradient(closest-side at 54% 44%, rgba(255,255,255,.9), rgba(255,255,255,0)), radial-gradient(closest-side at 76% 64%, rgba(255,255,255,.75), rgba(255,255,255,0));
+  animation: cv-passa var(--d) linear calc(var(--t0) + var(--k)) infinite; }
+.c-nuv.esc { opacity: .55; filter: brightness(.6); }
+.c-neb { inset: 20% -30% 0; background: linear-gradient(180deg, rgba(226,234,242,0), rgba(226,234,242,.34), rgba(226,234,242,0)); animation: cv-balanca 16s ease-in-out var(--t0) infinite; }
+.c-chuva { position: absolute; inset: -12% 0 0; transform: skewX(calc(var(--i) * -1)); }
+.c-chuva i { top: 0; width: 1.5px; height: 100%; background: linear-gradient(180deg, rgba(190,225,255,0) 0, rgba(200,230,255,.75) 26px, rgba(190,225,255,0) 27px) no-repeat; animation: cv-cai var(--d) linear calc(var(--t0) + var(--k)) infinite; }
+.c-raio { inset: 0; background: radial-gradient(circle at 68% 0, rgba(225,238,255,.9), rgba(170,205,255,.25) 45%, transparent 75%); opacity: 0; animation: cv-relampago 9s linear var(--t0) infinite; }
+.c-ave { position: absolute; top: 25%; left: 0; width: 34px; fill: none; stroke: rgba(255,255,255,.8); stroke-width: 1.8; stroke-linecap: round; animation: cv-ave 38s linear var(--t0) infinite; }
+
+/* ondas */
+.mar-v { position: absolute; left: 0; right: 0; bottom: 0; height: 54px; overflow: hidden; pointer-events: none; }
+.mar-v .mo { position: absolute; left: 0; bottom: 2px; width: 200%; height: 100%; animation: cv-onda var(--d) linear var(--t0) infinite; }
+.mar-v .mo path { fill: rgba(70,194,255,.26); }
+.mar-v .mo2 { bottom: -3px; animation-direction: reverse; } .mar-v .mo2 path { fill: rgba(31,224,190,.24); }
+.mar-v .mo3 { bottom: -9px; } .mar-v .mo3 path { fill: var(--a-fundo); }
+.heroi > .mar-v, .capa > .mar-v, .det-foto > .mar-v { position: absolute; z-index: 1; }
+.corpo .clima-m { margin-inline: 0; } /* mesma largura dos outros cartões do início */
+@media (max-width: 420px) { .clima-m ul { padding-left: 10px; font-size: 12px; } .clima-m li { gap: 5px; } }
+@media (min-width: 1024px) { .capa { padding-bottom: 76px; } } /* a grade sobe 56 px: sem isso ela cobre os atalhos */
+.heroi > .mar-v { height: 40px; } .det-foto > .mar-v { height: 34px; }
+.capa > .mar-v { height: 46px; }
+.mar-v.painel { position: relative; height: 84px; margin: 10px 0 12px; border-radius: 14px; background: linear-gradient(180deg, rgba(70,194,255,.10), rgba(70,194,255,.22)); }
+.mar-v.painel .mo { animation: cv-onda var(--d) linear var(--t0) infinite; }
+.mar-v.painel .mo2 { animation-direction: reverse; }
+.mar-v.painel .mo path { fill: rgba(70,194,255,.35); } .mar-v.painel .mo2 path { fill: rgba(28,127,209,.45); } .mar-v.painel .mo3 path { fill: rgba(31,224,190,.5); }
+.mar-cx { position: relative; } .mar-cx > b { position: absolute; left: 14px; top: 12px; font: 800 22px var(--f-titulo); color: var(--a-forte); }
+.mar-cx > small { position: absolute; right: 14px; top: 16px; color: var(--a-texto-2); font-size: 12px; }
+
+/* nível de calor */
+.calor-v { grid-column: 1 / -1; display: grid; gap: 7px; padding-top: 10px; border-top: 1px solid var(--a-borda); --cv: var(--a-baixa); }
+.cv-fresco { --cv: var(--a-sec); } .cv-calor { --cv: var(--a-media); } .cv-muito { --cv: var(--a-coral); } .cv-perigo { --cv: var(--a-alta); }
+.cv-t { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; color: var(--a-texto-2); }
+.cv-t .ic { width: 16px; height: 16px; color: var(--cv); } .cv-t b { color: var(--a-forte); }
+.cv-muito .cv-t .ic, .cv-perigo .cv-t .ic { animation: cv-treme 1.8s ease-in-out var(--t0) infinite; }
+.cv-r { position: relative; height: 6px; border-radius: 6px; background: linear-gradient(90deg, var(--a-sec), var(--a-baixa) 35%, var(--a-media) 60%, var(--a-coral) 78%, var(--a-alta)); }
+.cv-r i { position: absolute; left: var(--p); top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; border: 3px solid var(--cv); }
+.cv-r i::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--cv); animation: cv-aneis 2.4s ease-out var(--t0) infinite; }
+
+/* ícone grande do tempo */
+.tv { overflow: visible; }
+.tv-raios { transform-box: fill-box; transform-origin: center; animation: gira 26s linear var(--t0) infinite; }
+.tv-sol { transform-box: fill-box; transform-origin: center; animation: cv-pulsa 5s ease-in-out var(--t0) infinite; }
+.tv-nuv { animation: cv-flutua 6s ease-in-out var(--t0) infinite; }
+.tv-lua { transform-box: fill-box; transform-origin: center; animation: cv-mece 8s ease-in-out var(--t0) infinite; }
+.tv-gotas path { animation: cv-pinga 1.2s linear var(--t0) infinite; } .tv-gotas path:nth-child(2) { animation-delay: calc(var(--t0) + .4s); } .tv-gotas path:nth-child(3) { animation-delay: calc(var(--t0) + .8s); }
+.tv-raio { animation: cv-pisca 1.9s steps(3) var(--t0) infinite; }
+.seta-v { translate: 0 0; animation: cv-sopra 2.6s ease-in-out infinite; }
+.mare .pt { transform-box: fill-box; transform-origin: center; animation: cv-pulsa 2.6s ease-in-out infinite; }
+
+/* trânsito: o ponto corre pela via conforme o estado dela */
+.via-l { position: relative; }
+.fluxo { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; overflow: hidden; pointer-events: none; }
+.fluxo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--c, var(--a-pri))) no-repeat 0 0 / 34px 2px; animation: cv-corre var(--d) linear var(--t0) infinite; }
+
+/* entrada das barras: só ao abrir a tela (classe .entra no .app), nunca nas atualizações automáticas */
+.entra .horas i { transform-origin: bottom; animation: cv-cresce .55s cubic-bezier(.2,.8,.3,1) backwards; }
+.entra .horas i:nth-child(n+5) { animation-delay: .08s; } .entra .horas i:nth-child(n+9) { animation-delay: .16s; }
+.entra .barra i { transform-origin: left; animation: cv-estica .7s cubic-bezier(.2,.8,.3,1) backwards; }
+
+@keyframes cv-pulsa { 50% { transform: scale(1.09); opacity: .86; } }
+@keyframes cv-pisca { 0%, 100% { opacity: .9; } 50% { opacity: .2; } }
+@keyframes cv-cadente { 0%, 95% { opacity: 0; transform: rotate(-28deg) translateX(0); } 96% { opacity: .9; } 100% { opacity: 0; transform: rotate(-28deg) translateX(-320px); } }
+@keyframes cv-passa { from { transform: translateX(-320px); } to { transform: translateX(min(1400px, 100vw)); } }
+@keyframes cv-balanca { 50% { transform: translateX(12%); } }
+@keyframes cv-cai { from { transform: translateY(-10%); } to { transform: translateY(110%); } }
+@keyframes cv-relampago { 0%, 91%, 93%, 96%, 100% { opacity: 0; } 92% { opacity: .55; } 94% { opacity: .35; } }
+@keyframes cv-ave { from { transform: translate(-50px, 20px); } 50% { transform: translate(50vw, -14px); } to { transform: translate(105vw, 6px); } }
+@keyframes cv-onda { to { transform: translateX(-50%); } }
+@keyframes cv-aneis { from { transform: scale(.7); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes cv-flutua { 50% { transform: translateX(3px); } }
+@keyframes cv-mece { 50% { transform: rotate(-7deg); } }
+@keyframes cv-treme { 50% { transform: translateY(-2px); } }
+@keyframes cv-pinga { from { transform: translate(1px, -4px); opacity: 0; } 35% { opacity: 1; } to { transform: translate(-3px, 8px); opacity: 0; } }
+@keyframes cv-sopra { 50% { translate: 0 -1.5px; } }
+@keyframes cv-corre { from { transform: translateX(-34px); } to { transform: translateX(100%); } }
+@keyframes cv-cresce { from { transform: scaleY(0); } }
+@keyframes cv-estica { from { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) { *::before, *::after { animation: none !important; } .c-chuva, .c-raio, .c-cad, .c-ave, .fluxo { display: none; } }
+
+/* por que esta estimativa (tela da praia) */
+.lot-pq { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--a-borda); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 12.5px; color: var(--a-texto-2); }
+.lot-pq li { display: inline-flex; align-items: center; gap: 6px; } .lot-pq .ic { width: 15px; height: 15px; color: var(--a-pri); flex: none; }

@@ -168,7 +168,8 @@ export const roteiros = {
 // tipos do que fazer sob teto (o filtro da lista "Bajo techo cerca")
 const TIPO_CHUVA = (l) => (['museu', 'cultura'].includes(l.cat) ? 'cultura' : l.cat === 'compras' ? 'compras'
   : [...CATS_COMER, ...CATS_NOITE, 'gastronomia'].includes(l.cat) ? 'comer' : 'diversao');
-const ZONAS_CHUVA = ['centro', 'norte', 'leste', 'sul', 'continente', 'palhoca', 'gcr'];
+import { FORA_DA_ILHA } from '../conteudo/lugares.js';
+const ZONAS_CHUVA = ['centro', 'norte', 'leste', 'sul', 'continente', 'palhoca', 'gcr', 'tijucas', 'portobelo', 'bombinhas'];
 
 export const chuva = {
   classe: 'sem-topo',
@@ -181,7 +182,7 @@ export const chuva = {
     const pf = perfil === 'todos' ? null : perfil;
     const tipo = ctx.ui.lltipo || 'todo';
     const dia = c.dias?.[0];
-    const r = montarRoteiro({ dia, por: c.astro?.por, chuvaForcada: true, perfil: pf, zona, base: zona, carro: o.carro || ['continente', 'palhoca', 'gcr'].includes(zona),
+    const r = montarRoteiro({ dia, por: c.astro?.por, chuvaForcada: true, perfil: pf, zona, base: zona, carro: o.carro || FORA_DA_ILHA.includes(zona),
       pequenos: o.pequenos, horario: o.horario, gostos: o.gostos, ritmo: o.ritmo, estado: ctx.estado, agora: relogio() });
     const prob = c.chuva_prob_6h ?? 0;
     const estia = estiaAs(ctx.estado, dia, partesSP().h);

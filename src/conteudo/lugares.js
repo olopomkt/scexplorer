@@ -15,10 +15,21 @@ export const REGIOES = {
   continente: { es: 'Continente', pt: 'Continente', en: 'Mainland' },
   palhoca: { es: 'Palhoça', pt: 'Palhoça', en: 'Palhoça' },
   gcr: { es: 'Gob. Celso Ramos', pt: 'Gov. Celso Ramos', en: 'Gov. Celso Ramos' },
+  // 24/12/2026: litoral ao norte da Grande Florianópolis
+  tijucas: { es: 'Tijucas', pt: 'Tijucas', en: 'Tijucas' },
+  portobelo: { es: 'Porto Belo', pt: 'Porto Belo', en: 'Porto Belo' },
+  bombinhas: { es: 'Bombinhas', pt: 'Bombinhas', en: 'Bombinhas' },
 };
+// Regiões que não são a Ilha: o dia "de Floripa", o plano B e quem está sem carro tratam cada uma à parte.
+export const FORA_DA_ILHA = ['continente', 'palhoca', 'gcr', 'tijucas', 'portobelo', 'bombinhas'];
+export const LITORAL_NORTE = ['tijucas', 'portobelo', 'bombinhas'];
 
 import { PRAIAS_NOVAS } from './praias-novas.js';
 import { PRAIAS_GCR, PERFIL_GCR } from './gcr-2026-12.js';
+import { PRAIAS_NORTE } from './norte-2026-12.js';
+
+// Fama recalibrada em 24/12/2026 com fonte (docs/LOTACAO-2026-12.md): salvamentos, buscas de temporada e listas das mais cheias.
+const POP_2026 = { campeche: 0.95, ingleses: 1, matadeiro: 0.65, daniela: 0.65, palmas: 0.85 };
 
 // Praias da base de 23/11 (a orientação `face` de todas vem de praias-face.js, gerado pelo scripts/praias-geo.mjs).
 const PRAIAS_BASE = [
@@ -63,7 +74,8 @@ const PRAIAS_BASE = [
 // 05/12/2026: + 39 praias da pesquisa (Palhoça, Gov. Celso Ramos e as que faltavam na Ilha), conferido:false até o dono revisar.
 // 09/12/2026: + Gov. Celso Ramos (gcr-2026-12.js): perfil cruzado (ambiente, estrutura, localidade, fontes) das 12 que
 // já estavam e 22 praias novas, várias "secretas". conferido:false até o dono revisar (docs/GCR-PRAIAS-TRANSITO-2026-12.md).
-export const PRAIAS = [...PRAIAS_BASE.map((p) => ({ conferido: true, ...p })), ...PRAIAS_NOVAS.map((p) => (PERFIL_GCR[p.id] ? { ...p, ...PERFIL_GCR[p.id] } : p)), ...PRAIAS_GCR];
+export const PRAIAS = [...PRAIAS_BASE.map((p) => ({ conferido: true, ...p })), ...PRAIAS_NOVAS.map((p) => (PERFIL_GCR[p.id] ? { ...p, ...PERFIL_GCR[p.id] } : p)), ...PRAIAS_GCR, ...PRAIAS_NORTE]
+  .map((p) => (POP_2026[p.id] ? { ...p, pop: POP_2026[p.id] } : p));
 
 // Outros lugares (passeio, mirante, cultura, gastronomia, compras). chuva = funciona com chuva.
 export const LUGARES = [

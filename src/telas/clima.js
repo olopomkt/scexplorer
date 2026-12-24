@@ -2,8 +2,10 @@
 import { t, num, hh, hora, diaSemana, partesSP, rumo } from '../i18n.js';
 import { ic, icTempo, cab, seg, esc, nivelUV, link, COND } from '../ui.js';
 import { abrigadas } from '../motor/decisor.js';
+import { optsPerfil } from '../motor/perfil.js';
 import { REGIOES } from '../conteudo/lugares.js';
 import { tx } from '../i18n.js';
+import { mar } from './cena.js';
 import { seloDado, cardClima, previsaoDias } from './comum.js';
 
 const LUA = { nova: 'Nueva', crescente: 'Creciente', quarto_crescente: 'Cuarto creciente', gibosa_crescente: 'Gibosa creciente', cheia: 'Llena', gibosa_minguante: 'Gibosa menguante', quarto_minguante: 'Cuarto menguante', minguante: 'Menguante' };
@@ -36,11 +38,11 @@ function curvaMare(eventos, data) {
 // Seta do vento: a direção do dado é DE ONDE vem; a seta aponta PARA ONDE sopla.
 const seta = (grau) => (grau == null ? '' : `<svg class="seta-v" viewBox="0 0 12 12" style="transform:rotate(${(grau + 180) % 360}deg)" aria-hidden="true"><path d="M6 1 10 10 6 8 2 10Z"/></svg>`);
 const AR = { 1: ['Buena', 'ok'], 2: ['Moderada', 'ok'], 3: ['Mala para sensibles', 'mid'], 4: ['Mala', 'bad'], 5: ['Muy mala', 'bad'], 6: ['Peligrosa', 'bad'] };
-const NOME_ZONA = { norte: 'Norte de la Isla', leste: 'Este y Lagoa', sul: 'Sur de la Isla', palhoca: 'Palhoça', gcr: 'Gob. Celso Ramos' };
+const NOME_ZONA = { norte: 'Norte de la Isla', leste: 'Este y Lagoa', sul: 'Sur de la Isla', palhoca: 'Palhoça', gcr: 'Gob. Celso Ramos', portobelo: 'Porto Belo', bombinhas: 'Bombinhas' };
 
 function cardVentoAr(c, e) {
   if (c.vento_kmh == null) return '';
-  const abr = abrigadas(e);
+  const abr = abrigadas(e, 6, optsPerfil().base);
   const forte = (c.rajada_kmh ?? 0) >= 45;
   const ar = c.ar?.indice ? AR[c.ar.indice] : null;
   return `<div class="mar-card vidro"><div class="det-cab"><b>${t('Viento y aire')}</b><small>${t('ahora')}</small></div>
@@ -132,6 +134,7 @@ export const clima = {
       </div>
       <div class="ondas-r vidro">
         <div class="det-cab"><b>${m.regioes_iguais ? t('Olas') : t('Olas por región')}</b><small>${t('ahora')}</small></div>
+        ${m.onda_m != null ? `<div class="mar-cx" data-anim>${mar(m.onda_m, 'painel')}<b>${num(m.onda_m)} m</b><small>${t(cor(m.onda_m)[2])}</small></div>` : ''}
         ${m.regioes_iguais || !ond.length
           ? (() => { const [n, tg, r] = cor(m.onda_m ?? 0); return `<div class="onda"><span>${t('Isla')}</span><div class="barra"><i style="width:${Math.min(100, (m.onda_m ?? 0) * 45)}%;background:var(--a-${n})"></i></div><b>${num(m.onda_m)} m</b><span class="tag ${tg}">${t(r)}</span></div><p class="det-pico">${t('El pronóstico no distingue las zonas hoy. Las playas de bahía suelen estar más calmas.')}</p>`; })()
           : ond.map(([k, v]) => { const [n, tg, r] = cor(v.onda_m); return `<div class="onda"><span>${esc(tx(REGIOES[k]))}</span><div class="barra"><i style="width:${Math.min(100, v.onda_m * 45)}%;background:var(--a-${n})"></i></div><b>${num(v.onda_m)} m</b><span class="tag ${tg}">${t(r)}</span></div>`; }).join('')}

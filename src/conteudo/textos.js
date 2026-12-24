@@ -6,6 +6,7 @@ import { D3 } from './textos-onda3.js';
 import { DA } from './textos-avisos.js';
 import { DL } from './textos-lugares.js';
 import { DG } from './textos-gcr.js';
+import { DCE } from './textos-cena.js';
 import { DM } from './textos-metricas.js';
 import { DF } from './textos-falas.js';
 import { DR } from './textos-roteiros.js';
@@ -19,6 +20,7 @@ export const D = {
   ...D3, // cidade atual, previsão de 5 dias, telas unificadas e avisos de preço (Onda 3)
   ...DA, // avisos: painel do sino, tela Avisos e ajustes do celular (textos-avisos.js)
   ...DL, // pesquisa de lugares 12/2026: Explorar, alertas dos roteiros e Día de lluvia (textos-lugares.js)
+  ...DCE, // cena animada, motivos da lotação e litoral norte (textos-cena.js)
   ...DG, // Gov. Celso Ramos 12/2026: praias secretas, ambiente do lugar e vias alternativas (textos-gcr.js)
   // navegação e telas
   'Inicio': ['Início', 'Home'], 'Bienvenida': ['Boas-vindas', 'Welcome'], 'Panel principal': ['Painel principal', 'Dashboard'],
@@ -163,7 +165,7 @@ export const D = {
   // 05/12/2026 · trânsito detalhado
   'Incidentes': ['Incidentes', 'Incidents'], 'Tiempos': ['Tempos', 'Travel times'], 'Normal': ['Normal', 'Normal'], 'habitual': ['habitual', 'usual'], 'desde': ['desde', 'since'],
   '{n} incidentes en la región.': ['{n} incidentes na região.', '{n} incidents in the area.'],
-  'Accidentes, obras, vías cerradas y embotellamientos entre Palhoça y Gob. Celso Ramos, informados por TomTom.': ['Acidentes, obras, vias fechadas e congestionamentos entre Palhoça e Gov. Celso Ramos, informados pela TomTom.', 'Accidents, roadworks, closed roads and traffic jams between Palhoça and Gov. Celso Ramos, reported by TomTom.'],
+  'Accidentes, obras, vías cerradas y embotellamientos entre Palhoça y Bombinhas, informados por TomTom.': ['Acidentes, obras, vias fechadas e congestionamentos entre Palhoça e Bombinhas, informados pela TomTom.', 'Accidents, roadworks, closed roads and traffic jams between Palhoça and Gov. Celso Ramos, reported by TomTom.'],
   'Sin incidentes importantes ahora.': ['Sem incidentes importantes agora.', 'No major incidents right now.'],
   'No pudimos leer los incidentes ahora.': ['Não deu para ler os incidentes agora.', 'We could not load incidents right now.'],
   'Saliendo del Centro: tiempo en auto con el tránsito de ahora, comparado con lo habitual para esta hora.': ['Saindo do Centro: tempo de carro com o trânsito de agora, comparado com o habitual para este horário.', 'Leaving downtown: driving time with current traffic, compared with what is usual at this hour.'],

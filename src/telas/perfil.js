@@ -27,13 +27,13 @@ function blocoConta() {
     ${cartaoPasse()}</div>`;
 }
 
-// Ajustes dos avisos no celular: cidades do trânsito (padrão todas; a cidade atual, se já conhecida sem pedir
+// Ajustes dos avisos no celular: cidades do trânsito (padrão: a Grande Florianópolis; a cidade atual, se já conhecida sem pedir
 // permissão, aparece como sugestão de um toque), horário de silêncio e a notificação de teste (ligada em depois()).
 function ajustesCelular() {
   const sel = prefs.avisoCidades; // null = todas
   const aqui = slugDeCidade(cidadeAtual());
   const bt = (k, rot, on, extra = '') => `<button type="button" data-aviso-cidade="${k}" aria-pressed="${on}" class="${on ? 'on' : ''}">${extra}${esc(rot)}</button>`;
-  const cidades = [bt('todas', t('Todas'), !sel), ...CIDADES_AVISO.map(([k, n]) => bt(k, n, !!sel?.includes(k), k === aqui ? ic('pino') : ''))].join('');
+  const cidades = [bt('todas', t('Gran Florianópolis'), !sel), ...CIDADES_AVISO.map(([k, n]) => bt(k, n, !!sel?.includes(k), k === aqui ? ic('pino') : ''))].join('');
   const sugestao = aqui && !sel ? `<button type="button" class="av-sug" data-aviso-cidade="${aqui}">${ic('pino')}<span>${t('Estás en {c}. ¿Solo los avisos de tránsito de ahí?', { c: esc(nomeDeCidade(aqui)) })}</span></button>` : '';
   return `<div class="pf-l vidro av-ajustes">
       <div class="av-aj-cid"><span class="av-aj-tit">${ic('carro')}${t('Tránsito: avisos de estas ciudades')}</span>

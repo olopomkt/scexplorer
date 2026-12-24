@@ -11,7 +11,7 @@ export const PERGUNTAS = {
   objetivo: { tit: '¿Qué querés de este viaje?', ops: [['maximo', 'Aprovechar al máximo', 'alvo'], ['descansar', 'Descansar y desconectar', 'guarda'], ['conhecer', 'Conocer y comer bien', 'bussola'], ['festa', 'Salir y divertirme', 'chama']] },
   gostos: { tit: '¿Qué te gusta?', multi: true, ops: [['praia', 'Playa'], ['natureza', 'Naturaleza y senderos'], ['gastronomia', 'Comer bien'], ['noite', 'Noche y bares'], ['cultura', 'Historia y cultura'], ['surf', 'Surf y deportes de agua'], ['fotos', 'Miradores y fotos'], ['escondidos', 'Lugares escondidos']] },
   transporte: { tit: '¿Cómo te movés?', ops: [['carro', 'Auto (propio o alquilado)', 'carro'], ['app', 'Uber o taxi', 'celular'], ['onibus', 'Colectivo', 'onibus'], ['pe', 'A pie o en bici', 'pessoa']] },
-  base: { tit: '¿Dónde te hospedás?', ops: [['norte', 'Norte de la Isla'], ['leste', 'Este y Lagoa'], ['sul', 'Sur de la Isla'], ['centro', 'Centro'], ['continente', 'São José / Continente'], ['palhoca', 'Palhoça'], ['gcr', 'Gob. Celso Ramos'], ['naosei', 'Todavía no sé']] },
+  base: { tit: '¿Dónde te hospedás?', ops: [['norte', 'Norte de la Isla'], ['leste', 'Este y Lagoa'], ['sul', 'Sur de la Isla'], ['centro', 'Centro'], ['continente', 'São José / Continente'], ['palhoca', 'Palhoça'], ['gcr', 'Gob. Celso Ramos'], ['tijucas', 'Tijucas'], ['portobelo', 'Porto Belo'], ['bombinhas', 'Bombinhas'], ['naosei', 'Todavía no sé']] },
   horario: { tit: '¿A qué hora arrancás el día?', ops: [['cedo', 'Temprano: playa antes de las 9', 'sol'], ['normal', 'Ni muy temprano ni muy tarde', 'relogio'], ['tarde', 'Me gusta dormir', 'lua']] },
 };
 export const PASSOS = [['grupo', 'criancas'], ['ritmo', 'finde'], ['objetivo', 'gostos'], ['transporte', 'base'], ['horario']];

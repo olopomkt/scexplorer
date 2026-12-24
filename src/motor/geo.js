@@ -7,6 +7,7 @@ import FACES from '../conteudo/praias-face.js';
 export const CENTRO_ZONA = {
   norte: { lat: -27.45, lon: -48.45 }, leste: { lat: -27.60, lon: -48.45 }, sul: { lat: -27.70, lon: -48.50 }, centro: { lat: -27.595, lon: -48.55 },
   continente: { lat: -27.60, lon: -48.63 }, palhoca: { lat: -27.85, lon: -48.62 }, gcr: { lat: -27.33, lon: -48.56 },
+  tijucas: { lat: -27.24, lon: -48.63 }, portobelo: { lat: -27.157, lon: -48.56 }, bombinhas: { lat: -27.15, lon: -48.49 },
 };
 
 export const distKm = (a, b) => Math.hypot((a.lat - b.lat) * 111.2, (a.lon - b.lon) * 98.6);
@@ -21,7 +22,7 @@ export function cidadeDe(l) {
   // fora do contorno (ilhas, areia na divisa): a região diz a cidade
   return CACHE.get(k) || REGIAO_CIDADE[l.regiao] || null;
 }
-const REGIAO_CIDADE = { norte: 'Florianópolis', leste: 'Florianópolis', sul: 'Florianópolis', centro: 'Florianópolis', palhoca: 'Palhoça', gcr: 'Gov. Celso Ramos' };
+const REGIAO_CIDADE = { norte: 'Florianópolis', leste: 'Florianópolis', sul: 'Florianópolis', centro: 'Florianópolis', palhoca: 'Palhoça', gcr: 'Gov. Celso Ramos', tijucas: 'Tijucas', portobelo: 'Porto Belo', bombinhas: 'Bombinhas' };
 
 // Lado da ponte: a Ilha ou o continente (São José, Palhoça, Biguaçu, Gov. Celso Ramos e o Estreito/Coqueiros,
 // que são Florianópolis mas ficam do lado de lá). A cabeceira insular das pontes fica a leste de −48,563.
@@ -34,7 +35,14 @@ export function ladoDe(l) {
 // Distância de carro aproximada: em linha reta no mesmo lado; trocando de lado, passa pela cabeceira das pontes
 // (a linha reta Palhoça → Ribeirão da Ilha cruza a baía e dá 8 km; pela ponte são mais de 30).
 const PONTE = { lat: -27.5935, lon: -48.5650 };
-export const distRota = (a, b) => (ladoDe(a) === ladoDe(b) ? distKm(a, b) : distKm(a, PONTE) + distKm(PONTE, b));
+// Porto Belo e Bombinhas só se alcançam pela BR-101: em linha reta, Palmas (GCR) → Bombinhas cruza o mar e dá 18 km; por
+// terra são mais de 50. Quem vai de um lado para o outro passa por Tijucas.
+const BR_NORTE = { lat: -27.262, lon: -48.6320 }; // BR-101 logo ao sul de Tijucas
+const aoNorte = (l) => l.lat > -27.26;
+export function distRota(a, b) {
+  if (aoNorte(a) !== aoNorte(b)) { const [n, s] = aoNorte(a) ? [a, b] : [b, a]; return distKm(n, BR_NORTE) + distRota(BR_NORTE, s); }
+  return ladoDe(a) === ladoDe(b) ? distKm(a, b) : distKm(a, PONTE) + distKm(PONTE, b);
+}
 
 // Janelas de trânsito pesado nos acessos às praias (pesquisa 12/2026: a ida trava das 10h às 14h e a volta das
 // 16h30 às 20h). Perna longa nessas janelas custa mais.
