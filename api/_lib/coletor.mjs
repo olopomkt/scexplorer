@@ -30,7 +30,7 @@ export const TRECHOS = [
   { id: 'sc410gcr', via: 'Rod. Francisco Wollinger', de: 'BR-101', para: 'Gob. Celso Ramos', regiao: 'gcr', ponto: [-27.37245, -48.61079] },
 ];
 
-// Vias lidas pela TomTom Routing: lista em corredores.mjs (121 vias desde 24/12/2026, com a distância de referência).
+// Vias lidas pela TomTom Routing: lista em corredores.mjs (134 vias desde 24/12/2026, com a distância de referência).
 export { CORREDORES };
 
 // Tempo de viagem a partir do Centro (ida de manhã, volta à tarde). TomTom Routing com trânsito.
@@ -391,7 +391,7 @@ const CAT_LENTO = { JAM: 'congestionamento', ROAD_WORK: 'obras', ROAD_CLOSURE: '
 // bateu com a leitura avulsa (0 a 1 min de diferença); as diferenças grandes vieram só de retorno na ligação, que a
 // conferência de distância pega. Teto por distância: vias + ligações em linha reta × 1,4.
 export const CADEIA_MAX_VIAS = 8;
-export const CADEIA_MAX_KM = 30;
+export const CADEIA_MAX_KM = 38;
 const SOLO_KM = 15; // via longa (Contorno, BR-101 até GCR) vai sempre sozinha
 // pares que precisam ser lidos na MESMA rodada (comparação ao vivo do bloco "Vías alternativas" de GCR)
 export const JUNTOS = [['sj-contorno', 'sj-br101gcr']];
@@ -569,10 +569,10 @@ function sb(E) {
 // Cadência adaptativa. Cota grátis da TomTom é MENSAL e por API (docs.tomtom.com/pricing, conferido em 05/12/2026):
 // Flow 20 mil, Incidents 2,5 mil, Routing 20 mil. Com 14 trechos: trânsito a cada 24 min das 9 h às 19 h, a cada 36 min
 // no resto do dia e a cada 3 h de madrugada (~16,8 mil Flow e ~1,2 mil Incidents por mês); rotas a cada 36 min de dia
-// (~4,6 mil, a cada 48 min de dia desde 07/12); corredores (121 vias desde 24/12, também Routing, ENCADEADAS: ~50 chamadas
+// (~4,6 mil, a cada 48 min de dia desde 07/12); corredores (134 vias desde 24/12, também Routing, ENCADEADAS: ~50 chamadas
 // de manhã e ~49 à tarde cobrem todas; METADE das cadeias por rodada, alternando) a cada 36 min das 9 h às 19 h e a cada
 // 48 min das 7 h às 9 h e das 19 h às 22 h, nunca junto com as rotas. Routing somado em 30 dias (scripts/simular-cota.mjs):
-// 47 vias avulsas = 18.015 (09/12); 121 vias + 9 rotas = ~18,9 mil de 20 mil (24/12). Refazer a conta ao mudar as vias.
+// 47 vias avulsas = 18.015 (09/12); 134 vias + 9 rotas = ~18,6 mil de 20 mil (24/12). Refazer a conta ao mudar as vias.
 // Cada `npm run coletar` local também gasta (até 29 chamadas de Routing). Câmbio de hora em hora.
 // A função roda a cada 12 min: o limiar decide quem lê de novo.
 const idade = (sec, agora) => (sec?.lido_em ? (agora - new Date(sec.lido_em)) / 6e4 : Infinity);

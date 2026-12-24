@@ -25,4 +25,14 @@ export const DCE = {
   "Porto Belo": ["Porto Belo", "Porto Belo"],
   "Bombinhas": ["Bombinhas", "Bombinhas"],
   "Gran Florianópolis": ["Grande Florianópolis", "Greater Florianópolis"],
+  // vias alternativas do litoral norte
+  'Desde Tijucas hasta Perequê, ahora': ['De Tijucas até Perequê, agora', 'From Tijucas to Perequê, now'],
+  'Desde Perequê hasta Tijucas, ahora': ['De Perequê até Tijucas, agora', 'From Perequê to Tijucas, now'],
+  'Desde la BR-101 hasta Perequê, ahora': ['Da BR-101 até Perequê, agora', 'From BR-101 to Perequê, now'],
+  'BR-101 y SC-412': ['BR-101 e SC-412', 'BR-101 and SC-412'],
+  'Por Santa Luzia': ['Por Santa Luzia', 'Via Santa Luzia'],
+  'Ahora conviene: {v}': ['Agora compensa: {v}', 'Faster now: {v}'],
+  'Marginal de la BR-101': ['Marginal da BR-101', 'BR-101 frontage road'],
+  'São José': ['São José', 'São José'],
+  'Biguaçu': ['Biguaçu', 'Biguaçu'],
 };

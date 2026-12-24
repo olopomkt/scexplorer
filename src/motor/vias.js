@@ -1,5 +1,5 @@
 // Uma lista só de vias para a tela de Trânsito, o mapa e o resumo: os 14 trechos (TomTom Flow, velocidade num
-// ponto) e os 121 corredores (TomTom Routing: avenida, rodovia ou acesso de praia inteiro, com os pedaços parados).
+// ponto) e os 134 corredores (TomTom Routing: avenida, rodovia ou acesso de praia inteiro, com os pedaços parados).
 // Quando um corredor cobre a mesma via de um trecho (Beira-Mar Norte, Contorno), o trecho sai da lista: o corredor é mais completo.
 // 16/12/2026: SC-404 (Morro da Lagoa), SC-403, SC-405 (Rio Tavares → Morro das Pedras), SC-401 e o acesso Norte de GCR
 // ganharam corredor próprio.

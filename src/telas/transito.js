@@ -27,6 +27,36 @@ function blocoAlternativas(e) {
   return `<h2 class="sec-t">${ic('rota')}${t('Vías alternativas')}</h2><div class="card-lista vidro alt-gcr">${comp}${lista}</div>`;
 }
 
+// "Vías alternativas" do litoral norte (24/12/2026, pedido do dono): soma dos corredores de cada caminho, ao vivo.
+// Os dois caminhos não começam no mesmo ponto exato (diferença de ~1,5 km): a dica só aparece com folga de 5 min.
+const CAMINHOS_NORTE = [
+  { tit: ['Desde Tijucas hasta Perequê, ahora', 'Desde Perequê hasta Tijucas, ahora'],
+    a: ['BR-101 y SC-412', ['pb-br101', 'pb-sc412'], ['pb-sc412v', 'pb-br101v']], b: ['Por Santa Luzia', ['tij-santaluzia', 'pb-neoli'], ['pb-neoli', 'tij-santaluzia']] },
+  { tit: ['Desde la BR-101 hasta Perequê, ahora'],
+    a: ['SC-412', ['pb-sc412']], b: ['Av. Pedro da Téia / Colombo Machado Salles', ['pb-pedroteia']] },
+];
+function blocoAlternativasNorte(e) {
+  const vs = e?.corredores?.vias || [];
+  const volta = vs.find((v) => v.id === 'pb-neoli')?.sentido === 'volta';
+  const soma = (ids) => {
+    const l = ids.map((id) => vs.find((v) => v.id === id));
+    if (l.some((v) => !v || v.min == null || (v.lido_em && Date.now() - Date.parse(v.lido_em) > VELHO_MIN * 6e4))) return null;
+    return { min: l.reduce((s, v) => s + v.min, 0), km: l.reduce((s, v) => s + v.km, 0), em: l.map((v) => v.lido_em).filter(Boolean).sort()[0] };
+  };
+  const blocos = CAMINHOS_NORTE.map(({ tit, a, b }) => {
+    const k = volta && tit[1] ? 1 : 0;
+    const x = soma(a[k + 1]), y = soma(b[k + 1]);
+    if (!x || !y) return '';
+    const dif = x.min - y.min;
+    const [cls, rot] = dif >= 5 ? ['ok', t('Ahora conviene: {v}', { v: tn(b[0]) })] : dif <= -5 ? ['ok', t('Ahora conviene: {v}', { v: tn(a[0]) })] : ['inf', t('Tiempos parecidos')];
+    const em = [x.em, y.em].filter(Boolean).sort()[0];
+    return `<div class="alt-l alt-comp"><span class="q">${ic('relogio')}</span><div><b>${t(tit[k])}</b>
+      <span class="alt-r">${esc(tn(a[0]))}: <strong>${x.min} min</strong> · ${num(x.km)} km</span><span class="alt-r">${esc(tn(b[0]))}: <strong>${y.min} min</strong> · ${num(y.km)} km</span>
+      <span class="tag ${cls}">${rot}</span>${em ? `<small>${t('Datos de TomTom')} · ${t('Calculado a las {h}.', { h: hora(em) })}</small>` : ''}</div></div>`;
+  }).join('');
+  return blocos ? `<h2 class="sec-t">${ic('rota')}${t('Vías alternativas')}</h2><div class="card-lista vidro alt-gcr">${blocos}</div>` : '';
+}
+
 export const TIPO_INC = {
   acidente: ['Accidente', 'alerta'], congestionamento: ['Embotellamiento', 'carro'], fechada: ['Vía cerrada', 'x'], obras: ['Obras', 'alerta'],
   faixa: ['Carril cerrado', 'alerta'], alagamento: ['Calle inundada', 'gota'], perigo: ['Condición peligrosa', 'alerta'], quebrado: ['Vehículo detenido', 'carro'], outro: ['Incidente', 'info'],
@@ -96,7 +126,7 @@ export const transito = {
       <div class="filtro-cid" role="group" aria-label="${t('Ciudad')}">${chips('cid', FILTROS.map(([k, n]) => [k, t(n)]), cid)}</div>
       ${seg('modo', [['mapa', t('Mapa')], ['vias', t('Vías')], ['incidentes', t('Incidentes')], ['tempos', t('Tiempos')]], modo)}
       ${corpo}
-      ${cid === 'gcr' && modo !== 'incidentes' ? blocoAlternativas(e) : ''}
+      ${cid === 'gcr' && modo !== 'incidentes' ? blocoAlternativas(e) : ['tijucas', 'portobelo', 'bombinhas'].includes(cid) && modo !== 'incidentes' ? blocoAlternativasNorte(e) : ''}
       <p class="rodape-m">${t('Datos de TomTom')}${lido ? ` · ${horaData(lido)}` : ''}. ${t('El color muestra la velocidad comparada con la vía libre.')}</p>${seloDado(e, 'baixo')}`;
   },
 };
