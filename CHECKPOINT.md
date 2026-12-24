@@ -1,13 +1,13 @@
-# CHECKPOINT — SC Explorer (08/12/2026)
-
+# CHECKPOINT — SC Explorer (24/12/2026)
+
 ## 24/12/2026 · Alta temporada: lotação, 121 vias, litoral norte e cena animada
 - **Lotação** recalibrada (`src/motor/lotacao.js`, `docs/LOTACAO-2026-12.md`): calendário por data, clima da zona, via de acesso de cada praia e relatos. A tela da praia mostra o porquê.
 - **Trânsito**: 95 → 121 vias e 9 destinos (Porto Belo e Bombinhas numa chamada só). Routing ~18,9 mil de 20 mil/mês (`scripts/simular-cota.mjs`). **A cota está no limite**: via nova só com outra saindo ou com plano pago.
-- **Regiões novas**: `tijucas`, `portobelo`, `bombinhas` (30 praias, 93 lugares e passeios). `LITORAL_NORTE` e `FORA_DA_ILHA` em `lugares.js`; zona de clima ≠ zona de mar (`zonaClima`, `zonaMar`). Listas gerais priorizam a região de quem usa (`noEntorno`).
+- **Regiões novas**: `tijucas`, `portobelo`, `bombinhas` (30 praias, 76 lugares e passeios). `LITORAL_NORTE` e `FORA_DA_ILHA` em `lugares.js`; zona de clima ≠ zona de mar (`zonaClima`, `zonaMar`). Listas gerais priorizam a região de quem usa (`noEntorno`).
 - **Reforço** de 44 lugares nas 5 cidades antigas; P12 voltou (reabriu no Maps). Tudo auditado no Google Maps em 24/12.
 - **Avisos**: o padrão é a Grande Florianópolis; trânsito do litoral norte só para quem escolhe.
 - **Cena animada** (`src/telas/cena.js`, `src/estilo/cena.css`): sol, nuvens, chuva, raios, estrelas, ondas pela altura real, nível de calor e fluxo das vias. Para fora da tela e com movimento reduzido.
-- **Migration 014** (pesquisa aceita as 3 cidades): aplicar ANTES do deploy.
+- **Publicado em 24/12** (3f0d966) com a migration 014 já aplicada (a pesquisa aceita as 3 cidades).
 - Pendente: TPA para placa estrangeira sem fonte (confirmar com cobrancatpa@bombinhas.sc.gov.br); balneabilidade do IMA continua sem leitura automática.
 
 ## ✅ 16/12: atualização do app (vias, praias, Maps, lugares, Roteiros, Hablar) — PUBLICADA com o ok do dono (`40055a2` + `bf1f121` `[deploy]`, Vercel success; bundle conferido em app.scexplorer.online)
