@@ -538,7 +538,7 @@ async function lerCorredores(E, hora, { metade = 0, ciclo = null, anteriores = [
 
 const COR_INMET = { 'Perigo Potencial': 'amarelo', 'Perigo': 'laranja', 'Grande Perigo': 'vermelho' };
 async function lerInmet(agora) {
-  const a = await json('https://apiprevmet3.inmet.gov.br/avisos/ativos', 6000);
+  const a = await json('https://apiprevmet3.inmet.gov.br/avisos/ativos', 12000);
   const lista = [...(a.hoje || []), ...(a.futuro || [])].filter((x) => String(x.geocodes || '').split(',').includes(GEOCODE_FLORIPA));
   const vistos = new Set();
   return lista.map((x) => ({
