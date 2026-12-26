@@ -15,6 +15,7 @@ import { hablar } from './telas/hablar.js';
 import { colectivo } from './telas/colectivo.js';
 import { ic, esc } from './ui.js';
 import { carregarEstado } from './dados/estado.js';
+import { climaLocal } from './dados/clima-local.js';
 import { montarMapa } from './mapa.js';
 import { inicio } from './telas/inicio.js';
 import { praias, praiaDetalhe, mapaOc } from './telas/praias.js';
@@ -114,7 +115,7 @@ function achar(caminho) {
 const ativo = (rota, caminho) => (rota === '/' ? caminho === '/' : caminho === rota || caminho.startsWith(`${rota}/`) || (rota === '/playas' && caminho.startsWith('/playa/')) || (rota === '/explorar' && caminho.startsWith('/lugar/')));
 
 function casca(caminho) {
-  const nAvisos = naoLidos(estado); // não lidos (zera ao abrir o painel do sino ou a tela Avisos)
+  const nAvisos = naoLidos(climaLocal(estado)); // não lidos (zera ao abrir o painel do sino ou a tela Avisos)
   return `
   <aside class="lat" aria-label="${t('Menú')}">
     <a href="/" data-link class="lock"><svg class="so-e" viewBox="0 0 128 72" aria-hidden="true"><use href="#marca"/></svg><svg class="so-c" viewBox="0 0 128 72" aria-hidden="true"><use href="#marca-c"/></svg><span class="wm"><b>SC</b> Explorer</span><span class="sub">${esc(nomeLugar())} · ${t('Litoral SC')}</span></a>
@@ -185,7 +186,7 @@ function render({ manterScroll = false } = {}) {
   telaAtual = tela;
   const chave = chaveUi();
   if (!uiPorRota.has(chave)) uiPorRota.set(chave, {});
-  const ctx = { estado, params, query: new URLSearchParams(location.search), ui: uiPorRota.get(chave), desktop: mqDesk.matches };
+  const ctx = { estado: climaLocal(estado), params, query: new URLSearchParams(location.search), ui: uiPorRota.get(chave), desktop: mqDesk.matches };
   const y = window.scrollY;
   aplicarTema();
   const classe = tela.hub ? tela.classeDe(ctx.query) : tela.classe || '';
@@ -306,7 +307,7 @@ navigator.serviceWorker?.addEventListener('message', (e) => {
   for (const k of [...uiPorRota.keys()]) if (k === p || k.startsWith(`${p}?aba=`)) uiPorRota.delete(k);
   ir(u.pathname + u.search + u.hash);
 });
-ligarPainelAvisos(app, () => estado);
+ligarPainelAvisos(app, () => climaLocal(estado));
 ligarInstalar(app, () => render({ manterScroll: true }));
 
 // Estado ao vivo (clima, mar, trânsito): só com sessão e passe (ou admin). Sem isso nada é pedido nem desenhado.

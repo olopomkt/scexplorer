@@ -64,18 +64,22 @@ function fatorTempo(hx) {
   return f;
 }
 
-// Zona de clima da praia (estado.zonas): as baías do centro e o continente ficam a norte ou a sul da ponte;
-// Tijucas usa o ponto de Porto Belo. Zona que o coletor ainda não trouxe → clima geral.
-export const zonaClima = (p) => (p.regiao === 'centro' || p.regiao === 'continente' ? (p.lat > -27.6 ? 'norte' : 'sul') : p.regiao === 'tijucas' ? 'portobelo' : p.regiao);
+// Zona de clima da praia (estado.zonas). As baías da região "centro" vão de Sambaqui ao Ribeirão: valem o norte, o Centro
+// ou o sul, pela latitude. Zona que o coletor não trouxe → clima geral.
+export const zonaClima = (p) => (p.regiao === 'centro' ? (p.lat > -27.53 ? 'norte' : p.lat < -27.65 ? 'sul' : 'centro') : p.regiao);
 
-const previsaoDaHora = (estado, data, h) => (estado?.clima?.horas || []).find((x) => x.t.slice(0, 10) === data && +x.t.slice(11, 13) === h);
+const naHora = (l, data, h) => (l || []).find((x) => x.t.slice(0, 10) === data && +x.t.slice(11, 13) === h);
+// previsão da ZONA da praia; além das horas dela, a geral
+const previsaoDaHora = (estado, praia, data, h) => naHora(estado?.zonas?.[zonaClima(praia)]?.horas, data, h) || naHora(estado?.clima?.horas, data, h);
 // Tempo naquela hora: a previsão geral; de agora até +2 h, corrigida pelo que a ZONA da praia mostra.
 function tempoNaHora(estado, praia, data, h, agoraH) {
   const c = estado?.clima;
-  const geral = previsaoDaHora(estado, data, h) || (h === agoraH && c ? { ...(c.horas?.[0] || { prob: 0, mm: 0 }), cond: c.cond, temp: c.temp ?? 25 } : null);
+  const geral = previsaoDaHora(estado, praia, data, h) || (h === agoraH && c ? { ...(c.horas?.[0] || { prob: 0, mm: 0 }), cond: c.cond, temp: c.temp ?? 25 } : null);
   const z = estado?.zonas?.[zonaClima(praia)];
-  if (!z || h < agoraH || h > agoraH + 2) return geral;
+  if (!z || h < agoraH || h > agoraH + 2 || (h > agoraH && z.horas)) return geral;
   if (h === agoraH && z.chovendo) return { prob: 100, mm: 1, cond: 'chuva', temp: z.temp };
+  // seca agora (conferido): a chance das próximas horas não esvazia a praia nesta hora
+  if (h === agoraH && z.chovendo === false && z.certeza) return { prob: 0, mm: 0, cond: z.cond, temp: z.temp };
   return { prob: z.chuva_prob_3h ?? geral?.prob ?? 0, mm: z.chuva_mm_3h >= 3 ? 1 : 0, cond: h === agoraH ? z.cond : geral?.cond ?? z.cond, temp: h === agoraH ? z.temp : geral?.temp ?? z.temp };
 }
 function fatorVento(estado, praia, h, agoraH) {

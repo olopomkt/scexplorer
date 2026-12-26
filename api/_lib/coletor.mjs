@@ -5,6 +5,7 @@
 import { resumirRelatos } from './base.mjs';
 import { enviarAvisos } from './push.mjs';
 import { CORREDORES } from './corredores.mjs';
+import { lerMedicoes, lerOpenWeather, decidirTempo, iconeDe, misturarProb } from './tempo.mjs';
 // Nenhuma IA. Se uma fonte falhar, a seção dela fica com o último valor bom (marcada em `falhas`).
 
 export const TRECHOS = [
@@ -51,7 +52,7 @@ const ORIGEM_ROTAS = [-27.5970, -48.5530]; // Centro (Praça XV)
 
 const PONTOS_MAR = { norte: '-27.43,-48.39', leste: '-27.62,-48.42', sul: '-27.70,-48.48', palhoca: '-27.90,-48.57', gcr: '-27.33,-48.52', bombinhas: '-27.15,-48.46' };
 // Clima por zona (vento e chuva mudam muito entre o norte, o sul e o continente).
-const PONTOS_CLIMA = { norte: '-27.45,-48.45', leste: '-27.60,-48.45', sul: '-27.73,-48.50', palhoca: '-27.85,-48.61', gcr: '-27.32,-48.56', portobelo: '-27.16,-48.57', bombinhas: '-27.16,-48.49' };
+const PONTOS_CLIMA = { norte: '-27.45,-48.45', centro: '-27.59,-48.55', continente: '-27.59,-48.62', leste: '-27.60,-48.45', sul: '-27.73,-48.50', palhoca: '-27.85,-48.61', gcr: '-27.32,-48.56', tijucas: '-27.24,-48.63', portobelo: '-27.16,-48.57', bombinhas: '-27.16,-48.49' };
 const CIDADE = '-27.59,-48.55';
 const GEOCODE_FLORIPA = '4205407';
 const TZ = '-03:00'; // Brasil sem horário de verão desde 2019
@@ -177,24 +178,54 @@ async function lerClima(E, agora) {
   };
 }
 
-// Uma chamada por zona (dia de hoje): agora + próximas 3 h.
-async function lerZonas(E, agora) {
+// Cada zona tem o SEU tempo (26/12/2026): agora = medição + dois modelos (api/_lib/tempo.mjs), e as próximas horas do
+// ponto dela (chance de chuva = média WeatherAPI e OpenWeather). `falhas`: Cemaden, METAR e OpenWeather podem cair sem derrubar a zona.
+async function lerZonas(E, agora, falhas = {}, antes = []) {
   const agoraEpoch = Math.floor(agora.getTime() / 1000);
+  const med = lerMedicoes(json, agora, falhas, antes);
+  let semOw = 0;
   const ent = await Promise.all(Object.entries(PONTOS_CLIMA).map(async ([id, q]) => {
     try {
-      const f = await json(`https://api.weatherapi.com/v1/forecast.json?key=${E.WEATHERAPI_KEY}&q=${q}&days=1&alerts=no&aqi=no`);
-      const c = f.current, hs = f.forecast.forecastday[0].hour.filter((x) => x.time_epoch >= agoraEpoch - 1800).slice(0, 3);
+      const ponto = q.split(',').map(Number);
+      const [f, ow, m] = await Promise.all([json(`https://api.weatherapi.com/v1/forecast.json?key=${E.WEATHERAPI_KEY}&q=${q}&days=2&alerts=no&aqi=no`), lerOpenWeather(json, E.OPENWEATHER_KEY, ponto), med]);
+      if (!ow.agora) semOw++;
+      const c = f.current, dias = f.forecast.forecastday, dia = !!c.is_day;
+      const d = decidirTempo({ ponto, wa: { code: c.condition.code, mm: c.precip_mm, nuvens: c.cloud }, ow: ow.agora, ...m });
+      const icone = iconeDe(d.cond, dia);
+      const horas = dias.flatMap((x) => x.hour).filter((x) => x.time_epoch >= agoraEpoch - 3600).slice(0, 18).map((x, i) => {
+        const prob = misturarProb(x.chance_of_rain, x.time_epoch * 1000, ow.blocos);
+        const h = { t: iso(x.time), temp: Math.round(x.temp_c), prob, mm: r1(x.precip_mm), uv: r1(x.uv), vento: Math.round(x.wind_kph), rajada: Math.round(x.gust_kph || 0), grau: x.wind_degree, dir: x.wind_dir, ...condicao(x.condition.code, x.is_day) };
+        // a hora que está correndo mostra o que foi observado, não o que se previa para ela
+        if (i === 0) Object.assign(h, { cond: d.cond, icone, prob: d.chovendo ? 100 : Math.min(prob, 50), mm: d.chovendo ? Math.max(h.mm, d.mm_h) : 0 });
+        // previsão de chuva em que só uma fonte acredita (chance média baixa) não pinta a hora de chuva
+        else if (prob < 40 && ['chuva', 'tormenta'].includes(h.icone)) Object.assign(h, { cond: 'nublado', icone: 'nuvem' });
+        return h;
+      });
+      const h3 = horas.slice(0, 3), h6 = horas.slice(0, 6), soma = (l) => r1(l.reduce((s, x) => s + x.mm, 0));
       return [id, {
-        temp: Math.round(c.temp_c), ...condicao(c.condition.code, c.is_day), vento_kmh: Math.round(c.wind_kph), vento_dir: c.wind_dir, vento_grau: c.wind_degree,
-        rajada_kmh: Math.round(c.gust_kph || 0), nuvens: c.cloud, uv: r1(c.uv),
-        chuva_prob_3h: Math.max(0, ...hs.map((x) => x.chance_of_rain)), chuva_mm_3h: r1(hs.reduce((s, x) => s + x.precip_mm, 0)),
-        chovendo: c.precip_mm > 0.1,
+        temp: Math.round(c.temp_c), sensacao: Math.round(c.feelslike_c), cond: d.cond, icone, dia, umidade: c.humidity, uv: r1(c.uv), nuvens: d.nuvens ?? c.cloud, visib_km: c.vis_km,
+        vento_kmh: Math.round(c.wind_kph), vento_dir: c.wind_dir, vento_grau: c.wind_degree, rajada_kmh: Math.round(c.gust_kph || 0),
+        max: Math.round(dias[0].day.maxtemp_c), min: Math.round(dias[0].day.mintemp_c),
+        chovendo: d.chovendo, certeza: d.certeza, medidor: d.medidor, trovoada_perto: d.trovoada_perto,
+        chuva_prob_3h: Math.max(0, ...h3.map((x) => x.prob)), chuva_mm_3h: soma(h3), chuva_prob_6h: Math.max(0, ...h6.map((x) => x.prob)), chuva_prox_6h_mm: soma(h6),
+        horas,
       }];
     } catch { return [id, null]; }
   }));
+  if (semOw) falhas.openweather = E.OPENWEATHER_KEY ? `sem resposta em ${semOw} zonas` : 'sem OPENWEATHER_KEY';
   const zonas = Object.fromEntries(ent.filter(([, v]) => v));
   if (!Object.keys(zonas).length) throw new Error('WeatherAPI sem resposta em nenhuma zona');
-  return { zonas };
+  return { zonas, cemaden: (await med).cemaden };
+}
+// O clima "geral" (quem não informou onde está, e a cópia antiga do app) é o da zona Centro: o mesmo tempo agora e as mesmas horas.
+const CAMPOS_ZONA = ['temp', 'sensacao', 'cond', 'icone', 'dia', 'umidade', 'uv', 'nuvens', 'vento_kmh', 'vento_dir', 'vento_grau', 'rajada_kmh', 'chovendo', 'certeza', 'medidor', 'trovoada_perto', 'chuva_prob_6h', 'chuva_prox_6h_mm'];
+export function climaDoCentro(clima, z) {
+  if (!clima || !z) return clima;
+  const out = { ...clima };
+  for (const k of CAMPOS_ZONA) if (z[k] !== undefined) out[k] = z[k];
+  const porHora = new Map((z.horas || []).map((h) => [h.t, h]));
+  out.horas = (clima.horas || []).map((h) => porHora.get(h.t) || h);
+  return out;
 }
 
 // Câmbio: reais por 1 unidade de cada moeda, de hora em hora (planoDaRodada; a falha também espera 1 h).
@@ -610,13 +641,13 @@ export async function montarEstado(E, { anterior = null, agora = new Date(), pra
     const co = plano.corredores ? await lerCorredores(E, plano.hora, { metade, ciclo, anteriores: anterior?.corredores?.vias || [], agora, prazo }).then((v) => ({ v }), (e) => ({ e })) : { v: null };
     return { ro, co };
   })();
+  const falhas = {};
   const [clima, mar, transito, inmet, zonas, cambio, rt] = await Promise.allSettled([
-    lerClima(E, agora), lerMar(E, agora), plano.transito ? lerTransito(E) : pular, lerInmet(agora), lerZonas(E, agora),
+    lerClima(E, agora), lerMar(E, agora), plano.transito ? lerTransito(E) : pular, lerInmet(agora), lerZonas(E, agora, falhas, anterior?.pluviometros),
     plano.cambio ? lerCambio() : pular, routing,
   ]);
   const comoRes = (x) => (x.e ? { status: 'rejected', reason: x.e } : { status: 'fulfilled', value: x.v });
   const rotas = comoRes(rt.value.ro), corredores = comoRes(rt.value.co);
-  const falhas = {};
   const pegar = (nome, res, transformar = (v) => v) => {
     if (res.status === 'fulfilled') return res.value === null ? anterior?.[nome] || null : { ...transformar(res.value), lido_em: agora.toISOString() };
     falhas[nome] = String(res.reason?.message || res.reason).slice(0, 200);
@@ -624,10 +655,11 @@ export async function montarEstado(E, { anterior = null, agora = new Date(), pra
   };
   const estado = {
     versao: 2, fonte: 'real', atualizado: agora.toISOString(),
-    clima: pegar('clima', clima),
+    clima: climaDoCentro(pegar('clima', clima), zonas.status === 'fulfilled' ? zonas.value.zonas.centro : null),
     mar: pegar('mar', mar),
     transito: pegar('transito', transito, (v) => ({ trechos: v.trechos, falharam: v.falharam, incidentes: v.incidentes, incidentes_erro: v.incidentes_erro })),
     zonas: pegar('zonas', zonas, (v) => v.zonas),
+    pluviometros: zonas.status === 'fulfilled' ? zonas.value.cemaden : anterior?.pluviometros || [], // última leitura do Cemaden (reserva da próxima rodada)
     rotas: pegar('rotas', rotas),
     corredores: pegar('corredores', corredores),
     cambio: pegar('cambio', cambio),

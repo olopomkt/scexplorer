@@ -4,7 +4,7 @@ import { ic, icTempo, link, esc, COND, nivelUV, TAG_TRANSITO, COR_TRANSITO } fro
 import { idadeMin } from '../dados/estado.js';
 import { vias, ordenarVias, ruim } from '../motor/vias.js';
 import { calor, tempoVivo, fluxo } from './cena.js';
-import { climaEmFloripa } from '../dados/cidade.js';
+import { NOME_ZONA, zonasComChuva } from '../motor/clima-zona.js';
 
 // Selo da origem do dado: exemplo, sem sinal ou atrasado. Real e em dia = nada.
 export function seloDado(estado, cls = '') {
@@ -44,13 +44,25 @@ export function linhaTrecho(tr) {
     <div><b>${nome ? esc(nome) : esc(tr.ref)}</b><small>${[onde, medida].filter(Boolean).join(' · ')}</small></div><span class="tag ${cls}">${tag}</span>${fluxo(tr.estado)}</div>`;
 }
 
+// De onde sai o "llueve / no llueve": medidor perto, dois modelos de acordo ou fontes divididas. E onde chove agora.
+export function notaChuva(estado) {
+  const c = estado?.clima;
+  if (!c || c.chovendo == null) return '';
+  const m = c.medidor, onde = m?.nome === 'aeroporto' ? t('Aeropuerto') : m?.nome;
+  const base = c.certeza === 'medida' && m
+    ? t(c.chovendo ? 'Llueve: medido hace {n} min en {m}' : 'Sin lluvia: medido hace {n} min en {m}', { m: esc(onde), n: m.min })
+    : c.certeza === 'estimada' ? t(c.chovendo ? 'Lluvia estimada: dos fuentes coinciden' : 'Sin lluvia: dos fuentes coinciden') : t('Las fuentes no coinciden: puede haber chaparrones cerca');
+  const outras = zonasComChuva(estado, estado.clima_zona || 'centro');
+  return `<div class="clima-n"><span>${ic(c.certeza === 'medida' ? 'check' : 'info')}${base}</span>${c.trovoada_perto ? `<span class="al">${ic('alerta')}${t('Tormenta cerca: si oís truenos, salí del agua')}</span>` : ''}${outras.length ? `<span>${ic('chuva')}${t('Llueve ahora: {z}', { z: outras.map((k) => t(NOME_ZONA[k])).join(', ') })}</span>` : ''}</div>`;
+}
+
 export function cardClima(estado, { compacto = false } = {}) {
   const c = estado?.clima;
   if (!c) return '';
   const uv = c.dia ? c.uv : c.uv_max_hoje;
   const uvRot = c.dia ? 'UV' : t('UV máx.');
   return link('/clima', `
-    <div><div class="ag">${climaEmFloripa() ? t('Ahora en Florianópolis') : t('Ahora en la Gran Florianópolis')}</div>
+    <div><div class="ag">${t('Ahora')} · ${t(NOME_ZONA[estado.clima_zona] || NOME_ZONA.centro)}</div>
       <div class="tt"><div class="t">${c.temp}°</div>${tempoVivo(c.icone)}</div>
       <div class="d">${t(COND[c.cond] || 'Nublado')}${compacto ? '' : ` · ${t('máx.')} ${c.max}° ${t('mín.')} ${c.min}°`}</div></div>
     <ul>
@@ -58,7 +70,7 @@ export function cardClima(estado, { compacto = false } = {}) {
       <li>${ic('sol')}${uvRot} <b class="${uv >= 6 ? 'alto' : ''}">${num(uv, 0)} · ${t(nivelUV(uv))}</b></li>
       <li>${ic('vento')}${t('Viento')} <b>${c.vento_kmh} km/h ${esc(rumo(c.vento_dir))}</b></li>
       <li>${ic('gota')}${t('Humedad')} <b>${c.umidade}%</b></li>
-    </ul>${calor(estado)}`, 'clima-m vidro');
+    </ul>${notaChuva(estado)}${calor(estado)}`, 'clima-m vidro');
 }
 
 export function previsaoDias(estado) {

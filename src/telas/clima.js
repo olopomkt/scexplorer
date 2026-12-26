@@ -6,6 +6,8 @@ import { optsPerfil } from '../motor/perfil.js';
 import { REGIOES } from '../conteudo/lugares.js';
 import { tx } from '../i18n.js';
 import { mar } from './cena.js';
+import { NOME_ZONA } from '../motor/clima-zona.js';
+import { escolherZona } from '../dados/clima-local.js';
 import { seloDado, cardClima, previsaoDias } from './comum.js';
 
 const LUA = { nova: 'Nueva', crescente: 'Creciente', quarto_crescente: 'Cuarto creciente', gibosa_crescente: 'Gibosa creciente', cheia: 'Llena', gibosa_minguante: 'Gibosa menguante', quarto_minguante: 'Cuarto menguante', minguante: 'Menguante' };
@@ -38,7 +40,6 @@ function curvaMare(eventos, data) {
 // Seta do vento: a direção do dado é DE ONDE vem; a seta aponta PARA ONDE sopla.
 const seta = (grau) => (grau == null ? '' : `<svg class="seta-v" viewBox="0 0 12 12" style="transform:rotate(${(grau + 180) % 360}deg)" aria-hidden="true"><path d="M6 1 10 10 6 8 2 10Z"/></svg>`);
 const AR = { 1: ['Buena', 'ok'], 2: ['Moderada', 'ok'], 3: ['Mala para sensibles', 'mid'], 4: ['Mala', 'bad'], 5: ['Muy mala', 'bad'], 6: ['Peligrosa', 'bad'] };
-const NOME_ZONA = { norte: 'Norte de la Isla', leste: 'Este y Lagoa', sul: 'Sur de la Isla', palhoca: 'Palhoça', gcr: 'Gob. Celso Ramos', portobelo: 'Porto Belo', bombinhas: 'Bombinhas' };
 
 function cardVentoAr(c, e) {
   if (c.vento_kmh == null) return '';
@@ -65,7 +66,8 @@ function cardZonas(e) {
   const lista = Object.entries(NOME_ZONA).filter(([k]) => z[k]);
   if (!lista.length) return '';
   return `<div class="mar-card vidro"><div class="det-cab"><b>${t('Por zona')}</b><small>${t('ahora · lluvia próx. 3 h')}</small></div>
-    <div class="zonas">${lista.map(([k, n]) => { const v = z[k]; return `<div class="zona"><span>${t(n)}</span>${icTempo(v.icone)}<b>${v.temp}°</b><em>${seta(v.vento_grau)}${v.vento_kmh}<small> km/h</small></em><i class="${v.chuva_prob_3h >= 50 ? 'chove' : ''}">${ic('gota')}${v.chuva_prob_3h}%</i></div>`; }).join('')}</div>
+    <p class="det-pico">${t('Tocá una zona para ver el clima de ahí.')}</p>
+    <div class="zonas">${lista.map(([k, n]) => { const v = z[k]; return `<button type="button" class="zona" data-zona-clima="${k}" aria-pressed="${k === (e.clima_zona || 'centro')}"><span>${t(n)}</span>${icTempo(v.icone)}<b>${v.temp}°</b><em>${seta(v.vento_grau)}${v.vento_kmh}<small> km/h</small></em><i class="${v.chovendo || v.chuva_prob_3h >= 50 ? 'chove' : ''}">${ic('gota')}${v.chovendo ? t('Llueve') : `${v.chuva_prob_3h}%`}</i></button>`; }).join('')}</div>
   </div>`;
 }
 
@@ -117,10 +119,10 @@ export const clima = {
     return `${cab(t('Clima y mar'))}
       <div class="seg-dias">${seg('dia', opcoes, dia)}</div>
       ${idx === 0 ? cardClima(e) : cardResumoDia(d, ondaDia)}
-      ${idx >= 2 ? cardCada3h(d) : `<div class="mar-card vidro"><div class="det-cab"><b>${t('Hora por hora')}</b><small>WeatherAPI</small></div>
+      ${idx >= 2 ? cardCada3h(d) : `<div class="mar-card vidro"><div class="det-cab"><b>${t('Hora por hora')}</b><small>${t(NOME_ZONA[e?.clima_zona] || NOME_ZONA.centro)}</small></div>
         <div class="horas-prev">${horas.map((x) => `<div><small>${hh(+x.t.slice(11, 13))}</small>${icTempo(x.icone)}<b>${x.temp}°</b><em class="${x.prob >= 50 ? 'chove' : ''}">${x.prob ? `${x.prob}%` : '&nbsp;'}</em>${x.uv >= 6 ? `<i class="uvh">UV ${num(x.uv, 0)}</i>` : '<i>&nbsp;</i>'}${x.vento != null ? `<i class="vh${x.rajada >= 45 ? ' forte' : ''}">${seta(x.grau)}${x.vento}</i>` : ''}</div>`).join('')}</div>
         ${horas.some((x) => x.vento != null) ? `<p class="det-pico">${t('Última fila: viento en km/h y hacia dónde sopla la flecha.')}</p>` : ''}</div>`}
-      ${idx === 0 ? cardVentoAr(c, e) + cardZonas(e) : ''}
+      ${idx === 0 ? cardZonas(e) + cardVentoAr(c, e) : ''}
       <div class="mar-card vidro"><div class="det-cab"><b>${t('Próximos días')}</b></div>${previsaoDias(e)}</div>
       <div class="mar-card vidro">
         <div class="det-cab"><b>${tituloMare}</b><small>${t('altura en metros')}</small></div>
@@ -139,7 +141,14 @@ export const clima = {
           ? (() => { const [n, tg, r] = cor(m.onda_m ?? 0); return `<div class="onda"><span>${t('Isla')}</span><div class="barra"><i style="width:${Math.min(100, (m.onda_m ?? 0) * 45)}%;background:var(--a-${n})"></i></div><b>${num(m.onda_m)} m</b><span class="tag ${tg}">${t(r)}</span></div><p class="det-pico">${t('El pronóstico no distingue las zonas hoy. Las playas de bahía suelen estar más calmas.')}</p>`; })()
           : ond.map(([k, v]) => { const [n, tg, r] = cor(v.onda_m); return `<div class="onda"><span>${esc(tx(REGIOES[k]))}</span><div class="barra"><i style="width:${Math.min(100, v.onda_m * 45)}%;background:var(--a-${n})"></i></div><b>${num(v.onda_m)} m</b><span class="tag ${tg}">${t(r)}</span></div>`; }).join('')}
       </div>
-      <p class="rodape-m">${m.fonte === 'Open-Meteo' ? t('Clima: WeatherAPI. Mar y mareas: Open-Meteo (modelo). Las mareas son de previsión: pueden variar unos minutos.') : t('Clima, mar y mareas: WeatherAPI. Las mareas son de previsión: pueden variar unos minutos.')}${dias.some((x) => x.fonte === 'Open-Meteo') ? ` ${t('Pronóstico a partir del 4.º día: Open-Meteo.')}` : ''}</p>${seloDado(e, 'baixo')}`;
+      <p class="rodape-m">${m.fonte === 'Open-Meteo' ? t('Clima: WeatherAPI y OpenWeather. Lluvia medida: Cemaden y aeropuerto (METAR). Mar y mareas: Open-Meteo (modelo). Las mareas son de previsión: pueden variar unos minutos.') : t('Clima, mar y mareas: WeatherAPI. Las mareas son de previsión: pueden variar unos minutos.')}${dias.some((x) => x.fonte === 'Open-Meteo') ? ` ${t('Pronóstico a partir del 4.º día: Open-Meteo.')}` : ''}</p>${seloDado(e, 'baixo')}`;
+  },
+  depois(raiz) {
+    raiz.querySelectorAll('[data-zona-clima]').forEach((b) => b.addEventListener('click', () => {
+      escolherZona(b.dataset.zonaClima);
+      b.dispatchEvent(new CustomEvent('sce-render', { bubbles: true }));
+      window.scrollTo({ top: 0 }); // o cartão do tempo, que mudou, fica no alto
+    }));
   },
 };
 export { nivelUV, diaSemana };

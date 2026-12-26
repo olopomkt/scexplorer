@@ -194,8 +194,12 @@
 
 /* clima por zona */
 .zonas { display: grid; gap: 0; margin-top: 6px; }
-.zona { display: grid; grid-template-columns: minmax(0, 1fr) 26px 38px 72px 52px; gap: 8px; align-items: center; padding: 9px 0; border-top: 1px solid var(--a-borda); font-size: 12.5px; }
+.zona { display: grid; grid-template-columns: minmax(0, 1fr) 26px 34px 68px 64px; gap: 8px; align-items: center; padding: 9px 0; border-top: 1px solid var(--a-borda); font-size: 12.5px; }
 .zona:first-child { border-top: 0; }
+button.zona { width: 100%; min-height: 44px; background: none; border-width: 1px 0 0; font-family: inherit; text-align: left; cursor: pointer; }
+.zona[aria-pressed="true"] span { color: var(--a-sec); }
+.zona i { white-space: nowrap; }
+@media (max-width: 380px) { .zona { grid-template-columns: minmax(0, 1fr) 22px 28px 60px 56px; gap: 5px; } .zona .ico-tempo { width: 22px; height: 22px; } }
 .zona span { color: var(--a-texto); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zona .ico-tempo { width: 24px; height: 24px; }
 .zona b { font: 700 14px var(--f-titulo); color: var(--a-forte); }

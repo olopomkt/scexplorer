@@ -1,5 +1,12 @@
 # CHECKPOINT — SC Explorer (24/12/2026)
 
+## 26/12/2026 · Clima por zona e chuva conferida (pedido do dono: "mostra que está chovendo e está um sol lascado")
+- **Causa:** a tela inicial, a animação e os avisos usavam 1 ponto (Centro) e 1 fonte que estima (WeatherAPI).
+- **Agora** (`api/_lib/tempo.mjs`): 10 zonas; pluviômetros do Cemaden + METAR do aeroporto + WeatherAPI + OpenWeather. Medidor perto manda; um modelo sozinho não basta para dizer chuva. `certeza`: medida, estimada ou incerta (aparece no cartão).
+- **App:** `src/dados/clima-local.js` escolhe a zona (toque em "Por zona" → localização já permitida → hospedagem → Centro). Lotação, decisor e roteiros usam a zona da praia. Aviso de chuva no celular diz onde.
+- **Limites:** sem medidor ativo em Gov. Celso Ramos, Tijucas, Porto Belo (Centro) e Canasvieiras. O Cemaden barra rajada de consultas: 1 por rodada, nunca em laço de teste. Epagri/Ciram bloqueia leitura automática.
+- Testes: `scripts/testar-tempo.mjs` (inclui o caso real de 26/12).
+
 ## 24/12/2026 (2ª entrega) · BR-101 e litoral norte, ônibus e custos
 - **Trânsito: 134 vias** (32 no litoral norte: Tijucas 5, Porto Belo 16, Bombinhas 11). BR-101 sem buraco de Biguaçu a Itapema nos 2 sentidos; alternativas por Santa Luzia e Pedro da Téia. Cadeia limitada a 38 km (`CADEIA_MAX_KM`) para caber na cota (~18,6 mil/mês).
 - **Ônibus** (`src/conteudo/transporte.js`): revisto com os quadros do Consórcio Fênix. A 212 só faz TISAN → TICEN; a ida é 332/331/221. Linhas de dia útil marcadas. `AVISOS_ONIBUS` tem prazo (`ate`) e some sozinho. Linhas novas: Palhoça 06, Ganchos, circular grátis de GCR, Tijucas, Itapema, Porto Belo e Bombinhas.

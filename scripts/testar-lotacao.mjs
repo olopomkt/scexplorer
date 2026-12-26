@@ -74,7 +74,7 @@ test('motivos: época e via lenta aparecem; de madrugada não há motivo', () =>
   em(as('2026-12-28', 4), () => assert.deepEqual(motivosLotacao(est, p), []));
 });
 test('litoral norte: zona de clima e de mar, e distância por terra (nunca pelo mar)', () => {
-  assert.equal(zonaClima(P('praiatijucas')), 'portobelo');
+  assert.equal(zonaClima(P('praiatijucas')), 'tijucas'); // ponto próprio desde 26/12/2026
   assert.equal(zonaMar(P('pereque')), 'bombinhas');
   assert.ok(distRota(P('palmas'), P('praiabombinhas')) > 1.4 * distKm(P('palmas'), P('praiabombinhas')));
 });

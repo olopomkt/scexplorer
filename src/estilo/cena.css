@@ -39,6 +39,10 @@
 .mar-cx > small { position: absolute; right: 14px; top: 16px; color: var(--a-texto-2); font-size: 12px; }
 
 /* nível de calor */
+.clima-n { grid-column: 1 / -1; display: grid; gap: 5px; font-size: 12px; line-height: 1.4; color: var(--a-texto-2); }
+.clima-n span { display: flex; align-items: flex-start; gap: 6px; }
+.clima-n .ic { width: 14px; height: 14px; flex: none; margin-top: 1px; color: var(--a-sec); }
+.clima-n .al, .clima-n .al .ic { color: var(--a-media); font-weight: 600; }
 .calor-v { grid-column: 1 / -1; display: grid; gap: 7px; padding-top: 10px; border-top: 1px solid var(--a-borda); --cv: var(--a-baixa); }
 .cv-fresco { --cv: var(--a-sec); } .cv-calor { --cv: var(--a-media); } .cv-muito { --cv: var(--a-coral); } .cv-perigo { --cv: var(--a-alta); }
 .cv-t { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; color: var(--a-texto-2); }

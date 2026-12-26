@@ -20,9 +20,9 @@ const T = {
   inmet: L3('Alerta {n} del INMET: {e}', 'Alerta {n} do INMET: {e}', 'INMET {n} alert: {e}'),
   inmetTxt: L3('En la Gran Florianópolis, {q}. {c}', 'Na Grande Florianópolis, {q}. {c}', 'In Greater Florianópolis, {q}. {c}'),
   chuva: L3('Lluvia cerca de las {h}', 'Chuva perto das {h}', 'Rain around {h}'),
-  chuvaTxt: L3('{p}% de probabilidad en la Gran Florianópolis, {q} aprox. Buen momento para un plan bajo techo.',
-    '{p}% de chance na Grande Florianópolis, {q} aprox. Bom momento para um programa coberto.',
-    '{p}% chance in Greater Florianópolis, {q} approx. Good time for an indoor plan.'),
+  chuvaTxt: L3('{p}% de probabilidad en {z}, {q} aprox. Buen momento para un plan bajo techo.',
+    '{p}% de chance em {z}, {q} aprox. Bom momento para um programa coberto.',
+    '{p}% chance in {z}, {q} approx. Good time for an indoor plan.'),
   uv: L3('UV extremo hoy de {a} a {b}', 'UV extremo hoje das {a} às {b}', 'Extreme UV today, {a} to {b}'),
   uvTxt: L3('Índice {n} en la Gran Florianópolis. Buscá sombra en ese horario, usá protector y renovalo cada 2 horas.',
     'Índice {n} na Grande Florianópolis. Procure sombra nesse horário, use protetor e renove a cada 2 horas.',
@@ -101,6 +101,22 @@ function quando(forma, iso, agora, l) {
 }
 const acao = (k, url) => ({ acao: k, titulo: ACAO[k], url });
 
+const GRANDE = L3('la Gran Florianópolis', 'toda a Grande Florianópolis', 'all of Greater Florianópolis');
+const ZONA = {
+  norte: L3('el norte de la Isla', 'norte da Ilha', 'the north of the Island'), centro: L3('el Centro', 'Centro', 'downtown'), leste: L3('el este y la Lagoa', 'leste e Lagoa', 'the east and Lagoa'),
+  sul: L3('el sur de la Isla', 'sul da Ilha', 'the south of the Island'), continente: L3('São José', 'São José', 'São José'), palhoca: L3('Palhoça', 'Palhoça', 'Palhoça'), gcr: L3('Gob. Celso Ramos', 'Gov. Celso Ramos', 'Gov. Celso Ramos'),
+  tijucas: L3('Tijucas', 'Tijucas', 'Tijucas'), portobelo: L3('Porto Belo', 'Porto Belo', 'Porto Belo'), bombinhas: L3('Bombinhas', 'Bombinhas', 'Bombinhas'),
+};
+const GRUPOS_CHUVA = [{ zonas: ['norte', 'centro', 'leste', 'sul', 'continente', 'palhoca', 'gcr'] }, ...['tijucas', 'portobelo', 'bombinhas'].map((k) => ({ zonas: [k], cidade: k }))];
+// Chuva a caminho naquela zona: seca agora e uma das 2 próximas horas com 70%+ (média das duas fontes) e 1 mm+. → { t, prob, ate } ou null
+function chuvaChegando(z, agora) {
+  if (!z || z.chovendo) return null;
+  const horas = (z.horas || []).filter((x) => new Date(x.t) > agora);
+  const i = horas.slice(0, 2).findIndex((x) => x.prob >= 70 && x.mm >= 1);
+  if (i < 0) return null;
+  let fim = i; while (fim + 1 < horas.length && fim - i < 5 && horas[fim + 1].prob >= 60) fim++;
+  return { t: horas[i].t, prob: horas[i].prob, ate: new Date(new Date(horas[fim].t).getTime() + 36e5).toISOString() };
+}
 // Lista os avisos que valem AGORA (cada um com chave única). Quem decide quem recebe é enviarAvisos().
 // Campos: chave, tipo (chuva|uv|transito|mar: o interruptor da pessoa), grave (INMET laranja/vermelho), cidade (slug,
 // só trânsito), url, tag, ts (hora do dado), expira, emoji (no máximo 1, só no título), titulo(l), texto(l), acoes.
@@ -119,16 +135,21 @@ export function avisosDaRodada(e, agora = new Date()) {
       acoes: [acao(ACAO_GRUPO[g], ROTA.horas)],
     });
   }
-  const horas = (e.clima?.horas || []).filter((x) => new Date(x.t) > agora);
-  const ip = horas.slice(0, 2).findIndex((x) => x.prob >= 70 && x.mm >= 1);
-  if (ip >= 0 && !['chuva', 'tormenta'].includes(e.clima?.cond)) {
-    const prox = horas[ip];
-    let fim = ip; while (fim + 1 < horas.length && fim - ip < 5 && horas[fim + 1].prob >= 60) fim++;
-    const ate = new Date(new Date(horas[fim].t).getTime() + 36e5).toISOString();
+  // Chuva por zona (26/12/2026): diz ONDE. A Grande Florianópolis é um aviso só; o litoral norte, um por cidade (só para quem escolhe).
+  for (const g of GRUPOS_CHUVA) {
+    // sem horas por zona (leitura que falhou): a Grande Florianópolis usa a previsão geral
+    const semZonas = !g.cidade && !g.zonas.some((k) => e.zonas?.[k]?.horas);
+    const geral = semZonas && chuvaChegando({ chovendo: ['chuva', 'tormenta'].includes(e.clima?.cond), horas: e.clima?.horas }, agora);
+    const achou = semZonas ? (geral ? [[null, geral]] : []) : g.zonas.map((k) => [k, chuvaChegando(e.zonas?.[k], agora)]).filter(([, x]) => x);
+    if (!achou.length) continue;
+    const todas = semZonas || (achou.length === g.zonas.length && achou.length > 3);
+    const prox = achou.reduce((a, [, x]) => (x.t < a.t ? x : a), achou[0][1]), prob = Math.max(...achou.map(([, x]) => x.prob));
+    const ate = achou.reduce((a, [, x]) => (x.ate > a ? x.ate : a), '');
+    const onde = (l) => (todas ? GRANDE[l] : achou.map(([k]) => ZONA[k][l]).join(', '));
     out.push({
-      chave: `chuva:${data}:${Math.floor(h / 6)}`, tipo: 'chuva', grave: false, url: ROTA.horas, tag: 'chuva', ts, expira: ate, emoji: '🌧️',
+      chave: `chuva:${data}:${Math.floor(h / 6)}${g.cidade ? `:${g.cidade}` : ''}`, tipo: 'chuva', grave: false, ...(g.cidade ? { cidade: g.cidade } : {}), url: ROTA.horas, tag: 'chuva', ts, expira: ate, emoji: '🌧️',
       titulo: (l) => f(T.chuva[l], { h: horaLocal(prox.t, l) }),
-      texto: (l) => f(T.chuvaTxt[l], { p: prox.prob, q: quando('ate', ate, agora, l) }),
+      texto: (l) => f(T.chuvaTxt[l], { p: prob, z: onde(l), q: quando('ate', ate, agora, l) }),
       acoes: [acao('horas', ROTA.horas), acao('plano', ROTA.planoChuva)],
     });
   }
@@ -222,7 +243,7 @@ export async function enviarAvisos(E, db, estado, anterior, agora = new Date(), 
   const quer = (s, a) => {
     const p = s.avisos || {};
     if (!a.grave && p[a.tipo] === false) return false; // grave do INMET passa mesmo com o tipo desligado
-    if (a.tipo === 'transito') { if (!cidadeInteressa(cidadesValidas(p.cidades), a.cidade)) return false; }
+    if (a.tipo === 'transito' || (a.tipo === 'chuva' && a.cidade)) { if (!cidadeInteressa(cidadesValidas(p.cidades), a.cidade)) return false; }
     return true;
   };
   const silenciosa = (s) => s.avisos?.silencio !== false; // padrão: silêncio ligado

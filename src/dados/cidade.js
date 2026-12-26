@@ -4,8 +4,10 @@
 // Sem permissão, sem resposta ou fora das 5 → "Gran Florianópolis". O município sai offline (src/dados/municipio.js).
 import { t } from '../i18n.js';
 import { municipioDe } from './municipio.js';
+import { CENTRO_ZONA, distKm } from '../motor/geo.js';
 
 let atual = null; // 'Florianópolis' | 'São José' | 'Palhoça' | 'Biguaçu' | 'Gov. Celso Ramos' | null
+let zona = null; // zona de clima da posição (chave de CENTRO_ZONA), ou null sem posição ou longe da região
 let ultimaLeitura = 0;
 const REVER_MS = 10 * 60e3;
 
@@ -13,9 +15,12 @@ export const cidadeAtual = () => atual;
 // Nome para rótulo: a cidade atual ou a região.
 export const nomeLugar = () => atual || t('Gran Florianópolis');
 
-// O clima vem de UM ponto (WeatherAPI em -27.59,-48.55, centro de Florianópolis: CIDADE em api/_lib/coletor.mjs).
-// O nome da cidade só aparece no clima se a pessoa está em Florianópolis; nas outras (ou sem localização), a região.
-export const climaEmFloripa = () => atual === 'Florianópolis';
+// Zona de clima mais perto da posição (até 25 km). O clima é por zona desde 26/12/2026: src/dados/clima-local.js.
+export const zonaAtual = () => zona;
+export function zonaDoPonto(pos) {
+  const [k, d] = Object.entries(CENTRO_ZONA).map(([id, c]) => [id, distKm(pos, c)]).sort((a, b) => a[1] - b[1])[0];
+  return d <= 25 ? k : null;
+}
 
 // Redesenha do jeito que o app já faz (main.js escuta 'sce-render'); detail.cidade deixa o main.js poupar formulário.
 function avisar() {
@@ -27,8 +32,9 @@ export function informarPosicao(pos, { silencioso = false } = {}) {
   if (!pos) return;
   ultimaLeitura = Date.now();
   const nova = municipioDe(pos.lat, pos.lon);
-  if (nova === atual) return;
-  atual = nova;
+  const novaZona = zonaDoPonto(pos);
+  if (nova === atual && novaZona === zona) return;
+  atual = nova; zona = novaZona;
   if (!silencioso) avisar();
 }
 
@@ -49,7 +55,7 @@ export async function iniciarCidade() {
   if (st.state === 'granted') ler();
   st.onchange = () => {
     if (st.state === 'granted') ler();
-    else if (atual) { atual = null; avisar(); } // permissão retirada: volta para a região
+    else if (atual || zona) { atual = null; zona = null; avisar(); } // permissão retirada: volta para a região
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && st.state === 'granted' && Date.now() - ultimaLeitura > REVER_MS) ler();

@@ -40,4 +40,17 @@ export const DCE = {
   'Con el cartão pagás una vez y cambiás de colectivo en la terminal, dentro de 3 horas.': ['Com o cartão você paga uma vez e troca de ônibus no terminal, em até 3 horas.', 'With the transit card you pay once and change buses at the terminal within 3 hours.'],
   'Líneas, terminales, tarifas y buses a las otras ciudades, de Palhoça a Bombinhas.': ['Linhas, terminais, tarifas e ônibus para as outras cidades, de Palhoça a Bombinhas.', 'Lines, terminals, fares and buses to other cities, from Palhoça to Bombinhas.'],
   'Datos útiles de {c}': ['Dados úteis de {c}', 'Useful info: {c}'],
+  // clima por zona (26/12/2026)
+  'Centro de Florianópolis': ['Centro de Florianópolis', 'Downtown Florianópolis'], 'Aeropuerto': ['Aeroporto', 'Airport'], 'Llueve': ['Chove', 'Raining'],
+  'Clima ahora': ['Clima agora', 'Weather now'],
+  'Llueve: medido hace {n} min en {m}': ['Chove: medido há {n} min em {m}', 'Raining: measured {n} min ago at {m}'],
+  'Sin lluvia: medido hace {n} min en {m}': ['Sem chuva: medido há {n} min em {m}', 'No rain: measured {n} min ago at {m}'],
+  'Lluvia estimada: dos fuentes coinciden': ['Chuva estimada: duas fontes concordam', 'Rain estimated: two sources agree'],
+  'Sin lluvia: dos fuentes coinciden': ['Sem chuva: duas fontes concordam', 'No rain: two sources agree'],
+  'Las fuentes no coinciden: puede haber chaparrones cerca': ['As fontes não concordam: pode haver pancadas por perto', 'Sources disagree: there may be showers nearby'],
+  'Tormenta cerca: si oís truenos, salí del agua': ['Tempestade por perto: se ouvir trovão, saia da água', 'Storm nearby: if you hear thunder, get out of the water'],
+  'Llueve ahora: {z}': ['Chove agora: {z}', 'Raining now: {z}'],
+  'Llueve ahora en la zona': ['Está chovendo na zona', 'Raining now in the area'],
+  'Tocá una zona para ver el clima de ahí.': ['Toque numa zona para ver o clima de lá.', 'Tap an area to see its weather.'],
+  'Clima: WeatherAPI y OpenWeather. Lluvia medida: Cemaden y aeropuerto (METAR). Mar y mareas: Open-Meteo (modelo). Las mareas son de previsión: pueden variar unos minutos.': ['Clima: WeatherAPI e OpenWeather. Chuva medida: Cemaden e aeroporto (METAR). Mar e marés: Open-Meteo (modelo). As marés são de previsão: podem variar alguns minutos.', 'Weather: WeatherAPI and OpenWeather. Measured rain: Cemaden and airport (METAR). Sea and tides: Open-Meteo (model). Tides are forecasts and may vary by a few minutes.'],
 };

@@ -13,7 +13,7 @@ export const faceDe = (p) => FACES[p.id] ?? p.face ?? null;
 // zona do clima/mar de cada região (as baías do "centro" e do continente ficam a norte ou a sul da ponte)
 export const zonaDe = zonaClima;
 // zona do MAR: o litoral norte tem um ponto só, em frente a Bombinhas
-export const zonaMar = (p) => (LITORAL_NORTE.includes(p.regiao) ? 'bombinhas' : zonaClima(p));
+export const zonaMar = (p) => (LITORAL_NORTE.includes(p.regiao) ? 'bombinhas' : p.regiao === 'centro' || p.regiao === 'continente' ? (p.lat > -27.6 ? 'norte' : 'sul') : p.regiao);
 const difAng = (a, b) => { const d = Math.abs((((a - b) % 360) + 360) % 360); return d > 180 ? 360 - d : d; };
 const ROTA_REGIAO = { norte: 'jurere', leste: 'lagoa', sul: 'campeche', palhoca: 'guarda', gcr: 'gcr', portobelo: 'portobelo', bombinhas: 'bombinhas' };
 
@@ -68,7 +68,8 @@ export function avaliar(estado, p, opts = {}) {
 
   // chuva na zona (próx. 3 h)
   const z = estado?.zonas?.[zonaDe(p)];
-  if (z) { if (z.chuva_prob_3h >= 60) { s -= 18; contras.push(['Lluvia probable en la zona']); } else if (z.chuva_prob_3h <= 20) { s += 4; motivos.push(['Sin lluvia prevista en la zona']); } }
+  if (z?.chovendo) { s -= 30; contras.push(['Llueve ahora en la zona']); }
+  else if (z) { if (z.chuva_prob_3h >= 60) { s -= 18; contras.push(['Lluvia probable en la zona']); } else if (z.chuva_prob_3h <= 20) { s += 4; motivos.push(['Sin lluvia prevista en la zona']); } }
 
   // perfil
   const tg = new Set(p.tags || []);

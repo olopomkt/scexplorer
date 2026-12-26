@@ -19,6 +19,7 @@
 //  · alerta laranja/vermelho do INMET tira trilha, cachoeira e barco (chuva) ou o mar aberto (vento);
 //  · cada parada leva um `motivo` (por que foi escolhida) e o pôr do sol, a hora de sair da parada anterior.
 import { CATALOGO, CATS_NOITE } from '../conteudo/catalogo.js';
+import { climaNaZona } from './clima-zona.js';
 import { CENTRO_ZONA, distKm, distRota, naJanelaPraia, ladoDe, naPonteNoPico, faceDe, vePorDoSol, ventoDoDia, relacaoVentoDia, ondaDoDia, chuvaNaJanela, estiaAs } from './geo.js';
 import { FORA_DA_ILHA } from '../conteudo/lugares.js';
 import { abertoAs, fechadoNoDia } from './horario.js';
@@ -162,6 +163,7 @@ export function ordenarPorCaminho(itens, inicio = null) {
 // recentes = ids dos roteiros dos últimos dias (pesam contra: o roteiro muda de um dia para o outro).
 export function montarRoteiro({ dia, estilo = 'clasico', por = null, chuvaForcada = false, perfil = null, carro = true, zona = null, variante = 0, evitar = null,
   evitarPontos = null, ritmo = null, gostos = null, horario = null, base = null, pequenos = false, estado = null, agora = null, recentes = null } = {}) {
+  estado = climaNaZona(estado, zona || base); // chuva e horas do lugar do roteiro, não do Centro
   const G = gostos || new Set();
   const REC = new Set(recentes || []);
   const data = dia?.data || null;
@@ -202,7 +204,7 @@ export function montarRoteiro({ dia, estilo = 'clasico', por = null, chuvaForcad
 
   // vento que vale para a praia: o da zona dela agora (estado.zonas), se a parada é nas próximas ~2 h; senão o do dia
   const ventoPara = (l, mn) => {
-    const z = estado?.zonas?.[l.regiao === 'tijucas' ? 'portobelo' : l.regiao];
+    const z = estado?.zonas?.[l.regiao];
     if (mn != null && perto(mn) && z && z.vento_grau != null && z.vento_kmh != null && (!estado.zonas.lido_em || fresco(estado.zonas.lido_em))) return { grau: z.vento_grau, kmh: z.vento_kmh, zona: true };
     return vento;
   };

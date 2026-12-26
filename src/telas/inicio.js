@@ -16,7 +16,7 @@ import { seloDado, resumoTransito, linhaTrecho, cardClima, previsaoDias } from '
 import { botaoInstalar } from './instalar.js';
 import { conviteInicio } from './metricas.js';
 import { ceu, mar } from './cena.js';
-import { cidadeAtual, nomeLugar, climaEmFloripa } from '../dados/cidade.js';
+import { cidadeAtual, nomeLugar } from '../dados/cidade.js';
 
 // As 8 cidades cobertas pelo app. Cada nome não quebra no meio; a linha quebra entre cidades.
 const CIDADES = ['Florianópolis', 'São José', 'Palhoça', 'Biguaçu', 'Gov. Celso Ramos', 'Tijucas', 'Porto Belo', 'Bombinhas'];
@@ -102,7 +102,7 @@ function computador(estado) {
     </div>
   </div>
   <div class="grade-desk">
-    <section class="card vidro c4"><h2>${ic('sol')}${climaEmFloripa() ? t('Clima ahora en Florianópolis') : t('Clima ahora en la Gran Florianópolis')}</h2>${cardClima(estado)}</section>
+    <section class="card vidro c4"><h2>${ic('sol')}${t('Clima ahora')}</h2>${cardClima(estado)}</section>
     <section class="card vidro c4"><h2>${ic('calendario')}${t('Próximos días')}${link('/clima', ic('seta'), 'mais', ` aria-label="${t('Ver más')}"`)}</h2>${previsaoDias(estado)}</section>
     <section class="card c4 foto transito-d escuro-fixo">${img('avenida')}
       <h2>${ic('carro')}${t('Tránsito en la Isla')}</h2>
