@@ -41,6 +41,9 @@ test('sem medidor perto (GCR): uma fonte sozinha não basta; as duas juntas sim'
 test('só a WeatherAPI no ar: vale o que ela diz, marcado como incerto', () => {
   const r = decidirTempo({ ponto: P.gcr, wa: chuvaWA, ow: null });
   assert.equal(r.chovendo, true); assert.equal(r.certeza, 'incerta');
+  // caso real de 26/12 às 19h24 em Gov. Celso Ramos: chuvisco de uma fonte só não vira chuva
+  assert.equal(decidirTempo({ ponto: P.gcr, wa: { code: 1153, mm: 0.55, nuvens: 93 }, ow: null }).chovendo, false);
+  assert.equal(lerPluviometros([cem(6291, 0, '22:40')], agora)[0].min, null);
 });
 test('leitura velha não conta: chuva até 25 min, seco até 75 min', () => {
   assert.equal(lerPluviometros([cem(8480, 1, '21:30')], agora).length, 0);

@@ -28,7 +28,7 @@ export function lerPluviometros(lista, agora) {
     if (!est || t == null || x.ultimovalor == null || x.ultimovalor === '' || !Number.isFinite(mm)) continue;
     const idade = Math.round((agora - t) / 6e4);
     if (idade < -60 || idade > (mm > 0 ? 25 : 75)) continue;
-    out.push({ nome: est[0], ponto: [est[1], est[2]], mm, min: Math.max(0, idade) });
+    out.push({ nome: est[0], ponto: [est[1], est[2]], mm, min: idade < -5 ? null : Math.max(0, idade) }); // relógio adiantado: não dá para dizer há quantos minutos
   }
   return out;
 }
@@ -65,7 +65,8 @@ export function decidirTempo({ ponto, wa, ow, pluvs = [], metar = null }) {
   if (seco) s -= pesoDist(seco.km);
   if (pMetar) s += metar.chuva ? pMetar : -pMetar;
   if (ow) s += owChove ? 1.5 : -1.5;
-  if (wa) s += waChove ? 1 : -1;
+  // sozinha (OpenWeather fora do ar e sem medidor), a WeatherAPI só vale para chuva de verdade: o chuvisco dela erra muito
+  if (wa) s += waChove ? (ow || wa.mm >= 1 ? 1 : 0.5) : -1;
   // os dois modelos dizem chuva e o medidor seco não é do lado (> 5 km): pancada de verão cabe nessa distância
   const certo = molhado && molhado.km <= 8 && !(seco && seco.km < molhado.km - 3);
   const chovendo = !!certo || s >= 1;

@@ -50,7 +50,8 @@ export function notaChuva(estado) {
   if (!c || c.chovendo == null) return '';
   const m = c.medidor, onde = m?.nome === 'aeroporto' ? t('Aeropuerto') : m?.nome;
   const base = c.certeza === 'medida' && m
-    ? t(c.chovendo ? 'Llueve: medido hace {n} min en {m}' : 'Sin lluvia: medido hace {n} min en {m}', { m: esc(onde), n: m.min })
+    ? m.min == null ? t(c.chovendo ? 'Llueve: medido en la última hora en {m}' : 'Sin lluvia: medido en la última hora en {m}', { m: esc(onde) })
+    : t(c.chovendo ? 'Llueve: medido hace {n} min en {m}' : 'Sin lluvia: medido hace {n} min en {m}', { m: esc(onde), n: m.min })
     : c.certeza === 'estimada' ? t(c.chovendo ? 'Lluvia estimada: dos fuentes coinciden' : 'Sin lluvia: dos fuentes coinciden') : t('Las fuentes no coinciden: puede haber chaparrones cerca');
   const outras = zonasComChuva(estado, estado.clima_zona || 'centro');
   return `<div class="clima-n"><span>${ic(c.certeza === 'medida' ? 'check' : 'info')}${base}</span>${c.trovoada_perto ? `<span class="al">${ic('alerta')}${t('Tormenta cerca: si oís truenos, salí del agua')}</span>` : ''}${outras.length ? `<span>${ic('chuva')}${t('Llueve ahora: {z}', { z: outras.map((k) => t(NOME_ZONA[k])).join(', ') })}</span>` : ''}</div>`;

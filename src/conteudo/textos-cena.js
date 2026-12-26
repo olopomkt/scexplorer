@@ -45,6 +45,8 @@ export const DCE = {
   'Clima ahora': ['Clima agora', 'Weather now'],
   'Llueve: medido hace {n} min en {m}': ['Chove: medido há {n} min em {m}', 'Raining: measured {n} min ago at {m}'],
   'Sin lluvia: medido hace {n} min en {m}': ['Sem chuva: medido há {n} min em {m}', 'No rain: measured {n} min ago at {m}'],
+  'Llueve: medido en la última hora en {m}': ['Chove: medido na última hora em {m}', 'Raining: measured within the last hour at {m}'],
+  'Sin lluvia: medido en la última hora en {m}': ['Sem chuva: medido na última hora em {m}', 'No rain: measured within the last hour at {m}'],
   'Lluvia estimada: dos fuentes coinciden': ['Chuva estimada: duas fontes concordam', 'Rain estimated: two sources agree'],
   'Sin lluvia: dos fuentes coinciden': ['Sem chuva: duas fontes concordam', 'No rain: two sources agree'],
   'Las fuentes no coinciden: puede haber chaparrones cerca': ['As fontes não concordam: pode haver pancadas por perto', 'Sources disagree: there may be showers nearby'],
