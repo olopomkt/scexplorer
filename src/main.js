@@ -317,6 +317,7 @@ async function atualizar() {
   buscando = true;
   try { estado = await carregarEstado(); estadoFalhou = !estado; } catch (e) { console.error(e); estadoFalhou = !estado; }
   buscando = false;
+  sincronizarPush(); // hospedagem, favoritas ou carro mudaram? a inscrição dos avisos acompanha (sem mudança, não envia)
   if (!telaAtual?.formulario || desenhouEspera) render({ manterScroll: true });
 }
 addEventListener('sce-saiu', () => { estado = null; uiPorRota.clear(); });

@@ -116,12 +116,11 @@ test('push: timeout de 5 s, 404 apaga, erro soma falhas, entregue zera e marca u
     if (s.endpoint.endsWith('/2')) throw Object.assign(new Error('gone'), { statusCode: 410 });
     if (s.endpoint.endsWith('/3')) throw Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' });
   };
-  const { enviados, res } = await enviarAvisos(E_PUSH, db, ESTADO_INMET, null, MEIO_DIA, { enviar });
-  assert.ok(enviados['inmet:a1']);
+  const res = await enviarAvisos(E_PUSH, db, ESTADO_INMET, MEIO_DIA, { enviar });
   assert.ok(opcoes.every((o) => o.timeout === TIMEOUT_PUSH_MS));
-  assert.deepEqual(res, { novos: 1, entregas: 1, removidas: 1, falhas: 1, adiados: 0, agrupadas: 0, teto: 0 });
+  assert.deepEqual(res, { avisos: 1, entregas: 1, removidas: 1, falhas: 1, agrupadas: 0 });
   assert.ok(chamadas.some((c) => c.method === 'DELETE' && c.caminho === 'push_inscricoes?id=in.(2)'));
-  assert.ok(chamadas.some((c) => c.method === 'PATCH' && c.caminho === 'push_inscricoes?id=in.(1)' && c.body.falhas === 0 && c.body.ultimo_envio));
+  assert.ok(chamadas.some((c) => c.method === 'PATCH' && c.caminho === 'push_inscricoes?id=in.(1)' && c.body.falhas === 0 && c.body.ultimo_envio && c.body.enviados['inmet:a1']));
   assert.ok(chamadas.some((c) => c.method === 'PATCH' && c.caminho === 'push_inscricoes?id=eq.3' && c.body.falhas === 4));
   assert.equal(corpos['1'].titulo, '⚠️ Alerta naranja del INMET: Tormenta', 'evento do INMET traduzido (es), 1 emoji por ser grave');
   assert.equal(corpos['3'].titulo, '⚠️ Alerta laranja do INMET: Tempestade');

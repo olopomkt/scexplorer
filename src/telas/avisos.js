@@ -41,7 +41,7 @@ export const avisos = {
     const nada = !vigentes.length && !proximos.length && !passados;
     return `${cab(t('Avisos'), { voltar: false, dir: agora.length ? `<span class="pilula agora">${agora.length === 1 ? t('1 activo') : t('{n} activos', { n: agora.length })}</span>` : '' })}
       ${cartaoIphone()}
-      ${chips('cat', [['todos', t('Todos')], ['chuva', t('Clima')], ['uv', 'UV'], ['mar', t('Mar')], ['transito', t('Tránsito')]], cat)}
+      ${chips('cat', [['todos', t('Todos')], ['chuva', t('Clima')], ['uv', 'UV'], ['mar', t('Mar')], ['transito', t('Tránsito')], ['praia', t('Playas')]], cat)}
       <div class="av-tela">
         ${nada ? vazio(`${ic('check')} ${t('Todo tranquilo por ahora. Te avisamos acá si algo cambia.')}`) : ''}
         ${secao(t('Ahora'), vigentes, 'vigentes')}${secao(t('Próximos'), proximos)}${passados}

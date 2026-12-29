@@ -4,7 +4,8 @@ import { prefs } from '../prefs.js';
 import { ic, img, link, esc, fotoDoMomento, lot, foto } from '../ui.js';
 import { lotacaoAgora, nivelRegiao } from '../motor/lotacao.js';
 import { dicasDoMomento } from '../motor/dicas.js';
-import { sinoAvisos } from './painel-avisos.js';
+import { sinoAvisos, cartaoAviso } from './painel-avisos.js';
+import { avisosAgora } from '../dados/avisos-locais.js';
 import { montarRoteiro } from '../motor/roteiro.js';
 import { decidir, noEntorno } from '../motor/decisor.js';
 import { optsPerfil, temPerfil } from '../motor/perfil.js';
@@ -29,6 +30,15 @@ function ctaDecisor(estado) {
   const d = decidir(estado, optsPerfil());
   const sub = d.noite ? t('De noche: dónde comer y salir') : d.top[0] ? t('Ahora te conviene: {p}', { p: d.top[0].praia.nome }) : '';
   return link('/ahora', `<span class="q">${ic('alvo')}</span><div><b>${t('¿Adónde voy ahora?')}</b><small>${esc(sub)}</small></div>${ic('seta', 'seta')}`, 'dec-cta vidro');
+}
+
+// "Ahora mismo": as 3 coisas que mais atrapalham agora, cada uma com a saída (mesmos cartões da tela Avisos)
+function agoraMesmo(estado) {
+  const peso = (a) => (a.grave ? 9 : 0) + ({ transito: 3, praia: 2, chuva: 2, mar: 1 }[a.cat] || 0) + (a.cor === 'var(--a-alta)' ? 2 : 0);
+  const l = avisosAgora(estado).filter((a) => !a.inicio || Date.parse(a.inicio) <= Date.now()).map((a, i) => [a, i]).sort((x, y) => peso(y[0]) - peso(x[0]) || x[1] - y[1]).map(([a]) => a);
+  const f = l.filter((a) => a.cat === 'transito').slice(0, 2), r = l.filter((a) => a.cat !== 'transito').slice(0, 1);
+  const top = [...f, ...r].sort((a, b) => peso(b) - peso(a));
+  return top.length ? `<section class="agora-m"><div class="sec-c"><h2>${t('Ahora mismo')}</h2>${link('/avisos', `${t('Ver más')}${ic('seta')}`)}</div><div class="av-lista">${top.map((a) => cartaoAviso(a)).join('')}</div></section>` : '';
 }
 
 const marca = () => `<div class="lock"><svg viewBox="0 0 128 72" aria-hidden="true"><use href="#marca"/></svg><div class="wm"><b>SC</b> Explorer</div></div>`;
@@ -58,6 +68,7 @@ function celular(estado) {
   <div class="corpo">
     ${link('/explorar?buscar=1', `${ic('busca')}${t('¿Qué querés hacer hoy?')}`, 'busca-c vidro')}
     ${ctaDecisor(estado)}
+    ${agoraMesmo(estado)}
     ${conviteInicio()}
     ${temPerfil() ? '' : link('/mi-perfil?paso=1', `${ic('pessoa')}<span><b>${t('Configurá tu perfil')}</b><small>${t('Sugerencias según tu ritmo, tus gustos y dónde te hospedás.')}</small></span>${ic('seta')}`, 'pv-cta vidro')}
     ${ctaHablar()}
@@ -102,6 +113,7 @@ function computador(estado) {
     </div>
   </div>
   <div class="grade-desk">
+    ${agoraMesmo(estado)}
     <section class="card vidro c4"><h2>${ic('sol')}${t('Clima ahora')}</h2>${cardClima(estado)}</section>
     <section class="card vidro c4"><h2>${ic('calendario')}${t('Próximos días')}${link('/clima', ic('seta'), 'mais', ` aria-label="${t('Ver más')}"`)}</h2>${previsaoDias(estado)}</section>
     <section class="card c4 foto transito-d escuro-fixo">${img('avenida')}

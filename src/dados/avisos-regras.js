@@ -3,18 +3,25 @@
 //
 // SILÊNCIO (22h–7h, horário de Brasília, America/Sao_Paulo): nele só passa alerta GRAVE do INMET, que é
 // nível laranja ("Perigo") ou vermelho ("Grande Perigo"). Amarelo ("Perigo Potencial") NÃO é grave: espera.
-// O resto espera até as 7h e só sai se ainda fizer sentido na 1ª rodada depois das 7h; se o dado sumiu
-// (chuva passou, acidente liberado, alerta acabou), cai sem ser enviado. A pessoa pode desligar o silêncio.
-// TETO: 4 notificações por pessoa por dia (dia de Brasília). Alerta grave do INMET fica fora da conta e passa
-// mesmo com o teto batido. Uma notificação que agrupa vários avisos conta 1.
-// AGRUPAMENTO: 2 ou mais avisos para a mesma pessoa na mesma rodada viram UMA notificação (lista no corpo).
+// O resto espera as 7h e só sai se ainda valer. A pessoa pode desligar o silêncio.
+// RITMO (29/12/2026, pedido do dono: 3 a 6 por dia): 3 avisos FIXOS com o dia pronto (ROTINA: plano da manhã, volta da
+// praia e véspera) + até 3 por ACONTECIMENTO (fila, acidente, chuva, praia cheia…). TETO_DIA = 6; alerta grave do INMET
+// fica fora da conta. tetoDaHora() segura vagas: a manhã não gasta os avisos da volta da praia.
+// AGRUPAMENTO: uma notificação por rodada; o aviso principal manda e os outros entram como linhas. Conta 1.
 import { municipioDe } from './municipio.js';
 import { CIDADE_TRECHO } from '../motor/vias.js';
 
 export const SILENCIO_DE = 22, SILENCIO_ATE = 7;
 export const emSilencio = (h) => h >= SILENCIO_DE || h < SILENCIO_ATE;
 export const INMET_GRAVE = new Set(['laranja', 'vermelho']);
-export const TETO_DIA = 4;
+export const TETO_DIA = 6;
+// quantos avisos já podem ter saído até esta hora, contando os fixos (os fixos passam até TETO_DIA)
+export const tetoDaHora = (h) => (h < 12 ? 3 : h < 15 ? 4 : h < 20 ? 5 : TETO_DIA);
+// janela [de, até) em horas de cada aviso fixo
+export const ROTINA = { plano: [8, 11], volta: [15, 18], vespera: [19, 21] };
+// minutos desde o último aviso: urgente (acidente, tormenta) quase não espera; o resto não chega em cima do outro
+export const ESPERA_MIN = { urgente: 10, rotina: 20, normal: 75 };
+export const TIPOS_AVISO = ['plano', 'transito', 'praia', 'chuva', 'uv', 'mar'];
 
 // As 8 cidades do app (as 5 da Grande Florianópolis e, desde 24/12/2026, Tijucas, Porto Belo e Bombinhas), com o mesmo id (slug) dos corredores do coletor (CORREDORES[].cidade) e do
 // filtro da tela de Trânsito (src/motor/vias.js CIDADES). O nome é o de src/dados/cidade.js (cidadeAtual()).
@@ -23,7 +30,7 @@ export const CIDADES_AVISO = [['floripa', 'Florianópolis'], ['saojose', 'São J
 const SLUGS = new Set(CIDADES_AVISO.map(([s]) => s));
 export const slugDeCidade = (nome) => CIDADES_AVISO.find(([, n]) => n === nome)?.[0] || null;
 export const nomeDeCidade = (slug) => CIDADES_AVISO.find(([s]) => s === slug)?.[1] || null;
-// Litoral ao norte (Tijucas, Porto Belo, Bombinhas): só recebe aviso de trânsito de lá quem ESCOLHE. O teto é de 4 por
+// Litoral ao norte (Tijucas, Porto Belo, Bombinhas): só recebe aviso de trânsito de lá quem ESCOLHE ou se hospeda lá. O teto é de 6 por
 // dia; a fila de Itapema não pode gastar os avisos de quem está em Canasvieiras.
 export const SO_SE_ESCOLHER = new Set(['tijucas', 'portobelo', 'bombinhas']);
 // O aviso de trânsito daquela cidade interessa? cs = cidadesValidas(...): null = a Grande Florianópolis (padrão).
@@ -61,8 +68,11 @@ export function cidadeDoPonto(ponto, estado) {
 // Para onde cada aviso leva (notificação e lista do app): a tela e a ABA certas.
 export const ROTA = {
   avisos: '/avisos',
+  transito: '/transito',
   horas: '/clima', // hora a hora, radar de chuva, UV, mar e marés ("Clima y mar"; /mar é alias)
   planoChuva: '/mi-dia?aba=lluvia',
+  agora: '/ahora', // decisor: para onde ir agora
+  praias: '/playas',
   colectivos: '/transito?aba=colectivos',
   ajustes: '/perfil#ajustes-avisos',
 };

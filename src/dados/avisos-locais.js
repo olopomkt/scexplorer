@@ -47,7 +47,7 @@ function registrar(estado, lista) {
 let cache = { estado: null, assin: '', lista: [] };
 export function avisosAgora(estado) {
   if (!estado) return [];
-  const assin = `${prefs.idioma}|${JSON.stringify(prefs.avisos)}|${Math.floor(Date.now() / 60e3)}`;
+  const assin = `${prefs.idioma}|${JSON.stringify([prefs.avisos, prefs.avisoCidades, prefs.viagem?.base, prefs.favs])}|${Math.floor(Date.now() / 60e3)}`;
   if (cache.estado !== estado || cache.assin !== assin) {
     const lista = gerar(estado).filter((a) => a.chave);
     if (estado.fonte !== 'demo') registrar(estado, lista); // dado de exemplo nunca entra no histórico

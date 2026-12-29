@@ -4,9 +4,9 @@
 // próprio endpoint, que só o aparelho conhece).
 // Só endpoints dos serviços de push de verdade: o coletor faz POST nesses endereços, então host arbitrário = SSRF.
 import { resposta, supabase, origemOk, usuarioDoToken } from './_lib/base.mjs';
-import { cidadesValidas } from '../src/dados/avisos-regras.js';
+import { cidadesValidas, TIPOS_AVISO as TIPOS } from '../src/dados/avisos-regras.js';
+import { CENTRO_ZONA } from '../src/motor/geo.js';
 
-const TIPOS = ['chuva', 'uv', 'transito', 'mar'];
 export const MAX_POR_CONTA = 10;
 
 // FCM (Chrome/Android/Edge novo), Apple (Safari/iPhone), Mozilla (Firefox), WNS (Edge antigo no Windows)
@@ -45,6 +45,11 @@ async function tratar(req) {
     avisos.silencio = b?.silencio !== false;
     const cidades = cidadesValidas(b?.cidades);
     if (cidades) avisos.cidades = cidades;
+    // região da hospedagem, praias favoritas e se anda de carro: o aviso sai para o lugar certo
+    if (typeof b?.base === 'string' && Object.hasOwn(CENTRO_ZONA, b.base)) avisos.base = b.base;
+    const favs = Array.isArray(b?.favs) ? [...new Set(b.favs.filter((x) => typeof x === 'string' && /^[\w-]{2,40}$/.test(x)))].slice(0, 12) : [];
+    if (favs.length) avisos.favs = favs;
+    if (b?.carro === false) avisos.carro = false;
     const idioma = ['es', 'pt', 'en'].includes(b?.idioma) ? b.idioma : 'es';
     const linha = { endpoint, p256dh, auth, idioma, avisos, falhas: 0, user_id: u.id };
     const gravar = (corpo) => db('push_inscricoes?on_conflict=endpoint', { method: 'POST', body: corpo, prefer: 'resolution=merge-duplicates,return=minimal' });

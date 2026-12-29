@@ -3,7 +3,7 @@ const ler = (k, padrao) => { try { const v = localStorage.getItem(k); return v =
 const gravar = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* modo privado */ } };
 
 function idiomaDoAparelho() {
-  const l = (navigator.language || 'es').toLowerCase();
+  const l = (globalThis.navigator?.language || 'es').toLowerCase();
   return l.startsWith('pt') ? 'pt' : l.startsWith('en') ? 'en' : 'es';
 }
 
@@ -12,7 +12,7 @@ export const prefs = {
   jaEscolheu: !!ler('sce-idioma', null),
   tema: ler('sce-tema', null), // 'claro' | 'escuro' | null (automático)
   favs: ler('sce-favs', []),
-  avisos: { chuva: true, uv: true, transito: true, mar: true, ...ler('sce-avisos', {}) },
+  avisos: { plano: true, praia: true, chuva: true, uv: true, transito: true, mar: true, ...ler('sce-avisos', {}) },
   avisoCidades: ler('sce-avisos-cidades', null), // trânsito no celular: null = a Grande Florianópolis, ou ['saojose', …]
   avisoSilencio: ler('sce-avisos-silencio', true) !== false, // 22h–7h só alerta grave do INMET (avisos-regras.js)
   vistas: ler('sce-dicas-vistas', {}), // id da dica → quando foi mostrada (rotação de 24 h)
@@ -58,7 +58,7 @@ export function moverMeuDia(id, passo) {
 }
 
 { // ?idioma=en&tema=claro na URL (útil para testar e para compartilhar)
-  const q = new URLSearchParams(location.search);
+  const q = new URLSearchParams(globalThis.location?.search || '');
   if (['es', 'pt', 'en'].includes(q.get('idioma'))) { prefs.idioma = q.get('idioma'); prefs.jaEscolheu = true; }
   if (['claro', 'escuro'].includes(q.get('tema'))) prefs.tema = q.get('tema');
 }
@@ -79,6 +79,6 @@ export function marcarDicasVistas(ids) {
   gravar('sce-dicas-vistas', prefs.vistas);
 }
 
-const mq = matchMedia('(prefers-color-scheme: light)');
+const mq = globalThis.matchMedia?.('(prefers-color-scheme: light)') || { matches: false, addEventListener() {} }; // sem navegador (coletor e testes)
 export const temaEfetivo = () => prefs.tema || (mq.matches ? 'claro' : 'escuro');
 export function aoMudarTemaDoAparelho(fn) { mq.addEventListener?.('change', () => { if (!prefs.tema) fn(); }); }

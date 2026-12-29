@@ -4,6 +4,7 @@
 // INMET (avisos), AwesomeAPI com ExchangeRate-API de reserva (câmbio). Também resume os relatos das praias e dispara os avisos no celular.
 import { resumirRelatos } from './base.mjs';
 import { enviarAvisos } from './push.mjs';
+import { aprenderPerfil } from '../../src/motor/situacoes.js';
 import { CORREDORES } from './corredores.mjs';
 import { lerMedicoes, lerOpenWeather, decidirTempo, iconeDe, misturarProb } from './tempo.mjs';
 // Nenhuma IA. Se uma fonte falhar, a seção dela fica com o último valor bom (marcada em `falhas`).
@@ -563,6 +564,8 @@ async function lerCorredores(E, hora, { metade = 0, ciclo = null, anteriores = [
   // junta com o que veio da rodada anterior (só vias que ainda existem e não foram lidas agora), na ordem de CORREDORES
   const novas = new Map(ok.map((v) => [v.id, v]));
   const velhas = new Map(anteriores.map((v) => [v.id, v]));
+  // antes_min = leitura anterior da mesma via no mesmo sentido: diz se a fila está crescendo ou aliviando
+  for (const v of novas.values()) { const a = velhas.get(v.id); if (a && a.sentido === v.sentido && a.min != null) v.antes_min = a.min; }
   const vias = CORREDORES.map((c) => novas.get(c.id) || velhas.get(c.id)).filter(Boolean);
   return { vias, metade, ciclo, chamadas, relidas: reler.map((c) => c.id), falharam: res.filter((x) => x.erro).map((x) => x.id), ...(parcial ? { parcial: true } : {}) };
 }
@@ -685,9 +688,8 @@ export async function coletar(E, { log = console.log, anterior: anteriorLocal = 
   // `leu` explica a tabela coletas: rodada sem 'transito' grava leituras: 0 de propósito (o trânsito relê a cada
   // 22 min no pico, 34 fora dele e 175 de madrugada; o coletor roda a cada 12 min).
   const gravacao = { estado: false, leituras: 0, leu };
-  estado.push_enviados = anterior?.push_enviados || {};
-  estado.push_adiados = anterior?.push_adiados || {}; // segurados pelo silêncio das 22h às 7h (api/_lib/push.mjs)
-  estado.push_dia = anterior?.push_dia || null; // rodadas do dia com aviso entregue (teto sem a migration 008)
+  // o ritmo de cada via por hora, aprendido com as leituras (diz quando a fila costuma aliviar); não vai para o app
+  estado.push_perfil = aprenderPerfil(anterior?.push_perfil, estado.corredores?.vias, estado.atualizado);
   const gravarEstado = () => db('estado', { method: 'POST', body: { id: 1, dados: estado, atualizado_em: estado.atualizado }, prefer: 'resolution=merge-duplicates,return=minimal' });
   if (db) {
     // relatos "¿Cómo está ahí?" das últimas 3 h, resumidos por praia (o app lê junto com o estado)
@@ -705,11 +707,7 @@ export async function coletar(E, { log = console.log, anterior: anteriorLocal = 
     } catch (e) { gravacao.erro = String(e.message || e); }
     // avisos no celular (regras + sem repetição + silêncio das 22h às 7h + teto diário), DEPOIS do estado gravado
     try {
-      const marca = () => JSON.stringify([estado.push_enviados, estado.push_adiados, estado.push_dia]);
-      const antes = marca();
-      const { enviados, adiados, dia, res } = await enviarAvisos(E, db, estado, anterior);
-      estado.push_enviados = enviados; estado.push_adiados = adiados; estado.push_dia = dia; gravacao.push = res;
-      if (gravacao.estado && marca() !== antes) await gravarEstado(); // guarda as chaves enviadas/adiadas (sem repetição)
+      gravacao.push = await enviarAvisos(E, db, estado); // o que cada pessoa já recebeu fica na inscrição dela
     } catch (e) { gravacao.push = { erro: String(e.message || e).slice(0, 160) }; }
     try {
       await db('coletas', { method: 'POST', body: { ok: !Object.keys(estado.falhas).length, duracao_ms: ms, erro: Object.keys(estado.falhas).length ? JSON.stringify(estado.falhas).slice(0, 500) : null, detalhes: gravacao }, prefer: 'return=minimal' });

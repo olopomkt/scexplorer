@@ -1,21 +1,17 @@
-// Avisos no celular (Web Push) disparados pelo coletor, por REGRAS sobre o estado novo.
-// Silêncio 22h–7h, teto de 4 por dia e agrupamento: regras e motivos no topo de src/dados/avisos-regras.js.
-// Sem repetição: cada aviso tem uma chave guardada em estado.push_enviados (48 h). O aviso segurado pelo silêncio
-// fica em estado.push_adiados (até 12 h) e sai na 1ª rodada depois das 7h SE ainda estiver na lista da rodada
-// (saiu da lista = perdeu o sentido = cai).
-// Cada envio tem timeout de 5 s (sem ele o web-push espera para sempre e uma inscrição que não responde travava a
-// rodada inteira do coletor). Erro que não é 404/410 soma em `falhas`; com 5, a inscrição para de receber.
-//
-// Onde mora cada preferência da inscrição (decisão de 08/12/2026, para funcionar SEM migration nova):
-// · tipos, cidades do trânsito e silêncio → DENTRO do JSON `avisos` que já existe em push_inscricoes:
-//   { chuva, uv, transito, mar, silencio: true|false, cidades: ['saojose', …] } (sem `cidades` = a Grande Florianópolis).
-// · contador do teto → colunas envios_dia/envios_data (supabase/migrations/008_avisos_teto.sql). Enquanto a migration
-//   não for aplicada, o teto vale pela rodada inteira: estado.push_dia conta as rodadas do dia que entregaram aviso
-//   não grave, que é o máximo que qualquer pessoa pode ter recebido (ninguém passa de 4; quem filtra pode receber menos).
+// Avisos no celular (Web Push) disparados pelo coletor. O que está acontecendo sai de avisosDaRodada (igual para todos:
+// INMET, chuva, UV, mar, acidentes) e de avisosPessoais (pela hospedagem, cidades e praias favoritas da pessoa: filas
+// com a saída pronta, praia enchendo e os 3 avisos fixos do dia). Ritmo, teto e silêncio: src/dados/avisos-regras.js.
+// Sem repetição POR PESSOA: push_inscricoes.enviados guarda { chave: hora } de 48 h (migration 015). Quem estava no
+// silêncio ou no teto não perde o aviso: na rodada seguinte ele é avaliado de novo e só sai se ainda valer.
+// Cada envio tem timeout de 5 s (uma inscrição que não responde travava a rodada). Erro que não é 404/410 soma em
+// `falhas`; com 5, a inscrição para de receber.
+// Preferências no JSON `avisos` da inscrição: { plano, transito, praia, chuva, uv, mar, silencio, cidades?, base?, favs?, carro? }.
 import webpush from 'web-push';
-import { emSilencio, INMET_GRAVE, TETO_DIA, cidadeDoPonto, nomeDeCidade, cidadesValidas, cidadeInteressa, ROTA, rotaTransito } from '../../src/dados/avisos-regras.js';
-
-const L3 = (es, pt, en) => ({ es, pt, en });
+import { emSilencio, INMET_GRAVE, TETO_DIA, tetoDaHora, ROTINA, ESPERA_MIN, cidadeDoPonto, nomeDeCidade, cidadeInteressa, ROTA, rotaTransito } from '../../src/dados/avisos-regras.js';
+import { L3, filasDe, saida, praiasBoas, praiasCheias, cidadesDe, desvioDaPlaca, nomeEm, horaTxt } from '../../src/motor/situacoes.js';
+import { curvaDoDia } from '../../src/motor/lotacao.js';
+import { PRAIAS, LITORAL_NORTE } from '../../src/conteudo/lugares.js';
+import { noEntorno } from '../../src/motor/decisor.js';
 const T = {
   inmet: L3('Alerta {n} del INMET: {e}', 'Alerta {n} do INMET: {e}', 'INMET {n} alert: {e}'),
   inmetTxt: L3('En la Gran Florianópolis, {q}. {c}', 'Na Grande Florianópolis, {q}. {c}', 'In Greater Florianópolis, {q}. {c}'),
@@ -37,7 +33,36 @@ const T = {
   marTxt: L3('Hoy en las playas de mar abierto del {r} de la Isla. Preferí playas de bahía y bañate frente al guardavidas.',
     'Hoje nas praias de mar aberto do {r} da Ilha. Prefira praias de baía e entre na água em frente ao guarda-vidas.',
     'Today on open-sea beaches in the {r} of the Island. Pick bay beaches and swim in front of a lifeguard.'),
-  grupo: L3('{n} avisos nuevos', '{n} novos avisos', '{n} new alerts'),
+  incFila: L3('Cerca de {d}{a}. {f}{s}', 'Perto de {d}{a}. {f}{s}', 'Near {d}{a}. {f}{s}'),
+  seco: L3(' Sin lluvia prevista: {z}.', ' Sem chuva prevista: {z}.', ' No rain expected: {z}.'),
+  torm: L3('Tormenta cerca: salí del agua', 'Tempestade por perto: saia da água', 'Storm nearby: get out of the water'),
+  tormTxt: L3('Hay rayos o tormenta cerca de {z}. Dejá la arena y esperá en un lugar cerrado o en el auto.', 'Há raios ou tempestade perto de {z}. Saia da areia e espere num lugar fechado ou no carro.', 'Lightning or storm near {z}. Leave the sand and wait indoors or in the car.'),
+  medusa: L3('Aguas vivas en {p}', 'Água-viva em {p}', 'Jellyfish at {p}'),
+  medusaTxt: L3('{n} personas lo avisaron en las últimas 3 h. Preguntá al guardavidas antes de entrar.', '{n} pessoas avisaram nas últimas 3 h. Pergunte ao guarda-vidas antes de entrar.', '{n} people reported it in the last 3 h. Ask the lifeguard before going in.'),
+  fila: L3('Fila: {v}, +{n} min', 'Fila: {v}, +{n} min', 'Queue: {v}, +{n} min'),
+  trecho: L3('{t}{m} min, lo normal a esta hora son {u}{x}.', '{t}{m} min, o normal nesta hora são {u}{x}.', '{t}{m} min, usually {u} at this time{x}.'),
+  trechoInc: L3('{t}tránsito detenido.', '{t}trânsito parado.', '{t}traffic at a standstill.'),
+  sobe: L3(' y sigue creciendo', ' e continua crescendo', ' and still growing'),
+  tambem: L3('También: {l}.', 'Também: {l}.', 'Also: {l}.'),
+  cheia: L3('{p}: casi llena', '{p}: quase cheia', '{p}: almost full'),
+  cheias: L3('{p}: casi llenas', '{p}: quase cheias', '{p}: almost full'),
+  cheiaTxt: L3('Según nuestra estimación. Mejor ahora: {b}, con menos gente y acceso sin fila.', 'Pela nossa estimativa. Melhor agora: {b}, com menos gente e acesso sem fila.', 'By our estimate. Better now: {b}, less crowded and no queue to get there.'),
+  plano: L3('Tu plan de hoy: {p}', 'Seu plano de hoje: {p}', 'Your plan for today: {p}'),
+  planoSem: L3('Hoy: hasta {m}°, lluvia {q}%', 'Hoje: até {m}°, chuva {q}%', 'Today: up to {m}°, {q}% rain'),
+  planoChuva: L3('Día de lluvia: tu plan bajo techo', 'Dia de chuva: seu programa coberto', 'Rainy day: your indoor plan'),
+  planoTxt: L3('Hasta {m}°, lluvia {q}%.', 'Até {m}°, chuva {q}%.', 'Up to {m}°, {q}% rain.'),
+  planoOutra: L3(' Otra opción con menos gente: {p}.', ' Outra opção com menos gente: {p}.', ' Another less crowded option: {p}.'),
+  planoEnche: L3(' {p} se llena cerca de las {h} (estimación).', ' {p} enche perto das {h} (estimativa).', ' {p} fills up around {h} (estimate).'),
+  planoTeto: L3('Museos, mercados y cafés listos en la app.', 'Museus, mercados e cafés prontos no app.', 'Museums, markets and cafés ready in the app.'),
+  filasAgora: L3(' Fila ahora: {l}.', ' Fila agora: {l}.', ' Queues now: {l}.'),
+  volta: L3('Vuelta con fila: {v}, +{n} min', 'Volta com fila: {v}, +{n} min', 'Way back, queue: {v}, +{n} min'),
+  voltaOk: L3('Buen momento para volver de la playa', 'Boa hora para voltar da praia', 'Good time to head back from the beach'),
+  voltaOkTxt: L3('Sin filas fuertes en tus caminos ahora. Al final de la tarde suelen cargarse.', 'Sem filas fortes nos seus caminhos agora. No fim da tarde eles costumam carregar.', 'No heavy queues on your routes now. They usually get busy in the late afternoon.'),
+  vespera: L3('Mañana: hasta {m}°, lluvia {q}%', 'Amanhã: até {m}°, chuva {q}%', 'Tomorrow: up to {m}°, {q}% rain'),
+  vesperaSol: L3('Para la playa, salí temprano: {p} se llena cerca de las {h} (estimación).', 'Para a praia, saia cedo: {p} enche perto das {h} (estimativa).', 'For the beach, leave early: {p} fills up around {h} (estimate).'),
+  vesperaLeve: L3('Mirá en la app qué playa te conviene y el tránsito antes de salir.', 'Veja no app qual praia vale a pena e o trânsito antes de sair.', 'Check the app for the best beach and traffic before you leave.'),
+  vesperaChuva: L3('Ya tenés un plan bajo techo listo en la app.', 'Já tem um programa coberto pronto no app.', 'An indoor plan is ready in the app.'),
+  uvAlto: L3(' UV {n}: llevá protector.', ' UV {n}: leve protetor.', ' UV {n}: bring sunscreen.'),
   teste: L3('Prueba de SC Explorer', 'Teste do SC Explorer', 'SC Explorer test'),
   testeTxt: L3('Si ves esto, los avisos llegan bien a este celular.', 'Se você está vendo isto, os avisos chegam bem neste celular.', 'If you can see this, alerts reach this phone just fine.'),
 };
@@ -57,12 +82,14 @@ const ACAO = {
   mar: L3('Ver el mar', 'Ver o mar', 'See the sea'),
   clima: L3('Ver clima', 'Ver clima', 'See weather'),
   avisos: L3('Ver avisos', 'Ver avisos', 'See alerts'),
+  agora: L3('Adónde ir', 'Para onde ir', 'Where to go'),
+  praias: L3('Ver playas', 'Ver praias', 'See beaches'),
 };
 const QUANDO = { // [hoje, amanhã, outro dia]
   ate: { es: ['hasta las {h}', 'hasta mañana a las {h}', 'hasta el {d} a las {h}'], pt: ['até as {h}', 'até amanhã às {h}', 'até {d} às {h}'], en: ['until {h}', 'until {h} tomorrow', 'until {h} on {d}'] },
   desde: { es: ['desde las {h}', 'desde mañana a las {h}', 'desde el {d} a las {h}'], pt: ['a partir das {h}', 'a partir de amanhã às {h}', 'a partir de {d} às {h}'], en: ['from {h}', 'from {h} tomorrow', 'from {h} on {d}'] },
 };
-const TIPO_INC = { acidente: L3('Accidente', 'Acidente', 'Accident'), fechada: L3('Vía cerrada', 'Via fechada', 'Road closed') };
+const TIPO_INC = { acidente: L3('Accidente', 'Acidente', 'Accident'), fechada: L3('Vía cerrada', 'Via fechada', 'Road closed'), alagamento: L3('Calle inundada', 'Rua alagada', 'Flooded road') };
 const NIVEL = { amarelo: L3('amarilla', 'amarelo', 'yellow'), laranja: L3('naranja', 'laranja', 'orange'), vermelho: L3('roja', 'vermelho', 'red') };
 const REGIAO_MAR = { norte: L3('Norte', 'Norte', 'north'), leste: L3('Este', 'Leste', 'east'), sul: L3('Sur', 'Sul', 'south') };
 const E_Y = L3(' y ', ' e ', ' and ');
@@ -146,32 +173,51 @@ export function avisosDaRodada(e, agora = new Date()) {
     const prox = achou.reduce((a, [, x]) => (x.t < a.t ? x : a), achou[0][1]), prob = Math.max(...achou.map(([, x]) => x.prob));
     const ate = achou.reduce((a, [, x]) => (x.ate > a ? x.ate : a), '');
     const onde = (l) => (todas ? GRANDE[l] : achou.map(([k]) => ZONA[k][l]).join(', '));
+    // para onde fugir da chuva: zonas de praia secas agora e nas próximas 3 h
+    const secas = g.cidade || todas ? [] : ['norte', 'leste', 'sul', 'gcr', 'palhoca'].filter((k) => !achou.some(([a]) => a === k) && e.zonas?.[k]?.chovendo === false && (e.zonas[k].chuva_prob_3h ?? 100) <= 30).slice(0, 2);
     out.push({
-      chave: `chuva:${data}:${Math.floor(h / 6)}${g.cidade ? `:${g.cidade}` : ''}`, tipo: 'chuva', grave: false, ...(g.cidade ? { cidade: g.cidade } : {}), url: ROTA.horas, tag: 'chuva', ts, expira: ate, emoji: '🌧️',
+      chave: `chuva:${data}:${Math.floor(h / 6)}${g.cidade ? `:${g.cidade}` : ''}`, tipo: 'chuva', prio: 60, zonas: todas ? null : achou.map(([k]) => k), grave: false, ...(g.cidade ? { cidade: g.cidade } : {}), url: ROTA.horas, tag: 'chuva', ts, expira: ate, emoji: '🌧️',
       titulo: (l) => f(T.chuva[l], { h: horaLocal(prox.t, l) }),
-      texto: (l) => f(T.chuvaTxt[l], { p: prob, z: onde(l), q: quando('ate', ate, agora, l) }),
+      texto: (l) => f(T.chuvaTxt[l], { p: prob, z: onde(l), q: quando('ate', ate, agora, l) }) + (secas.length ? f(T.seco[l], { z: secas.map((k) => ZONA[k][l]).join(', ') }) : ''),
       acoes: [acao('horas', ROTA.horas), acao('plano', ROTA.planoChuva)],
     });
+  }
+  // Tormenta perto (raios medidos pelo METAR ou pelas fontes) em zona de praia, de dia: urgente
+  if (h >= 7 && h < 20) for (const k of ['norte', 'leste', 'sul', 'palhoca', 'gcr', 'portobelo', 'bombinhas']) {
+    const z = e.zonas?.[k];
+    if (!z || !(z.trovoada_perto || (z.chovendo && z.cond === 'tormenta'))) continue;
+    const cidade = ['portobelo', 'bombinhas'].includes(k) ? k : null;
+    const ja = out.find((x) => x.torm && x.cidade === (cidade || undefined));
+    if (ja && !cidade) { ja.zonas.push(k); continue; }
+    const a = { chave: `torm:${data}:${Math.floor(h / 4)}${cidade ? `:${cidade}` : ''}`, torm: true, tipo: 'chuva', prio: 90, urgente: true, zonas: [k], grave: false, ...(cidade ? { cidade } : {}), url: ROTA.horas, tag: 'tormenta', ts, expira: null, emoji: '⛈️', acoes: [acao('horas', ROTA.horas), acao('plano', ROTA.planoChuva)] };
+    a.titulo = (l) => T.torm[l]; a.texto = (l) => f(T.tormTxt[l], { z: a.zonas.map((x) => ZONA[x][l]).join(', ') });
+    out.push(a);
   }
   const c = e.clima;
   if (c?.uv_max_hoje >= 11 && h >= 8 && h <= 11 && c.pico_uv) {
     out.push({
-      chave: `uv:${data}`, tipo: 'uv', grave: false, url: ROTA.horas, tag: 'uv', ts, expira: `${data}T${String(c.pico_uv[1]).padStart(2, '0')}:00:00-03:00`, emoji: '☀️',
+      chave: `uv:${data}`, tipo: 'uv', prio: 30, grave: false, url: ROTA.horas, tag: 'uv', ts, expira: `${data}T${String(c.pico_uv[1]).padStart(2, '0')}:00:00-03:00`, emoji: '☀️',
       titulo: (l) => f(T.uv[l], { a: hEn(c.pico_uv[0], l), b: hEn(c.pico_uv[1], l) }),
       texto: (l) => f(T.uvTxt[l], { n: c.uv_max_hoje }), acoes: [],
     });
   }
   for (const i of e.transito?.incidentes || []) {
-    // só o que pesa: acidente com 10+ min de atraso ou fechamento de 500 m+ numa rodovia; uma vez por via e tipo por dia
-    if (!(i.tipo === 'acidente' || i.tipo === 'fechada') || !i.vias?.length || (i.tipo === 'acidente' && i.atraso_min < 10) || (i.tipo === 'fechada' && i.km < 0.5)) continue;
-    const v = i.vias.join('/');
-    if (out.some((x) => x.chave === `inc:${data}:${i.tipo}:${v}`)) continue;
-    const cid = cidadeDoPonto(i.ponto, e), nome = nomeDeCidade(cid);
+    // só o que pesa: acidente com 10+ min de atraso (5+ se a TomTom marca como forte), fechamento novo de 500 m+ numa
+    // rodovia (fechada há mais de 3 dias = obra permanente, não é notícia) ou rua alagada
+    if (!TIPO_INC[i.tipo] || (i.tipo !== 'alagamento' && !i.vias?.length)) continue;
+    if (i.tipo === 'acidente' && !(i.atraso_min >= 10 || (i.atraso_min >= 5 && i.mag >= 3))) continue;
+    if (i.tipo === 'fechada' && (i.km < 0.5 || (i.inicio && agora - new Date(i.inicio) > 3 * 864e5))) continue;
+    const v = i.vias?.length ? i.vias.join('/') : (i.de || '').split(' / ')[0];
+    if (!v) continue;
+    const cid = cidadeDoPonto(i.ponto, e), nome = nomeDeCidade(cid), chave = `inc:${data}:${i.tipo}:${v}:${cid || '-'}:${Math.floor(h / 6)}`;
+    if (out.some((x) => x.chave === chave)) continue;
+    const desvio = desvioDaPlaca(e, v, cid, agora);
     const fim = i.fim && new Date(i.fim) > agora && new Date(i.fim) - agora < 2 * 864e5 ? i.fim : null;
     out.push({
-      chave: `inc:${data}:${i.tipo}:${v}`, tipo: 'transito', grave: false, cidade: cid, url: rotaTransito(cid), tag: `inc-${v}`, ts, expira: fim, emoji: '🚗',
+      chave, tipo: 'transito', prio: 85, urgente: true, grave: false, cidade: cid, url: rotaTransito(cid), tag: `inc-${v}`, ts, expira: fim, emoji: '🚗',
       titulo: (l) => f(T.inc[l], { t: TIPO_INC[i.tipo][l], v, c: nome ? ` · ${nome}` : '' }),
-      texto: (l) => f(T.incTxt[l], {
+      texto: (l) => f(desvio ? T.incFila[l] : T.incTxt[l], {
+        s: desvio?.[l],
         d: (i.de || '').split(' / ')[0] || v, a: i.atraso_min > 0 ? f(T.incAtraso[l], { n: i.atraso_min }) : '',
         f: fim ? f(T.incFim[l], { q: quando('ate', fim, agora, l) }) : '',
       }),
@@ -182,26 +228,103 @@ export function avisosDaRodada(e, agora = new Date()) {
   const om = Math.max(0, ...['norte', 'leste', 'sul'].map((k) => e.mar?.regioes?.[k]?.onda_m || 0));
   if (om >= 2 && h >= 7 && h <= 16) {
     out.push({
-      chave: `mar:${data}`, tipo: 'mar', grave: false, url: ROTA.horas, tag: 'mar', ts, expira: `${data}T19:00:00-03:00`, emoji: '🌊',
+      chave: `mar:${data}`, tipo: 'mar', prio: 35, grave: false, url: ROTA.horas, tag: 'mar', ts, expira: `${data}T19:00:00-03:00`, emoji: '🌊',
       titulo: (l) => f(T.mar[l], { o: String(om).replace('.', l === 'en' ? '.' : ',') }),
       texto: (l) => f(T.marTxt[l], { r: regs.map((k) => REGIAO_MAR[k][l]).join(E_Y[l]) }),
       acoes: [acao('mar', ROTA.horas)],
     });
   }
+  // Água-viva: 2+ pessoas na mesma praia nas últimas 3 h
+  for (const [id, r] of Object.entries(e.relatos?.praias || {})) {
+    const n = typeof r?.aguaviva === 'number' ? r.aguaviva : 0, p = n >= 2 && PRAIAS.find((x) => x.id === id);
+    if (p) out.push({ chave: `medusa:${data}:${id}`, tipo: 'mar', prio: 55, praia: p, grave: false, url: `/playa/${id}`, tag: `medusa-${id}`, ts, expira: null, emoji: '🪼', titulo: (l) => f(T.medusa[l], { p: p.nome }), texto: (l) => f(T.medusaTxt[l], { n }), acoes: [acao('praias', ROTA.praias)] });
+  }
   return out.filter((a) => !a.expira || new Date(a.expira) > agora);
 }
 
-// O que vai no push (o service worker lê: public/sw.js). 1 aviso = ele mesmo; 2 ou mais = UMA notificação com a lista.
-export function corpoNotificacao(lista, l = 'es') {
-  const acoes = (a) => (a.acoes || []).map((x) => ({ action: x.acao, title: lg(x.titulo, l), url: x.url }));
-  if (lista.length === 1) {
-    const [a] = lista;
-    return { titulo: `${a.emoji ? `${a.emoji} ` : ''}${a.titulo(l)}`, texto: a.texto(l), url: a.url, tag: a.tag, ts: a.ts, idioma: l, acoes: acoes(a) };
+const juntar = (l, e) => (l.length > 1 ? `${l.slice(0, -1).join(', ')}${e}${l.at(-1)}` : l[0] || '');
+const listaFilas = (fs, l) => fs.map((x) => `${nomeEm(x.via, l)} +${x.extra} min`).join(', ');
+const caminho = (x, l) => (x.de && x.para ? `${nomeEm(x.de, l)} → ${nomeEm(x.para, l)}: ` : '');
+const textoFila = (x, l, s) => `${x.min == null ? f(T.trechoInc[l], { t: caminho(x, l) }) : f(T.trecho[l], { t: caminho(x, l), m: x.min, u: x.normal, x: x.tende === 'sobe' ? T.sobe[l] : '' })} ${s[l]}`;
+const chavesFila = (fs, data, h) => fs.map((x) => `fila:${data}:${x.id}:${h < 13 ? 'm' : h < 18 ? 't' : 'n'}`);
+const naJanela = (h, [de, ate]) => h >= de && h < ate;
+
+// Avisos que dependem da pessoa: p = { base, cidades, favs, carro }. `chaves` = tudo o que fica marcado como entregue
+// (a volta da praia que já citou a fila da SC-401 não deixa essa fila virar outra notificação).
+export function avisosPessoais(e, agora = new Date(), p = {}, perfil = null) {
+  const out = [], { data, h } = local(agora);
+  if (h < 7 || h >= 22) return out;
+  const ts = Date.parse(e.atualizado) || +agora;
+  const fs = filasDe(e, p, agora).filter((x) => x.tende !== 'desce' || x.forte);
+  const top = fs.slice(0, 3), chaves = chavesFila(top, data, h);
+  const z = e.zonas?.[p.base] || e.zonas?.centro || e.clima || {}, dias = e.clima?.dias || [];
+  if (top.length) {
+    const [x, ...resto] = top, s = saida(e, x, p, agora, perfil);
+    out.push({
+      chave: chaves[0], chaves, tipo: 'transito', prio: 50 + Math.min(30, x.extra), grave: false, url: rotaTransito(x.cidade), tag: 'fila', ts, emoji: '🚗',
+      titulo: (l) => f(T.fila[l], { v: nomeEm(x.via, l), n: x.extra }),
+      texto: (l) => `${textoFila(x, l, s)}${resto.length ? ` ${f(T.tambem[l], { l: listaFilas(resto, l) })}` : ''}`,
+      acoes: [acao('mapa', rotaTransito(x.cidade)), acao('agora', ROTA.agora)],
+    });
   }
-  const grave = lista.some((a) => a.grave);
+  const chuvaHoje = (z.chuva_prob_6h ?? z.chuva_prob_3h ?? 0) >= 65 || (dias[0]?.data === data && dias[0].prob >= 80 && dias[0].mm >= 8);
+  // praia enchendo: famosas da região dela e favoritas, com a troca pronta
+  // sem leitura de clima não se fala de praia; sem trânsito fresco (metade das vias na última hora) não se diz "sem fila"
+  const temClima = !!e.clima, vs = e.corredores?.vias || [];
+  const transitoFresco = vs.length > 0 && vs.filter((v) => v.lido_em && agora - Date.parse(v.lido_em) <= 60 * 6e4).length >= vs.length / 2;
+  if (temClima && h >= 9 && h < 14 && !chuvaHoje) {
+    const ch = praiasCheias(e, p, agora, 1).slice(0, 2), b = ch.length ? praiasBoas(e, p, agora, { excluir: ch.map((x) => x.praia.id) }) : [];
+    if (b.length) out.push({
+      chave: `praia:${data}`, tipo: 'praia', prio: 45, grave: false, url: ROTA.agora, tag: 'praia', ts, emoji: '🏖️',
+      titulo: (l) => f((ch.length > 1 ? T.cheias : T.cheia)[l], { p: juntar(ch.map((x) => x.praia.nome), E_Y[l]) }),
+      texto: (l) => f(T.cheiaTxt[l], { b: juntar(b.map((x) => x.praia.nome), E_Y[l]) }),
+      acoes: [acao('agora', ROTA.agora), acao('praias', ROTA.praias)],
+    });
+  }
+  const maisCheia = () => {
+    const l = PRAIAS.filter((x) => (x.pop ?? 0) >= 0.9 && noEntorno(x, p.base) && (!p.base || x.regiao === p.base || !PRAIAS.some((y) => y.regiao === p.base && (y.pop ?? 0) >= 0.9)));
+    return l.map((x) => ({ p: x, h: curvaDoDia(null, x).find((c) => c.v >= 75)?.h })).filter((x) => x.h).sort((a, b) => a.h - b.h || b.p.pop - a.p.pop)[0] || null;
+  };
+  // ── os 3 fixos
+  if (temClima && naJanela(h, ROTINA.plano)) {
+    const b = chuvaHoje ? [] : praiasBoas(e, p, agora, { h: Math.max(10, h) }), c = chuvaHoje ? null : maisCheia();
+    const v = { m: z.max ?? dias[0]?.max ?? z.temp ?? '–', q: z.chuva_prob_6h ?? z.chuva_prob_3h ?? dias[0]?.prob ?? 0 };
+    out.push({
+      chave: `plano:${data}`, chaves: [`plano:${data}`, ...chaves], tipo: 'plano', rotina: true, prio: 80, grave: false, url: chuvaHoje ? ROTA.planoChuva : ROTA.agora, tag: 'plano', ts, emoji: chuvaHoje ? '🌧️' : '☀️',
+      titulo: (l) => (chuvaHoje ? T.planoChuva[l] : b[0] ? f(T.plano[l], { p: b[0].praia.nome }) : f(T.planoSem[l], v)),
+      texto: (l) => `${chuvaHoje || b[0] ? f(T.planoTxt[l], v) : ''}${chuvaHoje ? ` ${T.planoTeto[l]}` : ''}${b[1] ? f(T.planoOutra[l], { p: b[1].praia.nome }) : ''}${c && c.h > h ? f(T.planoEnche[l], { p: c.p.nome, h: horaTxt(c.h, l) }) : ''}${top.length ? f(T.filasAgora[l], { l: listaFilas(top.slice(0, 2), l) }) : ''}`.trim(),
+      acoes: chuvaHoje ? [acao('plano', ROTA.planoChuva), acao('horas', ROTA.horas)] : [acao('agora', ROTA.agora), acao('mapa', ROTA.transito)],
+    });
+  }
+  if (naJanela(h, ROTINA.volta) && (top.length || transitoFresco)) {
+    const x = top[0], s = x && saida(e, x, p, agora, perfil), resto = top.slice(1);
+    out.push({
+      chave: `volta:${data}`, chaves: [`volta:${data}`, ...(x ? chaves : [])], tipo: 'plano', rotina: true, prio: 82, grave: false, url: x ? rotaTransito(x.cidade) : ROTA.transito, tag: 'volta', ts, emoji: '🚗',
+      titulo: (l) => (x ? f(T.volta[l], { v: nomeEm(x.via, l), n: x.extra }) : T.voltaOk[l]),
+      texto: (l) => (x ? `${textoFila(x, l, s)}${resto.length ? ` ${f(T.tambem[l], { l: listaFilas(resto, l) })}` : ''}` : T.voltaOkTxt[l]),
+      acoes: [acao('mapa', x ? rotaTransito(x.cidade) : ROTA.transito)],
+    });
+  }
+  const am = local(+agora + 864e5).data, d1 = dias.find((x) => x.data === am);
+  if (naJanela(h, ROTINA.vespera) && d1) {
+    const chove = d1.prob >= 65 && d1.mm >= 5, c = chove || d1.prob >= 50 ? null : maisCheia();
+    out.push({
+      chave: `vespera:${data}`, chaves: [`vespera:${data}`, ...chaves], tipo: 'plano', rotina: true, prio: 80, grave: false, url: chove ? ROTA.planoChuva : ROTA.horas, tag: 'vespera', ts, emoji: chove ? '🌧️' : '🌙',
+      titulo: (l) => f(T.vespera[l], { m: d1.max, q: d1.prob }),
+      texto: (l) => `${chove ? T.vesperaChuva[l] : c ? f(T.vesperaSol[l], { p: c.p.nome, h: horaTxt(c.h, l) }) : T.vesperaLeve[l]}${!chove && d1.uv >= 8 ? f(T.uvAlto[l], { n: d1.uv }) : ''}${top.length ? f(T.filasAgora[l], { l: listaFilas(top.slice(0, 2), l) }) : ''}`,
+      acoes: [chove ? acao('plano', ROTA.planoChuva) : acao('clima', ROTA.horas), acao('praias', ROTA.praias)],
+    });
+  }
+  return out;
+}
+
+// O que vai no push (o service worker lê: public/sw.js). O 1º da lista é o principal; os outros viram linhas no corpo.
+export function corpoNotificacao(lista, l = 'es') {
+  const [a, ...resto] = lista;
+  const acoes = (a.acoes || []).map((x) => ({ action: x.acao, title: lg(x.titulo, l), url: x.url }));
   return {
-    titulo: `${grave ? '⚠️ ' : ''}${f(T.grupo[l], { n: lista.length })}`, texto: lista.map((a) => `· ${a.titulo(l)}`).join('\n'),
-    url: ROTA.avisos, tag: 'grupo', ts: Math.max(...lista.map((a) => a.ts || 0)) || Date.now(), idioma: l, acoes: [{ action: 'avisos', title: ACAO.avisos[l], url: ROTA.avisos }],
+    titulo: `${a.emoji ? `${a.emoji} ` : ''}${a.titulo(l)}`, texto: [a.texto(l), ...resto.map((x) => `· ${x.titulo(l)}`)].join('\n'),
+    url: a.url, tag: a.tag, ts: a.ts, idioma: l, acoes: resto.length ? [...acoes.slice(0, 1), { action: 'avisos', title: ACAO.avisos[l], url: ROTA.avisos }] : acoes,
   };
 }
 // Notificação de teste (api/avisos-teste.mjs)
@@ -209,68 +332,71 @@ export const corpoTeste = (l = 'es') => ({ titulo: T.teste[l] || T.teste.es, tex
 
 export const TIMEOUT_PUSH_MS = 5000;
 export const assinarVapid = (E) => webpush.setVapidDetails((E.VAPID_SUBJECT || '').trim() || 'https://app.scexplorer.online', E.VAPID_PUBLIC_KEY, E.VAPID_PRIVATE_KEY);
-const CAMPOS = 'id,endpoint,p256dh,auth,idioma,avisos,falhas';
+const CAMPOS = 'id,endpoint,p256dh,auth,idioma,avisos,falhas,envios_dia,envios_data,enviados';
 
-// Envia os avisos novos (e os adiados pelo silêncio, depois das 7h) para cada inscrição conforme as escolhas dela.
-// Devolve as chaves enviadas, as adiadas e o contador do dia (o coletor guarda os três no estado).
+// O aviso serve para esta pessoa? (interruptores, cidades, região onde se hospeda, praias favoritas)
+function serve(a, p) {
+  if (a.grave) return true; // grave do INMET passa mesmo com o tipo desligado
+  if (p[a.tipo] === false) return false;
+  // hospedado no litoral norte: chuva, tormenta e mar da Ilha não interessam
+  if (LITORAL_NORTE.includes(p.base) && !a.cidade && (a.zonas !== undefined || a.tag === 'mar')) return false;
+  if (a.tipo === 'transito' || (a.tipo === 'chuva' && a.cidade)) return !!a.chaves || cidadeInteressa(cidadesDe(p), a.cidade);
+  if (a.praia) return (p.favs || []).includes(a.praia.id) || (noEntorno(a.praia, p.base) && (!p.base || a.praia.regiao === p.base));
+  // chuva ou tormenta em 1 ou 2 zonas longe de onde a pessoa se hospeda não é notícia para ela
+  if (a.zonas && p.base && a.zonas.length < 3) return a.zonas.includes(p.base) || (p.base === 'centro' && !a.torm);
+  return true;
+}
+
+// Escolhe o que esta pessoa recebe nesta rodada: [] ou a lista (o 1º é o principal). Exportada para os testes.
+export function escolher(lista, s, agora = new Date()) {
+  const p = s.avisos || {}, { data: hoje, h } = local(agora), ja = s.enviados || {};
+  const novo = (a) => (a.chaves ? !(a.rotina ? ja[a.chave] : a.chaves.slice(0, 1).every((k) => ja[k])) : !ja[a.chave]);
+  const l = lista.filter((a) => serve(a, p) && novo(a)).sort((a, b) => b.grave - a.grave || (b.prio || 0) - (a.prio || 0));
+  const graves = l.filter((a) => a.grave);
+  if (emSilencio(h) && p.silencio !== false) return graves.slice(0, 3);
+  const n = s.envios_data === hoje ? s.envios_dia || 0 : 0, passou = ja._u ? (agora - new Date(ja._u)) / 6e4 : Infinity;
+  const pode = (a) => n < (a.rotina ? TETO_DIA : a.urgente ? Math.min(TETO_DIA, tetoDaHora(h) + 1) : tetoDaHora(h))
+    && passou >= (a.urgente ? ESPERA_MIN.urgente : a.rotina ? ESPERA_MIN.rotina : ESPERA_MIN.normal);
+  const nomeadas = l.filter((a) => !a.grave && pode(a));
+  if (!graves.length && !nomeadas.length) return [];
+  // fila e plano/volta contam a mesma fila: com um deles saindo, o aviso de fila não vai junto
+  const fixo = nomeadas.find((a) => a.rotina);
+  const resto = nomeadas.filter((a) => !(fixo && a !== fixo && a.tag === 'fila'));
+  return [...graves, ...resto].slice(0, 3);
+}
+
+// Envia para cada inscrição o que vale para ela agora e guarda nela o que foi entregue.
 // `enviar` existe para o teste (padrão: web-push).
-export async function enviarAvisos(E, db, estado, anterior, agora = new Date(), { enviar = (s, corpo, op) => webpush.sendNotification(s, corpo, op) } = {}) {
-  const recente = (t, horas) => agora - new Date(t) < horas * 36e5;
-  const enviados = Object.fromEntries(Object.entries(anterior?.push_enviados || {}).filter(([, t]) => recente(t, 48)));
-  const lista = E.VAPID_PUBLIC_KEY && E.VAPID_PRIVATE_KEY && db ? avisosDaRodada(estado, agora) : [];
-  const naLista = new Set(lista.map((a) => a.chave));
-  // adiado que saiu da lista da rodada perdeu o sentido (chuva passou, acidente liberado, alerta acabou): cai
-  const adiados = Object.fromEntries(Object.entries(anterior?.push_adiados || {}).filter(([k, t]) => recente(t, 12) && naLista.has(k)));
+export async function enviarAvisos(E, db, estado, agora = new Date(), { enviar = (s, corpo, op) => webpush.sendNotification(s, corpo, op) } = {}) {
+  const res = { avisos: 0, entregas: 0, removidas: 0, falhas: 0, agrupadas: 0 };
+  if (!E.VAPID_PUBLIC_KEY || !E.VAPID_PRIVATE_KEY || !db) return { ...res, pulado: 'sem VAPID ou banco' };
+  const gerais = avisosDaRodada(estado, agora);
+  res.avisos = gerais.length;
   const { data: hoje, h } = local(agora);
-  const dia = anterior?.push_dia?.data === hoje ? { data: hoje, n: anterior.push_dia.n || 0 } : { data: hoje, n: 0 };
-  const silencio = emSilencio(h);
-  const res = { novos: 0, entregas: 0, removidas: 0, falhas: 0, adiados: 0, agrupadas: 0, teto: 0 };
-  const saida = (extra) => ({ enviados, adiados, dia, res: { ...res, ...extra } });
-  if (!E.VAPID_PUBLIC_KEY || !E.VAPID_PRIVATE_KEY || !db) return saida({ pulado: 'sem VAPID ou banco' });
-  // grave primeiro; no máximo 3 novos por rodada
-  const novos = lista.filter((a) => !enviados[a.chave]).sort((a, b) => b.grave - a.grave).slice(0, 3);
-  const pendentes = silencio ? [] : lista.filter((a) => adiados[a.chave] && enviados[a.chave]);
-  if (!novos.length && !pendentes.length) return saida();
-  assinarVapid(E);
-  // contador por pessoa só com as colunas da migration 008; sem elas, teto pela rodada (dia.n)
-  let porPessoa = true, subs;
-  try { subs = await db(`push_inscricoes?select=${CAMPOS},envios_dia,envios_data&falhas=lt.5&limit=5000`); }
-  catch (err) {
-    if (!/envios_d|42703|PGRST/.test(String(err?.message))) throw err;
-    porPessoa = false; subs = await db(`push_inscricoes?select=${CAMPOS}&falhas=lt.5&limit=5000`);
-  }
-  subs = subs || [];
-  const quer = (s, a) => {
-    const p = s.avisos || {};
-    if (!a.grave && p[a.tipo] === false) return false; // grave do INMET passa mesmo com o tipo desligado
-    if (a.tipo === 'transito' || (a.tipo === 'chuva' && a.cidade)) { if (!cidadeInteressa(cidadesValidas(p.cidades), a.cidade)) return false; }
-    return true;
+  const subs = (await db(`push_inscricoes?select=${CAMPOS}&falhas=lt.5&limit=5000`)) || [];
+  // os avisos pessoais dependem só de base, cidades, favoritas e carro: calcula uma vez por combinação
+  const memo = new Map();
+  const pessoais = (p) => {
+    const k = JSON.stringify([p.base || null, p.cidades || null, p.favs || null, p.carro !== false]);
+    if (!memo.has(k)) memo.set(k, avisosPessoais(estado, agora, p, estado.push_perfil));
+    return memo.get(k);
   };
-  const silenciosa = (s) => s.avisos?.silencio !== false; // padrão: silêncio ligado
-  const jaHoje = (s) => (porPessoa ? (s.envios_data === hoje ? s.envios_dia || 0 : 0) : dia.n);
   const plano = [];
   for (const s of subs) {
-    let l = novos.filter((a) => quer(s, a));
-    if (silencio && silenciosa(s)) l = l.filter((a) => a.grave);
-    else if (silenciosa(s)) l = [...l, ...pendentes.filter((a) => quer(s, a))];
-    if (jaHoje(s) >= TETO_DIA && l.some((a) => !a.grave)) { l = l.filter((a) => a.grave); res.teto++; }
+    const l = escolher([...gerais, ...(emSilencio(h) ? [] : pessoais(s.avisos || {}))], s, agora);
     if (l.length) plano.push([s, l]);
   }
-  for (const a of novos) {
-    enviados[a.chave] = agora.toISOString(); res.novos++;
-    if (silencio && !a.grave) { adiados[a.chave] = agora.toISOString(); res.adiados++; }
-  }
-  for (const a of pendentes) delete adiados[a.chave];
-  const remover = new Set(), entregues = new Map(), erros = new Map(); // id → { s, conta } · id → falhas atuais
+  if (!plano.length) return res;
+  assinarVapid(E);
+  const remover = new Set(), entregues = [], erros = new Map(); // id → falhas atuais
   for (let i = 0; i < plano.length; i += 50) {
     await Promise.allSettled(plano.slice(i, i + 50).map(async ([s, l]) => {
       const idioma = ['es', 'pt', 'en'].includes(s.idioma) ? s.idioma : 'es';
-      const urgente = l.some((a) => a.grave || a.tipo === 'transito' || a.tipo === 'chuva');
       try {
         await enviar({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(corpoNotificacao(l, idioma)),
-          { TTL: 3 * 3600, timeout: TIMEOUT_PUSH_MS, urgency: urgente ? 'high' : 'normal' });
+          { TTL: l[0].rotina ? 2 * 3600 : 3600, timeout: TIMEOUT_PUSH_MS, urgency: l.some((a) => a.grave || ['transito', 'chuva', 'plano'].includes(a.tipo)) ? 'high' : 'normal' });
         res.entregas++; if (l.length > 1) res.agrupadas++;
-        entregues.set(s.id, { s, conta: l.some((a) => !a.grave) });
+        entregues.push([s, l]);
       } catch (err) {
         if ([404, 410].includes(err?.statusCode)) remover.add(s.id);
         else erros.set(s.id, s.falhas || 0);
@@ -278,20 +404,25 @@ export async function enviarAvisos(E, db, estado, anterior, agora = new Date(), 
     }));
   }
   if (remover.size) { await db(`push_inscricoes?id=in.(${[...remover].join(',')})`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {}); res.removidas = remover.size; }
-  // entregue → zera as falhas, marca o último envio e (com a migration 008) soma no contador do dia
-  const grupos = new Map(); // novo contador → ids
-  for (const [id, { s, conta }] of entregues) {
-    const n = porPessoa ? Math.min(32767, jaHoje(s) + (conta ? 1 : 0)) : -1;
-    grupos.set(n, [...(grupos.get(n) || []), id]);
+  // entregue → zera as falhas, guarda as chaves e soma no contador do dia; inscrições com o mesmo resultado vão juntas
+  const grupos = new Map(), em = agora.toISOString();
+  for (const [s, l] of entregues) {
+    const conta = l.some((a) => !a.grave);
+    const enviados = Object.fromEntries(Object.entries(s.enviados || {}).filter(([, t]) => agora - new Date(t) < 48 * 36e5));
+    for (const a of l) for (const k of a.chaves || [a.chave]) enviados[k] = em;
+    if (conta) enviados._u = em;
+    const body = JSON.stringify({ falhas: 0, ultimo_envio: em, enviados, envios_dia: (s.envios_data === hoje ? s.envios_dia || 0 : 0) + (conta ? 1 : 0), envios_data: hoje });
+    grupos.set(body, [...(grupos.get(body) || []), s.id]);
   }
-  for (const [n, ids] of grupos) {
-    const body = { falhas: 0, ultimo_envio: agora.toISOString(), ...(n >= 0 ? { envios_dia: n, envios_data: hoje } : {}) };
-    for (let i = 0; i < ids.length; i += 200) await db(`push_inscricoes?id=in.(${ids.slice(i, i + 200).join(',')})`, { method: 'PATCH', body, prefer: 'return=minimal' }).catch(() => {});
+  const partes = [...grupos].flatMap(([b, ids]) => Array.from({ length: Math.ceil(ids.length / 200) }, (_, i) => [b, ids.slice(i * 200, i * 200 + 200)]));
+  for (let i = 0; i < partes.length; i += 25) {
+    const r = await Promise.allSettled(partes.slice(i, i + 25).map(([b, ids]) => db(`push_inscricoes?id=in.(${ids.join(',')})`, { method: 'PATCH', body: JSON.parse(b), prefer: 'return=minimal' })));
+    const erro = r.find((x) => x.status === 'rejected');
+    if (erro) res.erro_gravar = String(erro.reason?.message || erro.reason).slice(0, 120);
   }
-  if ([...entregues.values()].some((x) => x.conta)) dia.n++;
   // erro de rede/timeout/5xx → falhas + 1 (uma vez por rodada); com 5 a inscrição sai do filtro falhas=lt.5
   const lista2 = [...erros].filter(([id]) => !remover.has(id)).slice(0, 200);
   res.falhas = lista2.length;
   await Promise.allSettled(lista2.map(([id, n]) => db(`push_inscricoes?id=eq.${id}`, { method: 'PATCH', body: { falhas: Math.min(32767, n + 1) }, prefer: 'return=minimal' })));
-  return saida(porPessoa ? undefined : { teto_modo: 'rodada' });
+  return res;
 }

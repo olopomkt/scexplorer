@@ -18,9 +18,6 @@ export const DA = {
   'Cómo instalar': ['Como instalar', 'How to install'],
   'Tipos, ciudades, horario de silencio y notificación de prueba': ['Tipos, cidades, horário de silêncio e notificação de teste', 'Types, cities, quiet hours and test notification'],
   // ajustes dos avisos no celular (Perfil)
-  'Lluvia que llega, accidentes en las rutas, UV extremo y mar agitado. Como máximo 4 por día.': [
-    'Chuva chegando, acidentes nas rodovias, UV extremo e mar agitado. No máximo 4 por dia.',
-    'Incoming rain, road accidents, extreme UV and rough sea. At most 4 a day.'],
   'Tránsito: avisos de estas ciudades': ['Trânsito: avisos destas cidades', 'Traffic: alerts from these cities'],
   'Estás en {c}. ¿Solo los avisos de tránsito de ahí?': ['Você está em {c}. Só os avisos de trânsito daí?', 'You are in {c}. Only traffic alerts from there?'],
   'Horario de silencio': ['Horário de silêncio', 'Quiet hours'],
@@ -38,11 +35,24 @@ export const DA = {
   'Este celular dejó de recibir avisos. Activalos de nuevo.': ['Este celular parou de receber avisos. Ative de novo.', 'This phone stopped receiving alerts. Turn them on again.'],
   'Entrá en tu cuenta para probar.': ['Entre na sua conta para testar.', 'Sign in to your account to test.'],
   'No pudimos enviar ahora. Probá de nuevo más tarde.': ['Não conseguimos enviar agora. Tente de novo mais tarde.', 'We could not send it now. Try again later.'],
-  'Como máximo 4 avisos por día (las alertas graves del INMET no cuentan). Si llegan varios juntos, van en una sola notificación.': [
-    'No máximo 4 avisos por dia (os alertas graves do INMET não contam). Se chegarem vários juntos, vão numa notificação só.',
-    'At most 4 alerts a day (severe INMET alerts do not count). If several arrive together, they come in a single notification.'],
   // pré-tela dos avisos (src/telas/instalar.js)
-  'Pocos avisos y solo cuando importa: como máximo 4 por día. De 22h a 7h, solo alertas oficiales graves. Los desactivás cuando quieras.': [
-    'Poucos avisos e só quando importa: no máximo 4 por dia. Das 22h às 7h, só alertas oficiais graves. Você desativa quando quiser.',
-    'Few alerts, only when it matters: at most 4 a day. From 10 pm to 7 am, only severe official alerts. Turn them off anytime.'],
+  // 29/12/2026: 3 a 6 avisos por dia, com a saída pronta
+  'De 3 a 6 por día: tu plan de la mañana, filas con el desvío listo, playas llenas, lluvia y la vuelta.': [
+    'De 3 a 6 por dia: seu plano da manhã, filas com o desvio pronto, praias cheias, chuva e a volta.',
+    '3 to 6 a day: your morning plan, queues with a way around, crowded beaches, rain and the way back.'],
+  'De 3 a 6 avisos por día (las alertas graves del INMET no cuentan). Se ajustan a dónde te hospedás y a tus playas favoritas.': [
+    'De 3 a 6 avisos por dia (os alertas graves do INMET não contam). Eles se ajustam a onde você se hospeda e às suas praias favoritas.',
+    '3 to 6 alerts a day (severe INMET alerts do not count). They adapt to where you are staying and to your favorite beaches.'],
+  'De 3 a 6 avisos por día, cada uno con la salida lista. De 22h a 7h, solo alertas oficiales graves. Los desactivás cuando quieras.': [
+    'De 3 a 6 avisos por dia, cada um com a saída pronta. Das 22h às 7h, só alertas oficiais graves. Você desativa quando quiser.',
+    '3 to 6 alerts a day, each with a way out. From 10 pm to 7 am, only severe official alerts. Turn them off anytime.'],
+  'Filas y accidentes, con el desvío': ['Filas e acidentes, com o desvio', 'Queues and accidents, with a way around'],
+  'Playas casi llenas y adónde ir': ['Praias quase cheias e para onde ir', 'Crowded beaches and where to go'],
+  'Plan del día: mañana, vuelta y noche': ['Plano do dia: manhã, volta e noite', 'Daily plan: morning, way back and evening'],
+  'Fila: {v}, +{n} min': ['Fila: {v}, +{n} min', 'Queue: {v}, +{n} min'],
+  '{m} min; lo normal a esta hora son {u}.': ['{m} min; o normal nesta hora são {u}.', '{m} min; usually {u} at this time.'],
+  'Casi llenas: {p}': ['Quase cheias: {p}', 'Almost full: {p}'],
+  'Mejor ahora: {b} (estimación).': ['Melhor agora: {b} (estimativa).', 'Better now: {b} (estimate).'],
+  'Lluvia, tormentas, UV y mar agitado': ['Chuva, tempestades, UV e mar agitado', 'Rain, storms, UV and rough sea'],
+  'Ahora mismo': ['Agora mesmo', 'Right now'],
 };

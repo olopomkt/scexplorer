@@ -98,11 +98,11 @@ export function preTelaAvisos() {
     const d = document.createElement('dialog');
     d.className = 'pa-folha';
     d.setAttribute('aria-labelledby', 'pa-tit');
-    const beneficios = [['chuva', 'Lluvia que llega en las próximas horas'], ['carro', 'Accidentes y rutas cerradas en los tramos'], ['sol', 'UV extremo para cuidarte del sol'], ['ondas', 'Mar agitado en las playas']];
+    const beneficios = [['carro', 'Filas y accidentes, con el desvío'], ['guarda', 'Playas casi llenas y adónde ir'], ['calendario', 'Plan del día: mañana, vuelta y noche'], ['chuva', 'Lluvia, tormentas, UV y mar agitado']];
     const corpo = velho ? `<p>${t('Tu iPhone necesita iOS 16.4 o superior para recibir avisos. Actualizalo en Ajustes → General.')}</p>`
       : fora ? `<p>${t('En iPhone, los avisos llegan solo con la app instalada. Instalala primero y activalos desde ahí:')}</p>${passosIOS()}`
         : bloqueado ? `<p>${t('Bloqueaste los avisos para este sitio. Para activarlos:')}</p><p class="pa-como">${t(plataforma() === 'android' ? 'Tocá el candado junto a la dirección → Permisos → Notificaciones → Permitir.' : 'Abrí los ajustes del sitio (el candado junto a la dirección) y permití las notificaciones.')}</p>`
-          : `<ul class="pa-lista">${beneficios.map(([i, x]) => `<li>${ic(i)}<span>${t(x)}</span></li>`).join('')}</ul><p class="pa-nota">${t('Pocos avisos y solo cuando importa: como máximo 4 por día. De 22h a 7h, solo alertas oficiales graves. Los desactivás cuando quieras.')}</p>`;
+          : `<ul class="pa-lista">${beneficios.map(([i, x]) => `<li>${ic(i)}<span>${t(x)}</span></li>`).join('')}</ul><p class="pa-nota">${t('De 3 a 6 avisos por día, cada uno con la salida lista. De 22h a 7h, solo alertas oficiales graves. Los desactivás cuando quieras.')}</p>`;
     const pode = !velho && !fora && !bloqueado;
     d.innerHTML = `<div class="pa-c"><span class="pa-sino">${ic('sino')}</span><h2 id="pa-tit">${t('Avisos en el celular')}</h2>${corpo}
       <div class="pa-acoes">${pode ? `<button type="button" class="btn-pri" data-pa="pedir">${t('Activar avisos')}</button>` : ''}<button type="button" class="btn-ter" data-pa="cancelar">${t(pode ? 'Ahora no' : 'Entendido')}</button></div></div>`;

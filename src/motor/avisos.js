@@ -1,9 +1,11 @@
 // Avisos: só o que exige atenção agora. INMET (oficial) + regras sobre os dados do momento.
 // Cada aviso tem categoria (para os filtros do Perfil), cor e o momento a que se refere.
-import { t, tn, hh, hora, num, dataCurta, partesSP } from '../i18n.js';
+import { t, tn, tx, hh, hora, num, dataCurta, partesSP } from '../i18n.js';
 import { prefs } from '../prefs.js';
 import { dicasDoMomento } from './dicas.js';
-import { ROTA, INMET_GRAVE, rotaTransito, cidadeDoTrecho } from '../dados/avisos-regras.js';
+import { ROTA, INMET_GRAVE, rotaTransito } from '../dados/avisos-regras.js';
+import { filasDe, saida, praiasCheias, praiasBoas } from './situacoes.js';
+import { optsPerfil } from './perfil.js';
 
 const EVENTOS_INMET = {
   'Tempestade': ['Tormenta', 'Tempestade', 'Storm'], 'Chuvas Intensas': ['Lluvias intensas', 'Chuvas intensas', 'Heavy rain'],
@@ -39,9 +41,18 @@ export function avisos(estado) {
   if (prox) lista.push({ id: 'chuva', chave: `chuva-${prox.t.slice(0, 13)}`, cat: 'chuva', cor: 'var(--a-sec)', icone: 'chuva', titulo: t('Lluvia desde las {h}', { h: hh(+prox.t.slice(11, 13)) }), texto: t('Probabilidad del {p}%. Mirá el itinerario de lluvia.', { p: prox.prob }), rota: ROTA.planoChuva, desde: c.lido_em });
   if ((c.uv_max_hoje ?? 0) >= 11 && c.pico_uv && partesSP().h < c.pico_uv[1]) lista.push({ id: 'uv', chave: `uv-${dia}`, cat: 'uv', cor: 'var(--a-alta)', icone: 'sol', titulo: t('UV extremo de {a} a {b}', { a: hh(c.pico_uv[0]), b: hh(c.pico_uv[1]) }), texto: t('Índice {n}. Buscá sombra y renová el protector cada 2 horas.', { n: c.uv_max_hoje }), rota: ROTA.horas, desde: c.lido_em });
   if ((m.onda_m ?? 0) >= 1.5) lista.push({ id: 'mar', chave: `mar-${dia}`, cat: 'mar', cor: 'var(--a-coral)', icone: 'ondas', titulo: t('Mar agitado'), texto: t('Olas de {m} m. Bañate frente al guardavidas.', { m: num(m.onda_m) }), rota: ROTA.horas, desde: m.lido_em });
-  for (const tr of (estado.transito?.trechos || []).filter((x) => ['pesado', 'parado', 'fechado'].includes(x.estado))) {
-    lista.push({ id: `tr-${tr.id}`, chave: `tr-${tr.id}-${tr.estado === 'fechado' ? 'fechado' : 'lento'}-${dia}`, cat: 'transito', cor: 'var(--a-media)', icone: 'carro', titulo: `${tr.via}: ${t(tr.estado === 'fechado' ? 'cerrado' : 'lento')}`, texto: tr.fechado ? t('Vía cerrada según TomTom.') : t('+{n} min de {a} a {b}.', { n: tr.atraso_min, a: tn(tr.de), b: tn(tr.para) }), rota: rotaTransito(cidadeDoTrecho(tr.id)), desde: estado.transito.lido_em });
+  // filas de agora (tempo × o normal deste horário), com a saída pronta; as mesmas do celular (motor/situacoes.js)
+  const o = optsPerfil(), quem = { base: o.base, carro: o.carro, favs: prefs.favs, cidades: prefs.avisoCidades }, agora = new Date();
+  for (const x of filasDe(estado, quem, agora).slice(0, 6)) {
+    const via = tn(x.via || ''), rumo = x.de && x.para ? `${tn(x.de)} → ${tn(x.para)}. ` : '';
+    lista.push({ id: `fila-${x.id}`, chave: `fila-${x.id}-${dia}-${partesSP().h < 13 ? 'm' : 't'}`, cat: 'transito', cor: x.forte ? 'var(--a-alta)' : 'var(--a-media)', icone: 'carro',
+      titulo: t('Fila: {v}, +{n} min', { v: via, n: x.extra }),
+      texto: `${rumo}${x.min == null ? '' : `${t('{m} min; lo normal a esta hora son {u}.', { m: x.min, u: x.normal })} `}${tx(saida(estado, x, quem, agora))}`,
+      rota: rotaTransito(x.cidade), desde: x.lido_em });
   }
+  const cheias = praiasCheias(estado, quem, agora, 1).slice(0, 2), boas = cheias.length ? praiasBoas(estado, quem, agora, { excluir: cheias.map((x) => x.praia.id) }) : [];
+  if (boas.length) lista.push({ id: 'praia', chave: `praia-${dia}-${cheias.map((x) => x.praia.id).join('-')}`, cat: 'praia', cor: 'var(--a-alta)', icone: 'guarda',
+    titulo: t('Casi llenas: {p}', { p: cheias.map((x) => x.praia.nome).join(', ') }), texto: t('Mejor ahora: {b} (estimación).', { b: boas.map((x) => x.praia.nome).join(', ') }), rota: ROTA.agora, desde: estado.atualizado });
   // dicas críticas com gatilho ativo que ainda não viraram aviso acima
   const ja = new Set(lista.map((x) => x.cat));
   for (const d of dicasDoMomento(estado).filter((x) => x.aviso)) {

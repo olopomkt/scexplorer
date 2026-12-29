@@ -41,7 +41,7 @@ function ajustesCelular() {
       <button type="button" class="pf-r" data-aviso-silencio aria-pressed="${prefs.avisoSilencio}">${ic('lua')}<span>${t('Horario de silencio')}<small>${t('De 22 h a 7 h (hora de Brasil) solo llegan las alertas graves del INMET (naranja y roja). Lo demás espera a las 7 h.')}</small></span><span class="sw${prefs.avisoSilencio ? ' on' : ''}"></span></button>
       <div class="av-teste"><button type="button" class="btn-sec" data-push-teste disabled>${ic('sino')}${t('Enviar notificación de prueba')}</button><small data-push-teste-msg role="status" aria-live="polite">${t('Activá los avisos en el celular para probar.')}</small></div>
     </div>
-    <p class="pf-nota">${t('Como máximo 4 avisos por día (las alertas graves del INMET no cuentan). Si llegan varios juntos, van en una sola notificación.')}</p>`;
+    <p class="pf-nota">${t('De 3 a 6 avisos por día (las alertas graves del INMET no cuentan). Se ajustan a dónde te hospedás y a tus playas favoritas.')}</p>`;
 }
 
 const IDIOMAS = [['es', 'Español'], ['pt', 'Português'], ['en', 'English']];
@@ -65,10 +65,10 @@ export const perfil = {
         <div class="pf-g"><h2>${t('Tema')}</h2><div class="seg3">${[['escuro', 'Oscuro'], ['claro', 'Claro'], ['auto', 'Automático']].map(([k, r]) => `<button type="button" data-set-tema="${k}" aria-pressed="${temaAtual === k}">${t(r)}</button>`).join('')}</div>
           <p class="pf-nota">${t('El tema claro "Sol fuerte" se lee mejor en la playa, bajo el sol.')}</p></div>
         <div class="pf-g" id="ajustes-avisos"><h2>${t('Qué mostrar en Avisos')}</h2><div class="pf-l vidro">
-          ${sw('chuva', 'Lluvia y tormentas', 'chuva')}${sw('uv', 'UV alto y calor', 'sol')}${sw('transito', 'Tránsito en los tramos', 'carro')}${sw('mar', 'Mar agitado y viento', 'ondas')}
+          ${sw('chuva', 'Lluvia y tormentas', 'chuva')}${sw('uv', 'UV alto y calor', 'sol')}${sw('transito', 'Filas y accidentes, con el desvío', 'carro')}${sw('praia', 'Playas casi llenas y adónde ir', 'guarda')}${sw('plano', 'Plan del día: mañana, vuelta y noche', 'calendario')}${sw('mar', 'Mar agitado y viento', 'ondas')}
         </div><p class="pf-nota">${t('Los avisos oficiales del INMET se muestran siempre.')}</p>
           <div class="pf-l vidro push-l" data-push-bloco>
-            <button type="button" class="pf-r" data-push>${ic('sino')}<span>${t('Avisos en el celular')}<small data-push-estado>${t('Lluvia que llega, accidentes en las rutas, UV extremo y mar agitado. Como máximo 4 por día.')}</small></span><span class="sw" data-push-sw></span></button>
+            <button type="button" class="pf-r" data-push>${ic('sino')}<span>${t('Avisos en el celular')}<small data-push-estado>${t('De 3 a 6 por día: tu plan de la mañana, filas con el desvío listo, playas llenas, lluvia y la vuelta.')}</small></span><span class="sw" data-push-sw></span></button>
           </div>
           ${ajustesCelular()}</div>
         <div class="pf-l vidro">

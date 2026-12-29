@@ -208,3 +208,9 @@ button.zona { width: 100%; min-height: 44px; background: none; border-width: 1px
 .zona i { font-style: normal; color: var(--a-texto-3); display: inline-flex; align-items: center; gap: 2px; }
 .zona i .ic { width: 12px; height: 12px; }
 .zona i.chove { color: var(--a-sec); font-weight: 700; }
+
+/* "Ahora mismo" no início: o que atrapalha agora, com a saída (29/12/2026) */
+.agora-m .sec-c { margin-bottom: 10px; }
+.grade-desk > .agora-m { grid-column: 1 / -1; background: var(--a-fundo); border-radius: 22px; padding: 16px 18px 18px; box-shadow: 0 6px 24px rgb(0 0 0 / .08); }
+.grade-desk > .agora-m .sec-c { margin-top: 0; }
+.grade-desk > .agora-m .av-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }

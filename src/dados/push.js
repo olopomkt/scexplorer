@@ -15,15 +15,24 @@ export async function inscricaoAtual() {
   const reg = await navigator.serviceWorker.getRegistration();
   return reg ? reg.pushManager.getSubscription() : null;
 }
+// Tudo o que decide o que esta pessoa recebe. base (região da hospedagem), favs (praias) e carro deixam o aviso útil:
+// fila perto dela, praia favorita enchendo. Nada disso identifica a pessoa.
+const escolhas = () => ({
+  idioma: prefs.idioma, avisos: prefs.avisos, cidades: prefs.avisoCidades, silencio: prefs.avisoSilencio,
+  base: prefs.viagem?.base || null, favs: prefs.favs.slice(0, 12), carro: prefs.carro !== 'nao',
+});
+const K_ENVIADO = 'sce-push-enviado';
+const guardar = (v) => { try { v ? localStorage.setItem(K_ENVIADO, v) : localStorage.removeItem(K_ENVIADO); } catch { /* modo privado */ } };
 async function enviar(metodo, inscricao) {
   // A inscrição é sempre ligada à conta: /api/inscrever exige login no POST (401 sem token). O DELETE vai sem conta.
   const tk = await tokenAtual().catch(() => null);
   if (metodo === 'POST' && !tk) throw new Error('sem sessão');
   const r = await fetch('/api/inscrever', {
     method: metodo, headers: { 'content-type': 'application/json', ...(tk ? { authorization: `Bearer ${tk}` } : {}) },
-    body: JSON.stringify({ inscricao: inscricao.toJSON(), idioma: prefs.idioma, avisos: prefs.avisos, cidades: prefs.avisoCidades, silencio: prefs.avisoSilencio }),
+    body: JSON.stringify({ inscricao: inscricao.toJSON(), ...escolhas() }),
   });
   if (!r.ok) throw new Error(`inscrever ${r.status}`);
+  guardar(metodo === 'POST' ? JSON.stringify(escolhas()) : null);
 }
 // Notificação de teste só para ESTE aparelho (api/avisos-teste.mjs, 1 por minuto).
 // Devolve 'ok' | 'espera' | 'sem-inscricao' | 'expirada' | 'sem-sessao' | 'erro'.
@@ -62,8 +71,10 @@ export async function desativarPush() {
   await enviar('DELETE', sub).catch(() => {});
   await sub.unsubscribe().catch(() => {});
 }
-// quando a pessoa muda idioma ou tipos de aviso, atualiza a inscrição (se existir)
+// Atualiza a inscrição (se existir) quando a pessoa muda idioma, tipos de aviso, hospedagem ou favoritas. O app chama a
+// cada leitura do estado; sem mudança desde o último envio, não faz nada.
 export async function sincronizarPush() {
+  try { if (localStorage.getItem(K_ENVIADO) === JSON.stringify(escolhas())) return; } catch { /* modo privado */ }
   if (!(await tokenAtual().catch(() => null))) return; // sem sessão não há o que atualizar
   const sub = await inscricaoAtual().catch(() => null);
   if (sub) await enviar('POST', sub).catch(() => {});

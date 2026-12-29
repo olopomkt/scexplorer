@@ -38,7 +38,7 @@ async function como(papel, sub, sql) {
 }
 
 const SESSAO = {}; // sub → session_id do JWT simulado (lugar em aparelhos, migration 013)
-const CAMPOS_INTERNOS = ['falhas', 'push_enviados', 'push_adiados', 'push_dia', 'cambio_tentado_em'];
+const CAMPOS_INTERNOS = ['falhas', 'push_enviados', 'push_adiados', 'push_dia', 'push_perfil', 'cambio_tentado_em'];
 
 await c.connect();
 await c.query('begin');

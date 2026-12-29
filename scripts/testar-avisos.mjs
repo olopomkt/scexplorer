@@ -1,11 +1,12 @@
 // Testes dos avisos no celular SEM rede: regras da rodada (rotas e abas, cidade do trânsito), silêncio das 22h às 7h,
-// teto diário (por pessoa e o de reserva sem a migration 008), agrupamento e o endpoint de notificação de teste.
+// filas com a saída pronta, ritmo de 3 a 6 por dia, teto por pessoa, agrupamento e o endpoint de notificação de teste.
 // Banco e envio são simulados (nenhuma chamada a serviço de push nem ao Supabase).
 // Uso: node --test scripts/testar-avisos.mjs
-import { test } from 'node:test';
+import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import webpush from 'web-push';
-import { avisosDaRodada, enviarAvisos, corpoNotificacao } from '../api/_lib/push.mjs';
+import { avisosDaRodada, enviarAvisos, corpoNotificacao, escolher } from '../api/_lib/push.mjs';
+import { filas, saida, alivia, aprenderPerfil } from '../src/motor/situacoes.js';
 import { tratar as testePush, INTERVALO_TESTE_MS } from '../api/avisos-teste.mjs';
 import { POST as inscreverPOST } from '../api/inscrever.mjs';
 import { cidadeDoPonto, cidadeInteressa, cidadesValidas, emSilencio, rotaTransito } from '../src/dados/avisos-regras.js';
@@ -20,14 +21,11 @@ const inc = (ponto, extra = {}) => ({ tipo: 'acidente', atraso_min: 15, km: 1, v
 const inmet = (id, nivel, inicio, fim, evento = 'Chuvas Intensas') => ({ id, evento, nivel, inicio, fim });
 const sub = (id, avisos = {}, extra = {}) => ({ id, endpoint: `https://fcm.googleapis.com/fcm/send/${id}`, p256dh: 'p', auth: 'a', idioma: 'es', avisos, falhas: 0, ...extra });
 
-// banco simulado: devolve as inscrições no select e registra as escritas; semColunas = banco sem a migration 008
-function banco(subs, { semColunas = false } = {}) {
+// banco simulado: devolve as inscrições no select e registra as escritas
+function banco(subs) {
   const escritas = [];
   const db = async (caminho, op = {}) => {
-    if (caminho.startsWith('push_inscricoes?select')) {
-      if (semColunas && caminho.includes('envios_dia')) throw new Error('supabase 400: {"code":"42703","message":"column push_inscricoes.envios_dia does not exist"}');
-      return subs;
-    }
+    if (caminho.startsWith('push_inscricoes?select')) return subs;
     escritas.push({ caminho, ...op });
     return null;
   };
@@ -88,31 +86,93 @@ test('cidade do incidente: contorno oficial; fora das 5, a via monitorada mais p
 });
 
 // ───────────── envio ─────────────
+// o relógio do app inteiro na hora do teste (lotação e idade das leituras usam Date)
+const as = (iso, fn) => async () => { mock.timers.enable({ apis: ['Date'], now: Date.parse(iso) }); try { return await fn(new Date(iso)); } finally { mock.timers.reset(); } };
+const via = (id, min, usual_min, extra = {}) => ({ id, via: id, de: 'A', para: 'B', cidade: 'floripa', km: 4, min, usual_min, livre_min: usual_min, estado: 'pesado', praia: false, sentido: 'fixo', linha: [[-27.6, -48.46], [-27.61, -48.46]], ...extra });
+const comVias = (iso, ...vs) => ({ atualizado: iso, corredores: { vias: vs.map((v) => ({ lido_em: iso, ...v })) } });
+const RENDEIRAS = via('fl-rendeiras', 40, 8, { via: 'Av. das Rendeiras', de: 'Joaquina', para: 'Lagoa', praia: true, sentido: 'volta' });
+const RIO_VERMELHO = via('fl-riovermelho', 32, 33, { via: 'SC-406', praia: true, linha: [[-27.5, -48.42], [-27.52, -48.42]] });
+const recebeu = (escritas, id) => escritas.find((x) => x.method === 'PATCH' && x.caminho.match(/\((.*)\)/)[1].split(',').includes(String(id)))?.body;
+
 test('cidade: trânsito só para quem escolheu a cidade (ou todas); tipo desligado não recebe', async () => {
-  const subs = [sub(1), sub(2, { cidades: ['palhoca'] }), sub(3, { cidades: ['saojose', 'biguacu'] }), sub(4, { transito: false })];
+  const subs = [sub(1), sub(2, { cidades: ['palhoca'] }), sub(3, { cidades: ['saojose', 'biguacu'] }), sub(4, { transito: false }), sub(5, { base: 'bombinhas' })];
   const { db } = banco(subs), { caixa, enviar } = envio();
-  const { res } = await enviarAvisos(E, db, { transito: { incidentes: [inc(KOBRASOL)] } }, null, MEIO_DIA, { enviar });
+  const res = await enviarAvisos(E, db, { transito: { incidentes: [inc(KOBRASOL)] } }, MEIO_DIA, { enviar });
   assert.deepEqual(Object.keys(caixa).sort(), ['1', '3']);
   assert.equal(caixa[1][0].corpo.url, '/transito?cidade=saojose');
   assert.equal(caixa[1][0].corpo.acoes[0].title, 'Ver mapa');
   assert.equal(res.entregas, 2);
 });
 
-test('agrupamento: 2+ avisos na mesma rodada = 1 notificação com a lista; 1 aviso = ele mesmo', async () => {
+test('fechamento antigo não é notícia; acidente com o Contorno livre já sai com o desvio', as('2026-12-07T15:00:00Z', async (agora) => {
+  const velho = inc(KOBRASOL, { tipo: 'fechada', inicio: '2026-01-01T00:00:00Z' });
+  assert.equal(avisosDaRodada({ transito: { incidentes: [velho] } }, agora).length, 0);
+  const e = { ...comVias(agora.toISOString(), via('sj-contorno', 37, 37, { via: 'Contorno Viário (BR-101)', cidade: 'saojose' })), transito: { incidentes: [inc(KOBRASOL)] } };
+  assert.match(avisosDaRodada(e, agora)[0].texto('pt'), /Se estiver só de passagem, vá por Contorno Viário \(BR-101\): 37 min, sem fila\./);
+}));
+
+test('agrupamento: o principal manda e os outros viram linhas', async () => {
   const e = { clima: { cond: 'sol', horas: [{ t: '2026-12-07T16:00:00Z', prob: 80, mm: 2 }] }, transito: { incidentes: [inc(KOBRASOL)] } };
-  const subs = [sub(1), sub(2, { transito: false }, { idioma: 'pt' })];
-  const { db } = banco(subs), { caixa, enviar } = envio();
-  const { res } = await enviarAvisos(E, db, e, null, MEIO_DIA, { enviar });
+  const { db, escritas } = banco([sub(1, { praia: false }), sub(2, { praia: false, transito: false }, { idioma: 'pt' })]), { caixa, enviar } = envio();
+  const res = await enviarAvisos(E, db, e, MEIO_DIA, { enviar });
   assert.equal(caixa[1].length, 1, 'uma notificação só');
   const g = caixa[1][0].corpo;
-  assert.equal(g.titulo, '2 avisos nuevos'); assert.equal(g.url, '/avisos'); assert.equal(g.tag, 'grupo');
-  assert.deepEqual(g.texto.split('\n'), ['· Lluvia cerca de las 13:00', '· Accidente en la BR-101 · São José']);
+  assert.equal(g.titulo, '🚗 Accidente en la BR-101 · São José'); assert.equal(g.url, '/transito?cidade=saojose');
+  assert.equal(g.texto.split('\n')[1], '· Lluvia cerca de las 13:00');
+  assert.deepEqual(g.acoes.map((x) => x.url), ['/transito?cidade=saojose', '/avisos']);
   assert.equal(caixa[2][0].corpo.titulo, '🌧️ Chuva perto das 13:00');
-  assert.equal(caixa[2][0].corpo.tag, 'chuva');
   assert.equal(res.agrupadas, 1);
+  assert.equal(recebeu(escritas, 1).envios_dia, 1, 'dois avisos juntos contam 1');
 });
 
-test('silêncio: às 23h só o INMET grave passa; o resto espera as 7h e sai se ainda fizer sentido; quem desligou o silêncio recebe na hora', async () => {
+test('filas: compara com o normal da hora, traz o desvio livre e não repete a mesma fila', as('2026-12-29T14:12:00Z', async (agora) => {
+  const iso = agora.toISOString(), rotina = via('fl-beiramar', 20, 19, { livre_min: 8, linha: [[-27.58, -48.54]] });
+  const e = comVias(iso, RENDEIRAS, RIO_VERMELHO, rotina);
+  assert.deepEqual(filas(e, agora).map((x) => [x.id, x.extra, x.forte]), [['fl-rendeiras', 32, true]], 'lenta todo dia neste horário não é aviso');
+  const s = sub(1, { plano: false, praia: false }, { idioma: 'pt' });
+  let b = banco([s]), env = envio();
+  await enviarAvisos(E, b.db, e, agora, { enviar: env.enviar });
+  const c = env.caixa[1][0].corpo;
+  assert.equal(c.titulo, '🚗 Fila: Av. das Rendeiras, +32 min');
+  assert.equal(c.texto, 'Joaquina → Lagoa: 40 min, o normal nesta hora são 8. Se for para o norte, vá por SC-406 (Rio Vermelho): 32 min, sem fila.');
+  // 2 h depois, a mesma fila: já avisada
+  Object.assign(s, recebeu(b.escritas, 1)); b = banco([s]); env = envio();
+  const depois = new Date(+agora + 100 * 6e4);
+  mock.timers.setTime(+depois);
+  await enviarAvisos(E, b.db, comVias(depois.toISOString(), RENDEIRAS), depois, { enviar: env.enviar });
+  assert.equal(env.caixa[1], undefined);
+  // desvio também parado: não é sugerido; leitura velha não vale
+  assert.doesNotMatch(saida(comVias(iso, RENDEIRAS, { ...RIO_VERMELHO, min: 60 }), { id: 'fl-rendeiras', praia: true }, {}, agora).pt, /Rio Vermelho/);
+  assert.equal(filas({ corredores: { vias: [{ ...RENDEIRAS, lido_em: new Date(+agora - 65 * 6e4).toISOString() }] } }, agora).length, 0);
+}));
+
+test('ritmo do dia: fixos de manhã, na volta e na véspera; nunca menos de 3 nem mais de 6; intervalo entre avisos', async () => {
+  const dias = ['2026-12-29', '2026-12-30'].map((data) => ({ data, max: 31, min: 22, prob: 20, mm: 0, uv: 12 }));
+  const roda = async (avisos, vs) => {
+    const s = sub(1, avisos), horas = [];
+    for (let m = 6 * 60; m < 23 * 60; m += 24) {
+      const agora = new Date(Date.parse('2026-12-29T00:00:00-03:00') + m * 6e4), iso = agora.toISOString();
+      mock.timers.enable({ apis: ['Date'], now: +agora });
+      try {
+        const { db, escritas } = banco([s]), { caixa, enviar } = envio();
+        await enviarAvisos(E, db, { ...comVias(iso, ...vs(Math.floor(m / 60))), clima: { temp: 28, horas: [], dias } }, agora, { enviar });
+        if (caixa[1]) { horas.push([m, caixa[1][0].corpo.tag]); Object.assign(s, recebeu(escritas, 1)); }
+      } finally { mock.timers.reset(); }
+    }
+    return horas;
+  };
+  const calmo = await roda({ praia: false }, () => [via('ok', 8, 8)]);
+  assert.deepEqual(calmo.map(([, t]) => t), ['plano', 'volta', 'vespera']);
+  assert.deepEqual((await roda({ praia: false }, () => [])).map(([, t]) => t), ['plano', 'vespera'], 'sem trânsito lido, não diz que está livre');
+  // dia caótico: uma fila nova a cada hora
+  const caos = await roda({}, (h) => [via(`x${h}`, 40, 10)]);
+  assert.ok(caos.length >= 5 && caos.length <= 6, JSON.stringify(caos));
+  for (const t of ['plano', 'volta', 'vespera']) assert.ok(caos.some((x) => x[1] === t), `${t} tem vaga reservada`);
+  assert.ok(caos.every(([m]) => m >= 7 * 60 && m < 22 * 60), 'nada no silêncio');
+  assert.ok(caos.slice(1).every(([m], i) => m - caos[i][0] >= 20), 'nunca um em cima do outro');
+});
+
+test('silêncio: às 23h só o INMET grave passa; o resto espera as 7h e sai se ainda valer; sem silêncio recebe na hora', async () => {
   const e = {
     avisos_inmet: [
       inmet('g', 'vermelho', '2026-12-07T22:00:00-03:00', '2026-12-08T06:00:00-03:00', 'Tempestade'),
@@ -122,50 +182,43 @@ test('silêncio: às 23h só o INMET grave passa; o resto espera as 7h e sai se 
   };
   const subs = [sub(1), sub(2, { silencio: false })];
   let b = banco(subs), env = envio();
-  const r1 = await enviarAvisos(E, b.db, e, null, ONZE_DA_NOITE, { enviar: env.enviar });
+  await enviarAvisos(E, b.db, e, ONZE_DA_NOITE, { enviar: env.enviar });
   assert.equal(env.caixa[1].length, 1);
   assert.equal(env.caixa[1][0].corpo.tag, 'inmet-g', 'silenciosa: só o vermelho');
-  assert.equal(env.caixa[2][0].corpo.titulo, '⚠️ 3 avisos nuevos', 'sem silêncio: os 3, agrupados');
-  assert.deepEqual(Object.keys(r1.adiados).sort(), ['inmet:curto', 'inmet:y']);
-  assert.equal(r1.res.adiados, 2);
-  // 7h: o amarelo longo ainda vale → sai para quem estava em silêncio; o curto acabou às 3h → cai
+  assert.equal(env.caixa[2][0].corpo.texto.split('\n').length, 3, 'sem silêncio: os 3 juntos');
+  assert.equal(recebeu(b.escritas, 1).envios_dia, 0, 'grave não conta no teto');
+  for (const s of subs) Object.assign(s, recebeu(b.escritas, s.id));
   b = banco(subs); env = envio();
-  const r2 = await enviarAvisos(E, b.db, e, { push_enviados: r1.enviados, push_adiados: r1.adiados, push_dia: r1.dia }, SETE_DA_MANHA, { enviar: env.enviar });
+  await enviarAvisos(E, b.db, e, SETE_DA_MANHA, { enviar: env.enviar });
   assert.deepEqual(Object.keys(env.caixa), ['1'], 'quem já recebeu de noite não recebe de novo');
   assert.equal(env.caixa[1][0].corpo.tag, 'inmet-y');
-  assert.deepEqual(r2.adiados, {}, 'adiado enviado ou sem sentido sai da lista');
 });
 
-test('teto por pessoa (migration 008): 4 por dia, grave fora da conta, contador grava e zera no dia seguinte', async () => {
-  const e = {
-    avisos_inmet: [inmet('g', 'laranja', '2026-12-07T10:00:00-03:00', '2026-12-07T20:00:00-03:00', 'Tempestade')],
-    transito: { incidentes: [inc(KOBRASOL)] },
-  };
-  const subs = [sub(1, {}, { envios_dia: 4, envios_data: '2026-12-07' }), sub(2, {}, { envios_dia: 3, envios_data: '2026-12-07' }), sub(3, {}, { envios_dia: 9, envios_data: '2026-12-06' })];
+test('teto: 6 por dia, grave fora da conta; contador zera no dia seguinte', async () => {
+  const e = { avisos_inmet: [inmet('g', 'laranja', '2026-12-07T10:00:00-03:00', '2026-12-07T20:00:00-03:00', 'Tempestade')], transito: { incidentes: [inc(KOBRASOL)] } };
+  const subs = [sub(1, {}, { envios_dia: 6, envios_data: '2026-12-07' }), sub(2, {}, { envios_dia: 2, envios_data: '2026-12-07' }), sub(3, {}, { envios_dia: 6, envios_data: '2026-12-06' })];
   const { db, escritas } = banco(subs), { caixa, enviar } = envio();
-  const { res } = await enviarAvisos(E, db, e, null, MEIO_DIA, { enviar });
-  assert.equal(caixa[1][0].corpo.tag, 'inmet-g', 'teto batido: só o grave');
-  assert.equal(caixa[2][0].corpo.tag, 'grupo', 'abaixo do teto: grave + trânsito juntos');
-  assert.equal(caixa[3][0].corpo.tag, 'grupo', 'contador de ontem não vale hoje');
-  assert.equal(res.teto, 1);
-  const patch = (n) => escritas.find((x) => x.method === 'PATCH' && x.body.envios_dia === n);
-  assert.equal(patch(4).caminho, 'push_inscricoes?id=in.(1,2)', 'só grave não soma (1 fica em 4); 2 vai de 3 para 4');
-  assert.equal(patch(1).caminho, 'push_inscricoes?id=in.(3)');
-  assert.equal(patch(1).body.envios_data, '2026-12-07');
+  await enviarAvisos(E, db, e, MEIO_DIA, { enviar });
+  assert.equal(caixa[1][0].corpo.texto.includes('BR-101'), false, 'teto batido: só o grave');
+  assert.ok(caixa[2][0].corpo.texto.includes('BR-101')); assert.ok(caixa[3][0].corpo.texto.includes('BR-101'), 'contador de ontem não vale hoje');
+  assert.deepEqual([1, 2, 3].map((i) => recebeu(escritas, i).envios_dia), [6, 3, 1]);
 });
 
-test('teto sem a migration 008: vale pela rodada (estado.push_dia) e o envio segue funcionando', async () => {
-  const e = { transito: { incidentes: [inc(KOBRASOL)] } };
-  let b = banco([sub(1)], { semColunas: true }), env = envio();
-  const r1 = await enviarAvisos(E, b.db, e, { push_dia: { data: '2026-12-07', n: 2 } }, MEIO_DIA, { enviar: env.enviar });
-  assert.equal(env.caixa[1].length, 1);
-  assert.deepEqual(r1.dia, { data: '2026-12-07', n: 3 });
-  assert.equal(r1.res.teto_modo, 'rodada');
-  assert.ok(b.escritas.every((x) => !('envios_dia' in (x.body || {}))), 'nunca grava coluna que não existe');
-  b = banco([sub(1)], { semColunas: true }); env = envio();
-  const r2 = await enviarAvisos(E, b.db, { transito: { incidentes: [inc(KOBRASOL, { tipo: 'fechada', vias: ['SC-401'] })] } }, { push_dia: { data: '2026-12-07', n: 4 } }, MEIO_DIA, { enviar: env.enviar });
-  assert.equal(env.caixa[1], undefined, '4 rodadas no dia: ninguém recebe mais');
-  assert.equal(r2.res.teto, 1);
+test('chuva numa zona longe da hospedagem não é notícia; tormenta perto passa na frente', () => {
+  const agora = new Date('2026-12-29T15:00:00Z'), seca = { chovendo: false, horas: [] };
+  const vem = { chovendo: false, horas: [{ t: '2026-12-29T13:00:00-03:00', prob: 80, mm: 3 }] };
+  const l = avisosDaRodada({ zonas: { norte: vem, sul: { ...seca, chuva_prob_3h: 10 }, leste: { ...seca, chuva_prob_3h: 60, trovoada_perto: true } } }, agora);
+  const quem = (base) => escolher(l, sub(1, { base }), agora).map((a) => a.tag);
+  assert.deepEqual([quem('norte'), quem('sul'), quem('leste'), quem('bombinhas')], [['chuva'], [], ['tormenta'], []]);
+  assert.match(l.find((a) => a.tag === 'chuva').texto('pt'), /Sem chuva prevista: sul da Ilha\./);
+});
+
+test('aprende quando a fila alivia: só com 2+ leituras da hora', () => {
+  let p = null; const v = { id: 'x', sentido: 'fixo', livre_min: 10 };
+  for (const [iso, min] of [['2026-12-28T20:00:00Z', 30], ['2026-12-29T20:00:00Z', 28], ['2026-12-28T22:00:00Z', 11]]) p = aprenderPerfil(p, [{ ...v, min, lido_em: iso }], iso);
+  assert.equal(alivia(p, v, 17), null, '19h só tem 1 leitura');
+  p = aprenderPerfil(p, [{ ...v, min: 11, lido_em: '2026-12-29T22:00:00Z' }], '2026-12-29T22:00:00Z');
+  assert.equal(alivia(p, v, 17), 19);
 });
 
 test('inscrever: silêncio e cidades vão no JSON avisos (sem coluna nova)', async () => {
@@ -182,10 +235,10 @@ test('inscrever: silêncio e cidades vão no JSON avisos (sem coluna nova)', asy
   try {
     const r = await inscreverPOST(new Request('https://app.scexplorer.online/api/inscrever', {
       method: 'POST', headers: { origin: 'https://app.scexplorer.online', authorization: 'Bearer tk', 'content-type': 'application/json' },
-      body: JSON.stringify({ inscricao: { endpoint: 'https://fcm.googleapis.com/fcm/send/x', keys: { p256dh: 'p', auth: 'a' } }, avisos: { mar: false }, silencio: false, cidades: ['gcr', 'nada'] }),
+      body: JSON.stringify({ inscricao: { endpoint: 'https://fcm.googleapis.com/fcm/send/x', keys: { p256dh: 'p', auth: 'a' } }, avisos: { mar: false }, silencio: false, cidades: ['gcr', 'nada'], base: 'norte', favs: ['joaquina', 'joaquina', '<x>'], carro: false }),
     }));
     assert.equal(r.status, 200);
-    assert.deepEqual(gravado.avisos, { chuva: true, uv: true, transito: true, mar: false, silencio: false, cidades: ['gcr'] });
+    assert.deepEqual(gravado.avisos, { plano: true, transito: true, praia: true, chuva: true, uv: true, mar: false, silencio: false, cidades: ['gcr'], base: 'norte', favs: ['joaquina'], carro: false });
   } finally { globalThis.fetch = fetchAntes; for (const k of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_PUBLISHABLE_KEY']) if (antes[k] === undefined) delete process.env[k]; else process.env[k] = antes[k]; }
 });
 
