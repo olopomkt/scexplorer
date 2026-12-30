@@ -1,13 +1,13 @@
 # CHECKPOINT — SC Explorer (24/12/2026)
 
-## 29/12/2026 · Avisos que resolvem: 3 a 6 por dia (pedido do dono) — PRONTO, AGUARDA "pode publicar"
+## 29/12/2026 · Avisos que resolvem: 3 a 6 por dia (pedido do dono) — NO AR desde 30/12 16h45 (`34ccb1b`, migration 015 aplicada)
 - **Lacuna achada:** o celular só avisava acidente ou rodovia fechada; fila e praia cheia nunca viravam aviso.
 - **Motor único** `src/motor/situacoes.js` (app e servidor): fila = tempo agora x o normal DAQUELE horário; desvio só se estiver sem fila; praia sugerida só se não encher nas próximas 2 h; `push_perfil` aprende a hora em que cada via alivia.
 - **Ritmo** (`src/dados/avisos-regras.js`): 3 fixos (plano 8h, volta 15h, véspera 19h) + até 3 por acontecimento; teto 6; silêncio 22h-7h igual.
 - **Por pessoa:** hospedagem, favoritas, cidades e carro vão na inscrição; o que cada um recebeu fica em `push_inscricoes.enviados`.
 - **App:** "Ahora mismo" no início, filas com saída na tela Avisos, 2 interruptores novos (praias, plano).
 - **Simular um dia:** `node scripts/simular-avisos.mjs <estado.json> pt`.
-- **PARA PUBLICAR, nesta ordem:** 1) aplicar `supabase/migrations/015_avisos_por_pessoa.sql`; 2) commit com `[deploy]`; 3) conferir `coletas.detalhes.push` na rodada seguinte. Sem a 015 o envio falha (coluna `enviados`).
+- **Conferido em produção:** 1ª entrega às 16h48 de 30/12, sem falha. Conferir sempre em `coletas.detalhes.push`. Falta ver `push_perfil` (hora em que a fila alivia) encher com as leituras dos próximos dias.
 
 ## 26/12/2026 · Clima por zona e chuva conferida (pedido do dono: "mostra que está chovendo e está um sol lascado")
 - **Causa:** a tela inicial, a animação e os avisos usavam 1 ponto (Centro) e 1 fonte que estima (WeatherAPI).
